@@ -132,6 +132,25 @@ MODEL_SECIMI = {
 }
 
 
+def yan_fiyat(ts):
+    """Yan modelin fiyatı, model.turn_started.modelInfo.billing.token_prices'tan (logdaki değerler aynen).
+    Elle yazılmış açıklama yok: sürüm değişince ekranda yine logdaki değer görünür."""
+    tp = (((ts.get("modelInfo") or {}).get("billing") or {}).get("token_prices") or {}).get("default")
+    if not isinstance(tp, dict):
+        return []
+    adlar = [("input_price", "Girdi"), ("output_price", "Çıktı"),
+             ("cache_read_price", "Cache'ten okuma"), ("cache_write_price", "Cache'e yazma")]
+    # Logdaki değer küsuratıyla korunur (Türkçe ondalık virgülü)
+    sayi = lambda v: (str(v).replace(".", ",") if isinstance(v, (int, float)) else str(v))
+    satir = [[ad, sayi(tp.get(k))]
+             for k, ad in adlar if k in tp]
+    if not satir:
+        return []
+    if all(tp.get(k) == 0 for k, _ in adlar if k in tp):
+        satir.append(["Sonuç", "Fiyatların hepsi 0: bu çağrı AI kredisi harcamaz"])
+    return [{"tur": "ozet", "etiket": "Fiyat (logdaki model bilgisinden)", "satirlar": satir}]
+
+
 def turlar(evs):
     """Bir agent'ın LLM turları: her assistant.turn_start için o turun mesajları (bir tur birden
     fazla assistant.message içerebilir) ve kapanış sırası. Dönüş: [(turn_start, [mesajlar], son_index)]."""
@@ -258,6 +277,7 @@ def uret(events, aylik_kredi=None):
         def add(frm, to, seviye, etiket, baslik, aciklama, detay=None, tur="normal", k=None):
             steps.append({"from": frm, "to": to, "seviye": seviye, "etiket": etiket, "baslik": baslik,
                           "aciklama": aciklama, "detay": detay or [], "tur": tur, "_k": kur[0] if k is None else k})
+            return steps[-1]
 
         hook_end = {e["data"]["hookInvocationId"]: e["data"] for e in evs if e["type"] == "hook.end"}
         gosterilen_hook = set()
@@ -304,10 +324,13 @@ def uret(events, aylik_kredi=None):
             rtxt = ""
             if resp:
                 rtxt = json.dumps(resp["data"].get("response") or resp["data"].get("output") or "", ensure_ascii=False)[:600]
-            smodel = next((e["data"].get("model") for e in evs if e["type"] == "model.turn_started"), "küçük model")
+            ts = next((e["data"] for e in evs if e["type"] == "model.turn_started"), {})
+            smodel = ts.get("model") or "küçük model"
             add("cli", "side", 5, f"yan çağrı: {smodel}", f"Yan LLM: {smodel}",
                 "Ana modelden ayrı, küçük bir model başka bir görev için çağrılır. Copilot'ta birden fazla LLM çalışır.",
-                [{"etiket": "Yan modele verilen görev", "metin": kes(sm0, 1200)}] + ([{"etiket": "Yanıt", "metin": rtxt}] if rtxt else []), "llm")
+                [{"etiket": "Yan modele verilen görev", "metin": kes(sm0, 1200)}] + ([{"etiket": "Yanıt", "metin": rtxt}] if rtxt else [])
+                + yan_fiyat(ts), "llm"
+                )["model"] = smodel
 
         # 2) LLM turları (ana agent)
         tur_listesi = turlar(ana)
@@ -432,10 +455,14 @@ def uret(events, aylik_kredi=None):
             since = idx[id(tur_listesi[ci - 1][0])] if ci > 0 else user_i - 1
             baglam = baglam_kur(u, conv_ana, sifreli_ana, idx[id(tsr)], since, sum(s_["token"] for s_ in sys_sections), sys_sections)
             n_new = sum(1 for it in baglam["ogeler"] if it["yeni"])
-            add("cli", "llm", 1, f"LLM çağrısı {ci + 1}", f"LLM çağrısı {ci + 1}: harness context'i LLM'e gönderir",
+            # Bu çağrıyı gerçekte yapan model (otomatik modda ayardakinden farklı olabilir)
+            cagri_modeli = u.get("modelDisplayName") or u.get("model") or (model if model != "LLM" else None)
+            adim = add("cli", "llm", 1, f"LLM çağrısı {ci + 1}", f"LLM çağrısı {ci + 1}: harness context'i LLM'e gönderir",
                 ("LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. " if ci or pn > 1 else "")
                 + (f"Bu çağrıda yeni olan {n_new} öğe sarıyla işaretli." if ci else "Aşağıda LLM'e giden mesajlar var."),
                 [baglam], "llm")
+            if cagri_modeli:
+                adim["model"] = cagri_modeli
             reqs, text, reasoning = birlesik(msgs)
             out_tok = u.get("outputTokens", 0)
             if reqs:
@@ -513,11 +540,16 @@ def uret(events, aylik_kredi=None):
                     since = idx[id(a_tur[ci - 1][0])] if ci > 0 else (idx[id(gorev)] - 1 if gorev else -1)
                     det = [baglam_kur(u, a_conv, a_sifreli, ti, since, a_tok(len(a_sm)), a_bol)]
                 mdl = (u or {}).get("modelDisplayName") or (u or {}).get("model")
-                add("agent", "llm", 4, f"subagent LLM çağrısı {ci + 1}", f"Subagent kendi LLM çağrısını yapar ({ci + 1})",
+                adim = add("agent", "llm", 4, f"subagent LLM çağrısı {ci + 1}", f"Subagent kendi LLM çağrısını yapar ({ci + 1})",
                     "Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi. "
                     + (f"Model: {mdl} (ana agent'ınkinden farklı olabilir). " if mdl else "")
                     + ("Aşağıda bu çağrıda LLM'e giden mesajlar var." if u else "Bu çağrı için logda kullanım kaydı yok; çağrı başarısız olmuş olabilir."),
                     det, "llm", ti)
+                if mdl:
+                    adim["model"] = mdl
+                elif gorev and istenen != "?":
+                    # Kullanım kaydı yok (ör. 400 model_not_supported): çağrı hiç çalışmadı, istenen modeli göster
+                    adim["model"] = f"{istenen} (istendi, çalışmadı)"
                 bitis = idx[id(tend)] if tend else ti
                 for h in hatalar:
                     if ti < idx[id(h)] <= bitis + 2:
@@ -627,6 +659,14 @@ def uret(events, aylik_kredi=None):
             f"Bu istek için {n_llm} LLM çağrısı" + (f" (subagent'larda {n_alt_llm} tane daha)" if n_alt_llm else "")
             + (f" ve {n_tools} tool çağrısı" if n_tools else "") + " yapıldı.",
             son_det, "ana", float("inf"))
+        # LLM'den dönen adımlar (tool_call, yanıt metni) o çağrıyı yapan modelin adını taşır.
+        # Oluşturulma sırasında her dönüş, kendinden önceki son LLM çağrısının ardından gelir.
+        son_model = None
+        for s_ in steps:
+            if s_["to"] == "llm" and s_.get("model"):
+                son_model = s_["model"]
+            elif s_["from"] == "llm" and son_model and "model" not in s_:
+                s_["model"] = son_model
         steps.sort(key=lambda s_: s_["_k"])
         for s_ in steps:
             del s_["_k"]

@@ -130,6 +130,8 @@ html.panel-gizli #dock{display:none}
 .tumu:hover{border-color:var(--accent)}
 .tumu[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #panel .exp{margin:0 0 12px;color:var(--muted);max-width:980px}
+#panel .model{margin:0 0 6px;font-size:14px;color:var(--muted)}
+#panel .model b{color:var(--ink);font-weight:600}
 .block{margin:10px 0}
 .block>.t{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:260px;overflow:auto}
@@ -279,6 +281,14 @@ function render(){
   renderHeader();
   const s=steps();
   st.i=Math.max(0,Math.min(st.i,s.length-1));
+  // LLM kutusunda o ana kadarki son çağrının modeli yazar (subagent ya da otomatik mod başka model seçebilir)
+  const modelAni=(uygun)=>{
+    for(let k=st.i;k>=0;k--) if(s[k].model && uygun(s[k])) return s[k].model;
+    return s.find(y=>y.model && uygun(y))?.model; // ilk çağrıdan önce: bu prompt'un ilk modeli
+  };
+  // Kutuda yalnızca model adı; "(istendi, çalışmadı)" gibi açıklama alt panelde kalır
+  LANES.llm.alt = (modelAni(y=>y.to==="llm"||y.from==="llm") || DATA.model).replace(/ \(.*\)$/,"");
+  LANES.side.alt = modelAni(y=>y.to==="side") || "küçük model";
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
   if(ui.gorunum==="harita"){ renderHarita(s, lanes); return renderOrtak(s); }
@@ -328,6 +338,7 @@ const HARITA = {
   host:[250,520],  tools:[470,520], skill:[690,520], mcp:[910,520], agent:[1130,520],
 };
 const HW=95, HH=40; // kutunun yarı genişliği ve yarı yüksekliği
+const kisaAlt = t => t.length>26 ? t.slice(0,25)+"…" : t; // alt yazı kutudan taşmasın (tamamı panelde)
 const SVGNS="http://www.w3.org/2000/svg";
 function sv(tag, attrs={}, ...kids){
   const e=document.createElementNS(SVGNS, tag);
@@ -424,7 +435,7 @@ function renderHarita(s, lanes){
     S.append(sv("g",{class:"hnode"+(aktif?" aktif":""),style:`--c:${col(L.c)}`},
       sv("rect",{x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
       sv("text",{class:"ad",x:cx,y:cy-4,"text-anchor":"middle"},L.ad),
-      sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},L.alt||"")));
+      sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},kisaAlt(L.alt||""))));
   }
   // Şimdiki adımın etiketi okun ortasında, okun büküldüğü tarafta; bir nokta oku baştan sona izler
   if(simdiYol){
@@ -581,7 +592,9 @@ function syncTumuBtn(){
 function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
-  P.replaceChildren(el("h2",{},x.baslik), el("p",{class:"exp"},x.aciklama),
+  P.replaceChildren(el("h2",{},x.baslik),
+    x.model ? el("p",{class:"model"},"Model: ",el("b",{},x.model)) : null,
+    el("p",{class:"exp"},x.aciklama),
     ...x.detay.filter(b=>!b.seviye||b.seviye<=st.lvl).map(renderBlock));
   // Tamamı zaten görünen kısa mesajlar açılır düğme gibi davranmasın
   P.querySelectorAll(".msg pre").forEach(p=>{
