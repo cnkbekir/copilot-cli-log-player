@@ -78,8 +78,15 @@ python3 copilot_log_player.py <events.jsonl> --promptlar 2,5,9-11 -o egitim.html
 Sayfa adresine eklenen parametrelerle doğrudan bir örnek, seviye ve adım açılır (hepsi isteğe bağlı):
 
 ```
-egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1
+egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita
 ```
+
+## İki görünüm
+
+- **Sequence diagram** (varsayılan): katılımcılar sütunlarda, zaman yukarıdan aşağı akar; bütün adımlar aynı anda görünür.
+- **Harita:** katılımcılar 2D yerleşimde sabit durur (siz solda, harness ortada, LLM sağda, tool'lar altta, hook'lar ve yan model üstte). Her adımda yalnızca o adımın oku yanar; geçmiş oklar soluk kalır, sıradakiler görünmez. Aynı ok tekrar tekrar yandığı için agent loop'un döngü olduğu daha kolay görülür.
+
+İkisi arasında `G` tuşuyla ya da üstteki düğmeyle geçilir; seçilen adım ve alt panel aynı kalır.
 
 ## Seviyeler
 
@@ -102,6 +109,7 @@ egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1
 | `Home` `End` | İlk / son adım |
 | `1` – `5` | Seviye |
 | `P` | Sonraki örnek (prompt); tümü için üstteki **Örnek** listesi |
+| `G` | Görünüm: sequence diagram ↔ harita |
 | `F` | Sunum modu (tam ekran + büyük yazı) |
 | `+` `−` | Sunum modunda yazı boyutu |
 | `T` | Tema: otomatik → açık → koyu |

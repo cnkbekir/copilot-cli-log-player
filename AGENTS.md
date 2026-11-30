@@ -80,8 +80,9 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 
 ## Şablon (HTML/JS) kuralları
 
-- **Durum:** `st = {p, lvl, i}` (örnek, seviye, adım), `ui = {theme, zoom, panelGizli, panelH, tumuAcik}`. localStorage anahtarları `copilot-player`, `copilot-player-ui`; her erişim `try/catch` içinde.
-- **URL ile açılış** (`#ornek=&seviye=&adim=&panel=&aciklama=&tema=&sunum=`) localStorage'dan sonra uygulanır ve onu ezer. README görselleri bununla alınır.
+- **Durum:** `st = {p, lvl, i}` (örnek, seviye, adım), `ui = {theme, zoom, panelGizli, panelH, tumuAcik, notGizli, gorunum}`.
+- **İki görünüm:** `ui.gorunum` `"sira"` (sequence diagram, varsayılan) ya da `"harita"` (2D). `render()` harita modunda `renderHarita()`'yı çağırır; sayaç, `#live` ve alt panel iki görünümde ortak `renderOrtak()`'tan geçer. Harita yerleşimi `HARITA` tablosundaki sabit merkezlerdir (Excalidraw sahneleriyle aynı düzen); yeni bir sütun eklerseniz oraya da konum verin. Oklar kutu merkezinden değil, hedefe bakan kenardaki portlardan çıkar (`portlar`, `kenarYolu`): farklı sıralar arasında alt/üst kenardan S eğrisi, yan yana kutular arasında düz çizgi, aynı sırada arada kutu varsa altından U. Bir kenardaki portlar komşuların soldan sağa sırasına göre eşit dağıtılır; bu yüzden aynı kenardan çıkan oklar kesişmez. Karşı yönde de ok varsa gidiş ve dönüş sabit bir kaymayla paralel ilerler; etiket okun kendi tarafına itilir. Kutular `lane()` ile hesaplandığından seviye katlaması iki görünümde aynıdır. Şimdiki oku izleyen nokta SMIL `animateMotion`'dır; CSS'teki hareket azaltma kuralı SMIL'i durdurmadığı için `REDUCED` doluysa hiç eklenmez. SVG'de renkler `fill="var(..)"` özniteliğiyle değil `style` ile verilmeli. localStorage anahtarları `copilot-player`, `copilot-player-ui`; her erişim `try/catch` içinde.
+- **URL ile açılış** (`#ornek=&seviye=&adim=&panel=&aciklama=&tema=&sunum=&gorunum=`) localStorage'dan sonra uygulanır ve onu ezer. README görselleri bununla alınır.
 - `render()` her adımda satırları **yeniden oluşturur**. Odak bilgisi satırlar silinmeden **önce** okunmalı (`hadRowFocus`), yoksa klavye odağı kaybolur.
 - **Erişilebilirlik (ui-ux-pro-max incelemesiyle oturtuldu, bozmayın):**
   - Renk token'ları (`--c-*`) metin olarak da kullanılır; her iki temada zemine karşı en az 5:1. Yeni renk eklerken kontrastı hesaplayın.
@@ -93,7 +94,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
   - İkonlar satır içi SVG, tek ikon ailesi (Phosphor çizgi stili), emoji yok. İkon düğmelerinde `aria-label` ve gerekiyorsa `aria-pressed` zorunlu.
 - **Terimler:** Arayüz, VS Code'un kendi terimlerini kullanır: harness, tool, tool call, subagent, context, cache, system prompt, agent loop. Genel kelimeler Türkçe kalır (çağrı, maliyet, düşünce). Yeni metin eklerken bu terimleri kullanın.
 - **Türkçe metin:** Sayıya göre değişen eklerden kaçının (`%99'i` / `%99'u` yerine "%99 kadarı"). Sayılar `toLocaleString("tr-TR")` ile.
-- Başlık 1100 px üzerinde tek satıra sığmalı. `body` ızgarasındaki `grid-template-columns: minmax(0,1fr)` bunun için gerekli; kaldırırsanız sayfa yatay taşar.
+- Başlık 1100 px üzerinde tek satıra sığmalı; **sunum modunda da** (1,3 kat büyütmeyle etkin genişlik 1440 px'te ≈1108, 1100 px'te ≈846). Sığmadığında önce örnek listesi daralır (`header>label.group`, en az 110 px). Başlığa düğme eklerseniz 1100/1280/1440 px'te sunum modunda `header.scrollWidth === header.clientWidth` olduğunu kontrol edin. `body` ızgarasındaki `grid-template-columns: minmax(0,1fr)` bunun için gerekli; kaldırırsanız sayfa yatay taşar.
 
 ## Test yöntemi (otomatik test yok)
 
@@ -103,7 +104,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
    python3 copilot_log_player.py examples/demo-events.jsonl -o /tmp/demo.html
    ```
 2. **Yeniden düzenleme yaptıysanız çıktıyı karşılaştırın:** değişiklikten önce ve sonra aynı logla üretilen HTML'ler `cmp` ile birebir aynı olmalı.
-3. **Tarayıcıda kontrol edin:** konsol hatası yok; ←/→, 1–5, A, H, T, F tuşları; Tab ile satıra gelip Enter; seviye 3'te LLM çağrısı adımında token/önbellek/maliyet bölümleri; 1100, 1280 ve 1440 px genişlikte başlık taşması yok; açık ve koyu tema.
+3. **Tarayıcıda kontrol edin:** konsol hatası yok; ←/→, 1–5, A, H, T, F, G tuşları (harita görünümünde de); Tab ile satıra gelip Enter; seviye 3'te LLM çağrısı adımında token/önbellek/maliyet bölümleri; 1100, 1280 ve 1440 px genişlikte başlık taşması yok; açık ve koyu tema.
    - Uyarı: Yalnızca `#…` kısmı değişen bir adrese gitmek sayfayı yeniden yüklemez. Yeni üretilmiş dosyayı test ederken sayfayı yenileyin ya da adrese `?v=n` ekleyin.
 4. **Gerçek bir logla da deneyin**, ama çıktısını **commit etmeyin**.
 5. README görsellerini değiştirdiyseniz yalnızca demo logdan alın (komutlar README ve üst klasör notlarında).

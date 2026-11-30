@@ -56,7 +56,9 @@ h1{font-size:17px;margin:0;font-weight:650;flex:1 1 220px;min-width:0;white-spac
 .group{display:flex;gap:4px;align-items:center}
 #prompt-select{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;
   padding:6px 30px 6px 10px;width:min(340px,26vw);min-height:40px;text-overflow:ellipsis}
-@media (min-width:1100px){ header{flex-wrap:nowrap} header>*{flex-shrink:0} header>h1{flex-shrink:1} }
+@media (min-width:1100px){ header{flex-wrap:nowrap} header>*{flex-shrink:0} header>h1{flex-shrink:1}
+  /* Sığmazsa önce örnek listesi daralır (metni zaten "…" ile kısalır); düğmeler ekran dışına taşmaz */
+  header>label.group{flex-shrink:1;min-width:110px} #prompt-select{min-width:0;max-width:100%} }
 @media (max-width:1300px){ .lvlname{display:none} }
 #levels .chip{min-width:40px;min-height:40px;padding:4px 0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
 .lvlname{font-size:13px;color:var(--muted);min-width:110px}
@@ -95,6 +97,24 @@ h1{font-size:17px;margin:0;font-weight:650;flex:1 1 220px;min-width:0;white-spac
 .row.cur .lbl{background:var(--cur)}
 .row.cur .num{color:var(--ink);font-weight:700}
 .num{position:absolute;left:4px;top:14px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;width:22px;text-align:right}
+
+/* Harita görünümü: katılımcılar 2D yerleşimde sabit durur, her adımda yalnızca o adımın oku yanar */
+#harita{display:none;width:100%;height:100%;min-height:260px}
+html.harita #flow{overflow:hidden;padding:8px 18px}
+html.harita #lanes,html.harita #rows{display:none}
+html.harita #harita{display:block}
+.hnode rect{fill:var(--panel);stroke:var(--c);stroke-width:2}
+.hnode.aktif rect{stroke-width:4;fill:color-mix(in srgb,var(--c) 14%,var(--panel))}
+.hnode .ad{font-size:17px;font-weight:650;fill:var(--ink)}
+.hnode .alt{font-size:13px;fill:var(--muted)}
+.hkenar{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round}
+.hkenar.ret{stroke-dasharray:7 6}
+.hkenar.gecmis{opacity:.22}
+.hkenar.simdi{stroke-width:4}
+.hetiket rect{fill:var(--cur);stroke:var(--c);stroke-width:1.5}
+.hetiket text{font-size:15px;font-weight:650;fill:var(--ink)}
+.htasiyici{fill:var(--c)}
+@media (prefers-reduced-motion: reduce){ .htasiyici{display:none} }
 
 #dock{display:grid;grid-template-rows:auto minmax(0,1fr);height:var(--panel-h,44vh);min-height:120px;max-height:80vh}
 #resizer{height:10px;cursor:ns-resize;background:var(--panel);border-top:1px solid var(--line);display:grid;place-items:center;touch-action:none}
@@ -168,9 +188,10 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
     <button id="prev" title="Önceki (←)">←</button>
     <div class="counter" id="counter"></div>
     <button id="next" title="Sonraki (→)">→</button>
-    <span class="hint"><kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> örnek · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>+</kbd><kbd>−</kbd> yazı</span>
+    <span class="hint"><kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> örnek · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>+</kbd><kbd>−</kbd> yazı</span>
   </div>
   <div class="icons">
+    <button class="ibtn" id="btn-gorunum"></button>
     <button class="ibtn" id="btn-panel"></button>
     <button class="ibtn" id="btn-not"></button>
     <button class="ibtn" id="btn-theme"></button>
@@ -180,6 +201,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <main id="flow">
   <div id="lanes"></div>
   <div id="rows"><div id="lifelines"></div></div>
+  <svg id="harita" role="img" aria-label="Harita görünümü"></svg>
 </main>
 <div id="dock">
   <div id="resizer" role="separator" aria-orientation="horizontal" tabindex="0"
@@ -259,6 +281,7 @@ function render(){
   st.i=Math.max(0,Math.min(st.i,s.length-1));
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
+  if(ui.gorunum==="harita"){ renderHarita(s, lanes); return renderOrtak(s); }
   const n=lanes.length, tmpl=`repeat(${n},1fr)`;
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
     ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},LANES[id].ad),el("small",{},LANES[id].alt))));
@@ -287,9 +310,148 @@ function render(){
     F.scrollTo({top, behavior: REDUCED.matches ? "auto" : "smooth"});
     if(hadRowFocus) cur.focus({preventScroll:true});
   }
+  renderOrtak(s);
+}
+// İki görünümün ortak sonu: sayaç, ekran okuyucu bildirimi, alt panel
+function renderOrtak(s){
   document.getElementById("counter").textContent=`Adım ${st.i+1} / ${s.length}`;
   if(s[st.i]) document.getElementById("live").textContent=`Adım ${st.i+1} / ${s.length}: ${s[st.i].baslik}`;
   renderPanel(s[st.i]);
+}
+
+// ── Harita görünümü ──
+// Katılımcıların sabit yerleri (Excalidraw sahneleriyle aynı düzen: siz solda, harness ortada, LLM sağda,
+// tool'lar altta, hook'lar ve yan model üstte). Yalnızca kullanılan kutular çizilir; viewBox onlara göre daralır.
+const HARITA = {
+  hooks:[470,90],  side:[900,90],
+  user:[110,300],  cli:[470,300],  llm:[900,300],
+  host:[250,520],  tools:[470,520], skill:[690,520], mcp:[910,520], agent:[1130,520],
+};
+const HW=95, HH=40; // kutunun yarı genişliği ve yarı yüksekliği
+const SVGNS="http://www.w3.org/2000/svg";
+function sv(tag, attrs={}, ...kids){
+  const e=document.createElementNS(SVGNS, tag);
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  for(const k of kids){ if(k==null) continue; e.append(k.nodeType?k:document.createTextNode(k)); }
+  return e;
+}
+// A→B oku. Oklar kutunun merkezinden değil, hedefe bakan kenarındaki bir "port"tan çıkar:
+//  · farklı sıralar: alt/üst kenardan, hedefin yatay konumuna göre kaydırılmış noktadan S biçiminde iner
+//    (Harness'tan alttaki kutulara giden oklar böylece hiç kesişmez);
+//  · aynı sırada yan yana: sağ/sol kenardan düz;
+//  · aynı sırada arada kutu varsa: kutuların altından U çizerek dolanır.
+// Karşı yönde de ok varsa ikisi sabit bir kaymayla yan yana, paralel ilerler (yon=-1/+1).
+// Bir kutunun alt/üst kenarındaki portlar: o kenardan bağlanan komşular soldan sağa sıralanıp kenar boyunca
+// eşit aralıkla dağıtılır. Böylece Harness'tan alttaki dört kutuya giden oklar ayrı noktalardan çıkar.
+function portlar(kenarlar){
+  const komsu={};
+  const ekle=(id,yan,diger)=>{ (komsu[id+yan]??=new Set()).add(diger); };
+  for(const k of kenarlar){
+    const [a,b]=k.split(">"); const ya=HARITA[a][1], yb=HARITA[b][1];
+    if(ya===yb) continue;
+    ekle(a, Math.sign(yb-ya), b); ekle(b, Math.sign(ya-yb), a);
+  }
+  return (id, yan, diger)=>{
+    const L=[...(komsu[id+yan]||[])].sort((p,q)=>HARITA[p][0]-HARITA[q][0]);
+    if(L.length<2) return 0;
+    const span=Math.min(2*HW-50,(L.length-1)*50);
+    return -span/2 + L.indexOf(diger)*span/(L.length-1);
+  };
+}
+function kenarYolu(a, b, ciftYonlu, lanes, portX){
+  const A=HARITA[a], B=HARITA[b];
+  const yon = ciftYonlu ? (a<b?-1:1) : 0, kay=yon*9;
+  let p1, p2, c1, c2, eksen, bosluk=Infinity;
+  if(A[1]!==B[1]){ // farklı sıralar
+    const sy=Math.sign(B[1]-A[1]);
+    p1=[A[0]+portX(a,sy,b)+kay, A[1]+sy*(HH+6)];
+    p2=[B[0]+portX(b,-sy,a)+kay, B[1]-sy*(HH+6)];
+    const k=Math.abs(p2[1]-p1[1])*.5;
+    c1=[p1[0],p1[1]+sy*k]; c2=[p2[0],p2[1]-sy*k]; eksen="x";
+  } else {
+    const lo=Math.min(A[0],B[0]), hi=Math.max(A[0],B[0]);
+    const arada = lanes.some(id=>id!==a && id!==b && HARITA[id][1]===A[1] && HARITA[id][0]>lo && HARITA[id][0]<hi);
+    if(arada){ // altından dolan
+      p1=[A[0]+kay, A[1]+HH+6]; p2=[B[0]+kay, B[1]+HH+6];
+      c1=[p1[0],p1[1]+90]; c2=[p2[0],p2[1]+90]; eksen="x";
+    } else {
+      const sx=Math.sign(B[0]-A[0]);
+      p1=[A[0]+sx*(HW+6), A[1]+kay]; p2=[B[0]-sx*(HW+6), B[1]+kay];
+      const k=Math.abs(p2[0]-p1[0])*.4;
+      c1=[p1[0]+sx*k,p1[1]]; c2=[p2[0]-sx*k,p2[1]]; eksen="y";
+      bosluk=Math.abs(B[0]-A[0])-2*HW; // iki kutu arasındaki yatay boşluk
+    }
+  }
+  const orta=[0,1].map(j=>(p1[j]+3*c1[j]+3*c2[j]+p2[j])/8); // kübik eğrinin t=.5 noktası
+  const f=v=>v.toFixed(1);
+  return {d:`M${f(p1[0])} ${f(p1[1])} C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`,
+          orta, eksen, yon, bosluk};
+}
+function renderHarita(s, lanes){
+  const S=document.getElementById("harita");
+  const x=s[st.i];
+  // Bu prompt'ta (bu seviyede) geçen tüm yönlü kenarlar: yerleşim adımdan adıma değişmesin diye hepsi baştan hesaplanır
+  const anahtar=y=>`${lane(y.from)}>${lane(y.to)}`;
+  const tum=new Set(s.filter(y=>lane(y.from)!==lane(y.to)).map(anahtar));
+  const portX=portlar(tum);
+  const pad=70;
+  const xs=lanes.map(id=>HARITA[id][0]), ys=lanes.map(id=>HARITA[id][1]);
+  const minX=Math.min(...xs)-HW-pad, maxX=Math.max(...xs)+HW+pad, minY=Math.min(...ys)-HH-pad, maxY=Math.max(...ys)+HH+pad;
+  S.setAttribute("viewBox",`${minX} ${minY} ${maxX-minX} ${maxY-minY}`);
+  S.setAttribute("preserveAspectRatio","xMidYMid meet");
+  const defs=sv("defs");
+  S.replaceChildren(defs);
+  // Kenarlar: geçmiş adımlar soluk, şimdiki adım kalın, sıradakiler hiç görünmez
+  const son=new Map(); // kenar → bu adıma kadar en son kullanan adım
+  s.slice(0,st.i+1).forEach(y=>{ if(lane(y.from)!==lane(y.to)) son.set(anahtar(y),y); });
+  const simdiki = x && lane(x.from)!==lane(x.to) ? anahtar(x) : null;
+  let simdiYol=null;
+  for(const [k,y] of son){
+    const [a,b]=k.split(">");
+    const g=kenarYolu(a,b,tum.has(`${b}>${a}`),lanes,portX);
+    const c=col(LANES[y.from==="cli"?y.to:y.from].c);
+    const mid=`uc-${a}-${b}`;
+    defs.append(sv("marker",{id:mid,viewBox:"0 0 10 10",refX:"8",refY:"5",markerWidth:"5",markerHeight:"5",orient:"auto-start-reverse"},
+      sv("path",{d:"M1 1L9 5L1 9z",style:`fill:${c}`})));
+    const yol=sv("path",{class:`hkenar ${y.tur==="donus"?"ret":""} ${k===simdiki?"simdi":"gecmis"}`,d:g.d,style:`--c:${c}`,"marker-end":`url(#${mid})`});
+    S.append(yol);
+    if(k===simdiki) simdiYol={g,c,yol};
+  }
+  // Kutular
+  for(const id of lanes){
+    const [cx,cy]=HARITA[id], L=LANES[id];
+    const aktif = x && (lane(x.from)===id || lane(x.to)===id);
+    S.append(sv("g",{class:"hnode"+(aktif?" aktif":""),style:`--c:${col(L.c)}`},
+      sv("rect",{x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
+      sv("text",{class:"ad",x:cx,y:cy-4,"text-anchor":"middle"},L.ad),
+      sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},L.alt||"")));
+  }
+  // Şimdiki adımın etiketi okun ortasında, okun büküldüğü tarafta; bir nokta oku baştan sona izler
+  if(simdiYol){
+    const {g,c,yol}=simdiYol;
+    S.append(yol); // kutuların üstünde kalsın
+    if(!REDUCED.matches){
+      const nokta=sv("circle",{class:"htasiyici",r:"7",style:`--c:${c}`},
+        sv("animateMotion",{dur:".8s",fill:"freeze",path:g.d}),
+        sv("animate",{attributeName:"opacity",values:"1;1;0",keyTimes:"0;.85;1",dur:".8s",fill:"freeze"}));
+      S.append(nokta);
+    }
+    // Etiket okun ortasında, okun kendi tarafına itilir (çift yönlü kenarda dönüş öbür tarafta kalır)
+    const et=sv("g",{class:"hetiket",style:`--c:${c}`});
+    const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},x.etiket);
+    et.append(t); S.append(et);
+    let bb=t.getBBox();
+    const taraf=g.yon||1;
+    if(g.eksen==="x") t.setAttribute("x", g.orta[0]+taraf*(bb.width/2+16));
+    else {
+      // Yatay ok: etiket iki kutunun arasındaki boşluğa sığmıyorsa kutuların üstüne binmesin, sıranın dışına çıksın
+      const sigar = bb.width+20 < g.bosluk;
+      t.setAttribute("y", g.orta[1]+taraf*(sigar ? bb.height/2+12 : HH+bb.height/2+10));
+    }
+    bb=t.getBBox();
+    et.insertBefore(sv("rect",{x:bb.x-8,y:bb.y-4,width:bb.width+16,height:bb.height+8,rx:6}),t);
+  }
+  S.setAttribute("aria-label", x ? `Harita görünümü: ${LANES[lane(x.from)].ad} → ${LANES[lane(x.to)].ad}, ${x.etiket}` : "Harita görünümü");
 }
 
 function textBlock(b){
@@ -447,6 +609,10 @@ const ICON={
   notAcik:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',
   notKapali:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 2.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/><path d="M5 19 19 5"/></svg>',
   panelKapali:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 14h17" stroke-dasharray="2 2.2"/></svg>',
+  // Harita görünümüne geç: birbirine bağlı kutular
+  harita:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9.5" width="6" height="5" rx="1"/><rect x="15.5" y="3.5" width="6" height="5" rx="1"/><rect x="15.5" y="15.5" width="6" height="5" rx="1"/><path d="M8.5 11 15.5 7M8.5 13l7 4"/></svg>',
+  // Sequence diagram'a geç: sütunlar ve aralarında oklar
+  sira:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17M19 3.5v17" stroke-dasharray="2 2.2"/><path d="M5 8h12M15 6l2 2-2 2M19 15H7M9 13l-2 2 2 2"/></svg>',
 };
 function setBtn(id, svg, label, pressed){
   const b=document.getElementById(id);
@@ -490,7 +656,18 @@ function toggleNot(){
   document.getElementById("live").textContent = ui.notGizli ? "Açıklamalar gizlendi" : "Açıklamalar gösteriliyor";
 }
 document.getElementById("btn-not").onclick=toggleNot;
-// URL ile açılış: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1 (hepsi isteğe bağlı)
+// Görünüm: sequence diagram (varsayılan) ya da harita (2D yerleşim). Düğme, geçilecek görünümün ikonunu gösterir.
+function applyGorunum(){
+  const h=ui.gorunum==="harita";
+  document.documentElement.classList.toggle("harita", h);
+  setBtn("btn-gorunum", h?ICON.sira:ICON.harita, h?"Sequence diagram'a geç (G)":"Harita görünümüne geç (G)", h);
+}
+function toggleGorunum(){
+  ui.gorunum = ui.gorunum==="harita" ? "sira" : "harita"; saveUi(); applyGorunum(); render();
+  document.getElementById("live").textContent = ui.gorunum==="harita" ? "Harita görünümü" : "Sequence diagram görünümü";
+}
+document.getElementById("btn-gorunum").onclick=toggleGorunum;
+// URL ile açılış: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita (hepsi isteğe bağlı)
 (function(){
   const h=new URLSearchParams(location.hash.slice(1));
   const n=(k)=>h.has(k)?parseInt(h.get(k),10):null;
@@ -501,8 +678,9 @@ document.getElementById("btn-not").onclick=toggleNot;
   if(h.has("aciklama")) ui.notGizli=h.get("aciklama")==="0";
   if(THEMES.includes(h.get("tema"))) ui.theme=h.get("tema");
   if(h.get("sunum")==="1") document.documentElement.classList.add("sunum");
+  if(["harita","sira"].includes(h.get("gorunum"))) ui.gorunum=h.get("gorunum");
 })();
-applyTheme(); applyZoom(); applyPanel(); applyNot();
+applyTheme(); applyZoom(); applyPanel(); applyNot(); applyGorunum();
 setBtn("btn-sunum", ICON.sunumAc, "Sunum modu: tam ekran + büyük yazı (F)", false);
 
 // ── Alt panel boyutlandırma: üst kenardaki tutamaç (fare/dokunma ve ↑ ↓ tuşları) ──
@@ -550,6 +728,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="f"||e.key==="F"){e.preventDefault();setSunum(!document.documentElement.classList.contains("sunum"));}
   else if(e.key==="t"||e.key==="T"){cycleTheme();}
   else if(e.key==="h"||e.key==="H"){togglePanel();}
+  else if(e.key==="g"||e.key==="G"){toggleGorunum();}
   else if(e.key==="n"||e.key==="N"){toggleNot();}
   else if(e.key==="a"||e.key==="A"){toggleTumu();}
   else if(e.key==="+"||e.key==="="){ui.zoom=Math.min(2,+(ui.zoom+0.1).toFixed(2));saveUi();applyZoom();render();}
