@@ -114,6 +114,8 @@ html.harita #harita{display:block}
 .hetiket rect{fill:var(--cur);stroke:var(--c);stroke-width:1.5}
 .hetiket text{font-size:15px;font-weight:650;fill:var(--ink)}
 .htasiyici{fill:var(--c)}
+.hrozet rect{fill:var(--bg);stroke:var(--c);stroke-width:1.2}
+.hrozet text{font-size:12.5px;font-weight:650;fill:var(--c);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){ .htasiyici{display:none} }
 
 #dock{display:grid;grid-template-rows:auto minmax(0,1fr);height:var(--panel-h,44vh);min-height:120px;max-height:80vh}
@@ -416,7 +418,9 @@ function renderHarita(s, lanes){
   S.replaceChildren(defs);
   // Kenarlar: geçmiş adımlar soluk, şimdiki adım kalın, sıradakiler hiç görünmez
   const son=new Map(); // kenar → bu adıma kadar en son kullanan adım
-  s.slice(0,st.i+1).forEach(y=>{ if(lane(y.from)!==lane(y.to)) son.set(anahtar(y),y); });
+  const sayi=new Map(); // kenar → bu adıma kadar kaç kez kullanıldı (agent loop'un tur sayısı görünsün)
+  s.slice(0,st.i+1).forEach(y=>{ if(lane(y.from)!==lane(y.to)){ const k=anahtar(y); son.set(k,y); sayi.set(k,(sayi.get(k)||0)+1); } });
+  const rozetler=[];
   const simdiki = x && lane(x.from)!==lane(x.to) ? anahtar(x) : null;
   let simdiYol=null;
   for(const [k,y] of son){
@@ -429,6 +433,8 @@ function renderHarita(s, lanes){
     const yol=sv("path",{class:`hkenar ${y.tur==="donus"?"ret":""} ${k===simdiki?"simdi":"gecmis"}`,d:g.d,style:`--c:${c}`,"marker-end":`url(#${mid})`});
     S.append(yol);
     if(k===simdiki) simdiYol={g,c,yol};
+    // Şimdiki okun rozeti yok: onun etiketi zaten görünüyor ve aynı yerde dururdu
+    if(sayi.get(k)>1 && k!==simdiki) rozetler.push({g,c,n:sayi.get(k)});
   }
   // Kutular
   for(const id of lanes){
@@ -438,6 +444,19 @@ function renderHarita(s, lanes){
       sv("rect",{x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
       sv("text",{class:"ad",x:cx,y:cy-4,"text-anchor":"middle"},L.ad),
       sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},kisaAlt(L.alt||""))));
+  }
+  // ×N rozetleri: okun ortasında, okun kendi tarafına itilmiş (gidiş ve dönüşün rozetleri ayrı yanlarda kalır)
+  for(const {g,c,n} of rozetler){
+    const r=sv("g",{class:"hrozet",style:`--c:${c}`,"aria-hidden":"true"});
+    const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},`×${n}`);
+    r.append(t); S.append(r);
+    let bb=t.getBBox();
+    if(g.yon){
+      if(g.eksen==="x") t.setAttribute("x", g.orta[0]+g.yon*(bb.width/2+9));
+      else t.setAttribute("y", g.orta[1]+g.yon*(bb.height/2+6));
+      bb=t.getBBox();
+    }
+    r.insertBefore(sv("rect",{x:bb.x-5,y:bb.y-2,width:bb.width+10,height:bb.height+4,rx:bb.height/2+2}),t);
   }
   // Şimdiki adımın etiketi okun ortasında, okun büküldüğü tarafta; bir nokta oku baştan sona izler
   if(simdiYol){

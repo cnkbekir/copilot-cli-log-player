@@ -84,9 +84,13 @@ egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunu
 ## İki görünüm
 
 - **Sequence diagram** (varsayılan): katılımcılar sütunlarda, zaman yukarıdan aşağı akar; bütün adımlar aynı anda görünür.
-- **Harita:** katılımcılar 2D yerleşimde sabit durur (siz solda, harness ortada, LLM sağda, tool'lar altta, hook'lar ve yan model üstte). Her adımda yalnızca o adımın oku yanar; geçmiş oklar soluk kalır, sıradakiler görünmez. Aynı ok tekrar tekrar yandığı için agent loop'un döngü olduğu daha kolay görülür.
+- **Harita:** katılımcılar 2D yerleşimde sabit durur (siz solda, harness ortada, LLM sağda, tool'lar altta, hook'lar ve yan model üstte). Her adımda yalnızca o adımın oku yanar; geçmiş oklar soluk kalır, sıradakiler görünmez. Aynı ok tekrar tekrar yandığı için agent loop'un döngü olduğu daha kolay görülür: soluk okların yanındaki `×2`, `×3` rozetleri o okun kaç kez kullanıldığını sayar. Seviye 3'ten itibaren LLM çağrısının etiketinde giden context'in büyüklüğü de yazar.
 
 İkisi arasında `G` tuşuyla ya da üstteki düğmeyle geçilir; seçilen adım ve alt panel aynı kalır.
+
+![Harita görünümü: üçüncü LLM çağrısı, geçmiş oklarda ×2 rozetleri](docs/harita.png)
+
+<sub>Görseli yeniden almak için: `#ornek=2&seviye=3&adim=10&gorunum=harita&panel=0&tema=light`, tarayıcıda hareket azaltma açıkken (Edge/Chrome: `--force-prefers-reduced-motion`), yoksa oku izleyen nokta yarı yolda yakalanır.</sub>
 
 ## Seviyeler
 
@@ -169,6 +173,7 @@ copilot_log_core.py           Ortak log okuma ve özetleme fonksiyonları
 archify/                      İsteğe bağlı Archify dönüştürücüleri
 examples/make_demo_log.py     Uydurma demo logu üretir
 examples/demo-events.jsonl    Demo log (README görselleri bundan)
+tests/test_duman.py           Duman testi: python3 -m unittest discover -s tests
 docs/                         README görselleri
 ```
 
