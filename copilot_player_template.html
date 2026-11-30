@@ -339,6 +339,8 @@ const HARITA = {
 };
 const HW=95, HH=40; // kutunun yarı genişliği ve yarı yüksekliği
 const kisaAlt = t => t.length>26 ? t.slice(0,25)+"…" : t; // alt yazı kutudan taşmasın (tamamı panelde)
+// 25010 → "25 bin token"; küçük sayılar olduğu gibi (tam değer alt panelde)
+const kisaToken = n => n>=1000 ? `${Math.round(n/1000).toLocaleString("tr-TR")} bin token` : `${fmt(n)} token`;
 const SVGNS="http://www.w3.org/2000/svg";
 function sv(tag, attrs={}, ...kids){
   const e=document.createElementNS(SVGNS, tag);
@@ -449,7 +451,10 @@ function renderHarita(s, lanes){
     }
     // Etiket okun ortasında, okun kendi tarafına itilir (çift yönlü kenarda dönüş öbür tarafta kalır)
     const et=sv("g",{class:"hetiket",style:`--c:${c}`});
-    const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},x.etiket);
+    // Seviye 3+: LLM çağrısının etiketinde giden context'in büyüklüğü (panel kapalıyken de görünsün)
+    const ctx = st.lvl>=3 ? x.detay.find(b=>b.tur==="baglam")?.toplam : null;
+    const etiket = ctx ? `${x.etiket} · ${kisaToken(ctx)}` : x.etiket;
+    const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},etiket);
     et.append(t); S.append(et);
     let bb=t.getBBox();
     const taraf=g.yon||1;

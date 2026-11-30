@@ -323,7 +323,17 @@ def uret(events, aylik_kredi=None):
             resp = next((e for e in evs if e["type"] == "model.response"), None)
             rtxt = ""
             if resp:
-                rtxt = json.dumps(resp["data"].get("response") or resp["data"].get("output") or "", ensure_ascii=False)[:600]
+                ham = resp["data"].get("response") or resp["data"].get("output") or ""
+                icerik = ham.get("content") if isinstance(ham, dict) else ham if isinstance(ham, str) else None
+                if isinstance(icerik, str) and icerik.strip():
+                    # Asıl yanıt response.content'te; JSON ise okunur biçimde göster
+                    try:
+                        rtxt = json.dumps(json.loads(icerik), ensure_ascii=False, indent=2)
+                    except ValueError:
+                        rtxt = icerik
+                    rtxt = kes(rtxt, 1200)
+                else:  # beklenmeyen yapı: eskisi gibi ham hâliyle
+                    rtxt = json.dumps(ham, ensure_ascii=False)[:600]
             ts = next((e["data"] for e in evs if e["type"] == "model.turn_started"), {})
             smodel = ts.get("model") or "küçük model"
             add("cli", "side", 5, f"yan çağrı: {smodel}", f"Yan LLM: {smodel}",
