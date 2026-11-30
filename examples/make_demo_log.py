@@ -25,6 +25,7 @@ total_nano = 0        # oturum boyunca harcanan nanoAIU
 premium = 0           # prompt başına sayılan premium istek
 # Demo birim fiyatları (nanoAIU / token); oranlar gerçek loglardaki yapıyı taklit eder
 PRICE = {"input": 10_000, "cache_read": 1_000, "cache_write": 12_500, "output": 50_000}
+SUB_PRICE = dict(PRICE, cache_write=0)  # subagent modeli: cache'e yazma ücretsiz
 
 
 def emit(typ, data, dt_ms=5):
@@ -246,22 +247,24 @@ def sub_emit(typ, data, dt_ms=5):
 
 
 def sub_llm(turn, content="", tool_requests=(), out_tokens=80, think_ms=2400):
-    """Alt agent'ın LLM çağrısı: ana konuşmayı görmez, kendi sistem prompt'u ve modeli var, önbelleği sıfırdan."""
+    """Alt agent'ın LLM çağrısı: ana konuşmayı görmez, kendi sistem prompt'u ve modeli var, önbelleği sıfırdan.
+    Alt agent'ın modeli cache'e yazma için ücret almaz (gerçek logdaki MAI Code 2 Flash gibi): yazma 0 görünür,
+    girdinin tamamı normal fiyattan ödenir, sonraki çağrı öncekinin başını cache'ten okur."""
     global sub_conv, sub_prev, total_nano
     sub_emit("assistant.turn_start", {"turnId": str(turn), "parentToolCallId": task_id}, 3)
     tin = round(len(SUB_SYSTEM) / CHARS_PER_TOKEN) + TOOL_TOKENS + round(sub_conv / CHARS_PER_TOKEN)
-    read = min(sub_prev, tin - 3)
-    write = tin - read - 3
+    read = min(sub_prev, tin) // 128 * 128   # örnek: önceki girdinin başı, 128 token'lık parçalar hâlinde
+    write = 0
     sub_prev = tin
-    counts = {"input": 3, "cache_read": read, "cache_write": write, "output": out_tokens}
-    nano = sum(counts[k] * PRICE[k] for k in counts) // 4   # küçük model: daha ucuz
+    counts = {"input": tin - read, "cache_read": read, "cache_write": write, "output": out_tokens}
+    nano = sum(counts[k] * SUB_PRICE[k] for k in counts) // 4   # küçük model: daha ucuz
     total_nano += nano
     sub_emit("session.usage_record", {"usage": {
         "model": SUB_MODEL, "inputTokens": tin, "outputTokens": out_tokens,
         "cacheReadTokens": read, "cacheWriteTokens": write, "cacheTtlSeconds": 1800, "reasoningTokens": 30,
         "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT,
         "copilotUsage": {"totalNanoAiu": nano, "tokenDetails": [
-            {"tokenType": k, "tokenCount": v, "batchSize": 1_000_000, "costPerBatch": PRICE[k] * 250_000, "model": SUB_MODEL}
+            {"tokenType": k, "tokenCount": v, "batchSize": 1_000_000, "costPerBatch": SUB_PRICE[k] * 250_000, "model": SUB_MODEL}
             for k, v in counts.items()]},
         "finishReason": "tool_calls" if tool_requests else "stop"}}, think_ms)
     reqs = [{"toolCallId": "call_" + uuid.uuid4().hex[:24], "name": n, "arguments": a, "type": "function"} for n, a in tool_requests]

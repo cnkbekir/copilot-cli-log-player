@@ -77,7 +77,8 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 13. **Alt agent arka planda çalışabilir.** `task` aracı hemen "Agent started in background" sonucuyla döner; ana agent turunu bitirir (`agentStop`). Alt agent bitince CLI `system.notification` (`kind.agentId`) gönderir, sonra **LLM çağrısı olmadan** kendisi bir `read_agent` çağrısı ekler (turn dışında yazılan `assistant.message`, `toolCallId` UUID biçiminde) ve ana agent için yeni bir tur açar. Bildirim, alt agent'ı başlatan prompt'u yeniden açar.
 14. **Alt agent başka bir modelde çalışabilir** (`session.usage_record.usage.model`, otomatik modda ayarlardaki modelden farklı olabilir). Karakter/token oranı bu yüzden alt agent'ın kendi ilk çağrısından ayrıca hesaplanır.
 15. **Hatalar:** `session.error` (ör. `400 model_not_supported`) ve `subagent.failed`. Başarısız alt agent'ın turu için `session.usage_record` yoktur.
-16. `events.jsonl` biçimi GitHub tarafından belgelenmemiştir. Copilot CLI `1.0.114` ile test edildi.
+16. **Cache'e yazma ücreti 0 olan modeller** (ör. MAI Code 2 Flash): `tokenDetails` içinde `cache_write` satırının `costPerBatch` değeri 0'dır ve `cacheWriteTokens` da 0 yazılır; cache'e giren kısım `input` satırında normal fiyattan ödenir, sonraki çağrı onu `cache_read` olarak okur. Şablondaki `yazmaUcretsiz()` bunu birim fiyattan anlar; cache çubuğunda "Cache'siz" yerine "Normal girdi" der ve "yazma fiyatı ödenir" notunu göstermez. Demo logda subagent'ın modeli (`SUB_PRICE`) böyledir.
+17. `events.jsonl` biçimi GitHub tarafından belgelenmemiştir. Copilot CLI `1.0.114` ile test edildi.
 
 ## Şablon (HTML/JS) kuralları
 

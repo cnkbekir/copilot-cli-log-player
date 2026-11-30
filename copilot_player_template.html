@@ -493,22 +493,37 @@ function textBlock(b){
   return el("div",{class:"block"+(b.vurgu?" vurgu":"")},el("div",{class:"t"},b.etiket),el("pre",{},b.metin||"(boş)"));
 }
 // Önbellek: girdinin ne kadarı önbellekten okundu, ne kadarı önbelleğe yazıldı
+// Bazı modeller (ör. MAI Code 2 Flash) cache'e yazma için ayrı ücret almaz ve yazılanı logda 0 gösterir:
+// cache'e giren kısım normal girdi fiyatından ödenir, sonraki çağrı onu yine ucuza okur.
+// Bunu maliyet tablosundaki birim fiyattan anlıyoruz (yazma 0, girdi > 0).
+function yazmaUcretsiz(k){
+  if(!k) return false;
+  const b=t=>k.satirlar.find(s=>s.tur===t)?.birim;
+  return b("Cache'e yazma")===0 && b("Cache'siz girdi")>0;
+}
 function cacheBlock(b){
+  const ucretsiz=yazmaUcretsiz(b.kredi);
   const okunan=b.onbellek||0, yazilan=b.yazilan||0, diger=Math.max(b.toplam-okunan-yazilan,0);
-  const parts=[["Cache'ten okundu",okunan,"var(--c-frontend)"],["Cache'e yazıldı",yazilan,"var(--c-side)"],["Cache'siz",diger,"var(--c-external)"]];
+  const parts=ucretsiz && !yazilan
+    ? [["Cache'ten okundu",okunan,"var(--c-frontend)"],["Normal girdi",diger,"var(--c-external)"]]
+    : [["Cache'ten okundu",okunan,"var(--c-frontend)"],["Cache'e yazıldı",yazilan,"var(--c-side)"],["Cache'siz",diger,"var(--c-external)"]];
   const oran=b.toplam?Math.round(100*okunan/b.toplam):0;
   const ttl=b.onbellek_ttl?` Cache ${Math.round(b.onbellek_ttl/60)} dakika geçerli.`:"";
   const yorum = okunan===0
     ? `Bu çağrıda cache'ten hiçbir şey okunmadı: girdinin tamamı işlendi ve sonraki çağrılar için cache'e yazıldı.${ttl}`
     : `Girdinin %${oran} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.${ttl}`;
+  const aciklama = ucretsiz
+    ? "Bu model cache'e yazma için ayrı ücret almaz ve yazdığını logda göstermez (cache'e yazma: 0). "
+      + "Normal girdi kısmı normal fiyattan ödenir; bunun cache'e alınan bölümü bir sonraki çağrıda \"Cache'ten okundu\" olarak görünür."
+    : "Her girdi token'ı bu üç parçadan yalnızca birinde sayılır ve bir kez ücretlendirilir. Cache'e yazılan token'lar da işlenir; ayrıca girdi ücreti ödenmez, yazma fiyatı ödenir."
+      + (diger>0 && diger<20 ? ` Cache'siz ${fmt(diger)} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla "şimdi asistan yanıtlıyor" işaretleri): bir sonraki çağrı tam olarak önceki girdi − ${fmt(diger)} token'ı cache'ten okur.` : "");
   return el("div",{class:"block cache"},
     el("div",{class:"t"},"Prompt cache"),
     el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${fmt(v)} token`).join(", ")},
       ...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,0.0001)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
     el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} token`))),
     el("p",{class:"note"},yorum),
-    el("p",{class:"note"},"Her girdi token'ı bu üç parçadan yalnızca birinde sayılır ve bir kez ücretlendirilir. Cache'e yazılan token'lar da işlenir; ayrıca girdi ücreti ödenmez, yazma fiyatı ödenir."
-      + (diger>0 && diger<20 ? ` Cache'siz ${fmt(diger)} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla "şimdi asistan yanıtlıyor" işaretleri): bir sonraki çağrı tam olarak önceki girdi − ${fmt(diger)} token'ı cache'ten okur.` : "")));
+    el("p",{class:"note"},aciklama));
 }
 // Kredi: bu çağrının maliyeti token türüne göre (birimler logdaki gibi: 1 AIU = 10⁹ nanoAIU)
 // nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesi); 1 kredi = 0,01 $ (fatura belgesi)
@@ -522,7 +537,7 @@ function krediBlock(k){
     el("table",{class:"ktable"},
       el("thead",{},el("tr",{},el("th",{},"Token türü"),el("th",{},"Token"),el("th",{},"Birim fiyat"),el("th",{},"Tutar (kredi)"),el("th",{"aria-hidden":"true"},""))),
       el("tbody",{},...k.satirlar.map(s=>el("tr",{},
-        el("td",{},s.tur), el("td",{},fmt(s.token)), el("td",{},`${fmt(s.birim)} nanoAIU`), el("td",{},aiu(s.tutar)),
+        el("td",{},s.tur==="Cache'siz girdi" && yazmaUcretsiz(k) ? "Normal girdi" : s.tur), el("td",{},fmt(s.token)), el("td",{},`${fmt(s.birim)} nanoAIU`), el("td",{},aiu(s.tutar)),
         el("td",{"aria-hidden":"true"},el("span",{class:"kbar",style:`width:${Math.round(100*s.tutar/max)}%`})))))),
     krediNot(k));
 }
@@ -532,9 +547,13 @@ function krediNot(k){
   const notlar=[];
   if(girdi&&okuma){
     const kat=(girdi/okuma).toLocaleString("tr-TR",{maximumFractionDigits:1});
-    notlar.push(el("p",{class:"note"},`Cache'ten okumak, cache'siz girdiden ${kat} kat ucuz. Bu yüzden ilk çağrıdan sonra, context büyüse de çağrılar çok daha ucuza gelir.`));
+    notlar.push(el("p",{class:"note"},`Cache'ten okumak, ${yazmaUcretsiz(k)?"normal":"cache'siz"} girdiden ${kat} kat ucuz. Bu yüzden ilk çağrıdan sonra, context büyüse de çağrılar çok daha ucuza gelir.`));
   }
   const yazma=b("Cache'e yazma");
+  if(yazmaUcretsiz(k)){
+    notlar.push(el("p",{class:"note"},"Bu modelde cache'e yazmanın ayrı bir ücreti yok: cache'e giren kısım ilk çağrıda normal girdi fiyatından ödenir. "
+      + "Başka modellerde yazma, normal girdiden pahalı olabilir (ör. 1,25 katı)."));
+  }
   if(girdi&&yazma&&okuma){
     const f=x=>x.toLocaleString("tr-TR",{maximumFractionDigits:2});
     notlar.push(el("p",{class:"note"},`Cache'e yazmak normal girdiden ${f(yazma/girdi)} kat pahalı, ama yazılan kısım sonraki çağrıda ${f(okuma/girdi)} katına okunur. İki kez gönderilen bir parça cache'siz ${f(2)} birim, cache'le ${f((yazma+okuma)/girdi)} birim tutar.`));

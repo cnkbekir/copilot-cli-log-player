@@ -85,6 +85,19 @@ class DemoVerisi(unittest.TestCase):
                     self.assertEqual(b["sistem"] + b["araclar"] + b["gecmis"], b["toplam"])
                     self.assertAlmostEqual(sum(o["token"] for o in b["ogeler"]), b["gecmis"], delta=len(b["ogeler"]))
 
+    def test_maliyet_satirlari_toplamla_tutarli(self):
+        # Token türü satırlarının tutarı logdaki totalNanoAiu'ya eşit olmalı (tamsayıya yuvarlama payı ile)
+        baglamlar = [b for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam" and b.get("kredi")]
+        self.assertTrue(baglamlar)
+        for b in baglamlar:
+            k = b["kredi"]
+            self.assertAlmostEqual(sum(r["tutar"] for r in k["satirlar"]), k["toplam"], delta=len(k["satirlar"]))
+        # Demo, cache'e yazma ücreti 0 olan bir model de içerir (subagent): şablon bunu ayrı anlatır
+        ucretsiz = [b for b in baglamlar
+                    if any(r["tur"] == oynatici.KREDI_TUR["cache_write"] and r["birim"] == 0 for r in b["kredi"]["satirlar"])]
+        self.assertTrue(ucretsiz, "yazma ücreti 0 olan çağrı yok")
+        self.assertTrue(any(b["onbellek"] > 0 for b in ucretsiz), "ücretsiz yazmalı modelin sonraki çağrısı cache'ten okumalı")
+
 
 class Sablon(unittest.TestCase):
     def test_her_sutunun_ad_ve_harita_konumu_var(self):
