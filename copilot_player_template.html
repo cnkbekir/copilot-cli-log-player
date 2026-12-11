@@ -234,6 +234,15 @@ const ORDER = ["user","cli","hooks","llm","side","tools","skill","host","mcp","a
 const LEVELS = ["LLM ile konuşma","Agent loop","Context","Skill & MCP","Hooks & dahası"];
 const ROLE = {user:["kullanıcı","frontend"], assistant:["LLM","cloud"], tool:["tool sonucu","messagebus"], skill:["skill","database"], gizli:["görünmeyen","external"]};
 const fmt = n => (n||0).toLocaleString("tr-TR");
+// Yüzde metni, "%" işaretiyle (Türkçe ondalık). Tam olmayan bir pay %100'e, sıfır olmayan bir pay %0'a yuvarlanmaz:
+// 20.062/20.153 → "%99,5", 3/20.153 → "<%0,1".
+function yuzde(pay,payda,ond=0){
+  if(!payda||!pay) return "%0";
+  const v=100*pay/payda, k=10**ond;
+  if(pay<payda && Math.round(v*k)/k>=100){ const d=Math.max(ond,1), kd=10**d; return "%"+(Math.floor(v*kd)/kd).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d}); }
+  if(Math.round(v*k)/k<=0){ const d=Math.max(ond,1); return "<%"+(1/10**d).toLocaleString("tr-TR",{minimumFractionDigits:d}); }
+  return "%"+v.toLocaleString("tr-TR",{minimumFractionDigits:ond,maximumFractionDigits:ond});
+}
 const col = c => `var(--c-${c})`;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 let st = {p:0, lvl:1, i:0};
@@ -507,11 +516,11 @@ function cacheBlock(b){
   const parts=ucretsiz && !yazilan
     ? [["Cache'ten okundu",okunan,"var(--c-frontend)"],["Normal girdi",diger,"var(--c-external)"]]
     : [["Cache'ten okundu",okunan,"var(--c-frontend)"],["Cache'e yazıldı",yazilan,"var(--c-side)"],["Cache'siz",diger,"var(--c-external)"]];
-  const oran=b.toplam?Math.round(100*okunan/b.toplam):0;
+  const oran=yuzde(okunan,b.toplam);
   const ttl=b.onbellek_ttl?` Cache ${Math.round(b.onbellek_ttl/60)} dakika geçerli.`:"";
   const yorum = okunan===0
     ? `Bu çağrıda cache'ten hiçbir şey okunmadı: girdinin tamamı işlendi ve sonraki çağrılar için cache'e yazıldı.${ttl}`
-    : `Girdinin %${oran} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.${ttl}`;
+    : `Girdinin ${oran} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.${ttl}`;
   const aciklama = ucretsiz
     ? "Bu model cache'e yazma için ayrı ücret almaz ve yazdığını logda göstermez (cache'e yazma: 0). "
       + "Normal girdi kısmı normal fiyattan ödenir; bunun cache'e alınan bölümü bir sonraki çağrıda \"Cache'ten okundu\" olarak görünür."
@@ -575,7 +584,7 @@ function contextBlock(b){
     wrap.append(el("div",{class:"ctxhead"},
       el("div",{class:"t"},`LLM'e giden toplam: ${fmt(b.toplam)} token · ${fmt(b.onbellek)} cache'ten`),
       el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${fmt(v)} token`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
-      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} token (%${(100*v/b.toplam).toFixed(1)})`))),
+      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} token (${yuzde(v,b.toplam,1)})`))),
       ozetSatir(b)));
     const det=el("details",{},el("summary",{},`System prompt'un içi (her çağrıda aynı, ≈${fmt(b.sistem)} token) ve ${b.arac_sayisi} tool tanımı (${fmt(b.araclar)} token)`),
       el("div",{class:"sections"},...b.sistem_bolumleri.slice(0,14).map(x=>el("span",{},el("em",{},x.ad),`≈${fmt(x.token)}`))));
@@ -611,7 +620,7 @@ function contextBlock(b){
 function ozetSatir(b){
   const parcalar=[];
   if(b.yazilan!=null && b.toplam) parcalar.push(el("span",{},el("b",{},"Cache: "),
-    b.onbellek ? `girdinin %${Math.round(100*b.onbellek/b.toplam)} kadarı cache'ten` : "ilk çağrı, tamamı cache'e yazıldı"));
+    b.onbellek ? `girdinin ${yuzde(b.onbellek,b.toplam)} kadarı cache'ten` : "ilk çağrı, tamamı cache'e yazıldı"));
   if(b.kredi) parcalar.push(el("span",{},el("b",{},"Maliyet: "),`${aiu(b.kredi.toplam)} AI kredisi (≈ ${usd(b.kredi.toplam)})`));
   if(!parcalar.length) return null;
   parcalar.push(el("span",{class:"alt"},"ayrıntılar mesajların altında"));
@@ -635,8 +644,9 @@ function syncTumuBtn(){
 function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
+  // replaceChildren null'ı "null" metnine çevirir; modeli olmayan adımda satır hiç eklenmez
   P.replaceChildren(el("h2",{},x.baslik),
-    x.model ? el("p",{class:"model"},"Model: ",el("b",{},x.model)) : null,
+    ...(x.model ? [el("p",{class:"model"},"Model: ",el("b",{},x.model))] : []),
     el("p",{class:"exp"},x.aciklama),
     ...x.detay.filter(b=>!b.seviye||b.seviye<=st.lvl).map(renderBlock));
   // Tamamı zaten görünen kısa mesajlar açılır düğme gibi davranmasın

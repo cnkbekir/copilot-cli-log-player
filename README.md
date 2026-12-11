@@ -48,7 +48,7 @@ cd copilot-cli-log-player
    python3 copilot_log_player.py ~/.copilot/session-state/<oturum-id>/events.jsonl -o egitim.html
    ```
 
-   İsteğe bağlı başlık: `--baslik "Copilot içeriden"`.
+   İsteğe bağlı başlık: `--baslik "Ekibimizin eğitimi"`.
 
 **Hemen denemek için** (Copilot CLI gerekmez):
 

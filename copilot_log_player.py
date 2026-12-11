@@ -690,7 +690,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("events")
     ap.add_argument("-o", "--out", default="copilot-oynatici.html")
-    ap.add_argument("--baslik", default="Copilot CLI içeriden: bir istek nasıl işlenir?")
+    ap.add_argument("--baslik", default="AI kodlama agent'ları nasıl çalışır?")
     ap.add_argument("--promptlar", help="yalnızca bu prompt'ları al, ör. 2,5,7 veya 3-6 (numaralar --list çıktısındaki gibi)")
     ap.add_argument("--list", action="store_true", help="oturumdaki prompt'ları numaralarıyla listele ve çık")
     ap.add_argument("--aylik-kredi", type=float, help="planınızın aylık AI kredisi hakkı (ör. Pro 1500, Pro+ 7000); verilirse maliyetin bu hakkın ne kadarı olduğu da gösterilir")
