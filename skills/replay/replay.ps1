@@ -91,14 +91,15 @@ $Ad = Alan $LogKlasoru 'name'
 if ($Ad) { $Ayarlar += ', "oturum": ' + (JsonMetin $Ad) }
 $Ayarlar += '}'
 
-# İşaret satırlarını dosyalarla değiştir. JSON'da "<" yalnızca metin içinde geçebilir; onu < yazmak
+# İşaret satırlarını dosyalarla değiştir. JSON'da "<" yalnızca metin içinde geçebilir; onu \u003c yazmak
 # değeri değiştirmez ama logdaki "</script>" ya da "<!--" sayfayı bozamaz.
+$Kac = '\u003c'
 $sb = New-Object System.Text.StringBuilder
 foreach ($satir in (Oku $Sablon) -split "`n") {
   $t = $satir.TrimEnd("`r")
   if ($t -eq '//__AYRISTIRICI__') { [void]$sb.Append((Oku $Ayristirici)).Append("`n") }
-  elseif ($t -eq '//__OLAYLAR__') { [void]$sb.Append((Oku $Log).Replace('<', '<')).Append("`n") }
-  elseif ($t -eq '//__AYARLAR__') { [void]$sb.Append($Ayarlar.Replace('<', '<')).Append("`n") }
+  elseif ($t -eq '//__OLAYLAR__') { [void]$sb.Append((Oku $Log).Replace('<', $Kac)).Append("`n") }
+  elseif ($t -eq '//__AYARLAR__') { [void]$sb.Append($Ayarlar.Replace('<', $Kac)).Append("`n") }
   else { [void]$sb.Append($satir).Append("`n") }
 }
 $metin = $sb.ToString()
