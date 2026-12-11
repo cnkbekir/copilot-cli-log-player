@@ -53,6 +53,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 |---|---|
 | Çağrı girdisi/çıktısı, önbellekten okunan/yazılan | `session.usage_record.usage` (ölçülmüş) |
 | Araç tanımları | `toolTokenCount`, `availableToolCount` (ölçülmüş) |
+| Context window sınırı | `maxPromptTokens` (çağrı başına; ana model ve subagent farklı olabilir, ör. gpt-6-luna 272 bin, MAI Code 2 Flash 922 bin). Şablonda özet satırında "Context window: %N dolu". Eski loglarda yok → gösterilmez. |
 | Sistem prompt'u | İlk çağrıdaki `inputTokens − toolTokenCount` (o anda geçmiş yok) |
 | Karakter/token oranı | `(len(system) + len(ilk transformedContent)) / sistem_token` |
 | Bölüm ve mesaj token'ları | Karakter ÷ oran (**tahmin**; arayüzde `≈` ile gösterilir) |

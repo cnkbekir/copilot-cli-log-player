@@ -85,6 +85,14 @@ class DemoVerisi(unittest.TestCase):
                     self.assertEqual(b["sistem"] + b["araclar"] + b["gecmis"], b["toplam"])
                     self.assertAlmostEqual(sum(o["token"] for o in b["ogeler"]), b["gecmis"], delta=len(b["ogeler"]))
 
+    def test_context_window_siniri(self):
+        # Her çağrı logdaki maxPromptTokens'ı taşır; ana model ve subagent'ın sınırı ayrı
+        baglamlar = [b for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam"]
+        self.assertTrue(baglamlar)
+        for b in baglamlar:
+            self.assertTrue(b["sinir"] and b["toplam"] <= b["sinir"])
+        self.assertGreater(len({b["sinir"] for b in baglamlar}), 1, "subagent'ın sınırı ana modelinkinden ayrı görünmeli")
+
     def test_maliyet_satirlari_toplamla_tutarli(self):
         # Token türü satırlarının tutarı logdaki totalNanoAiu'ya eşit olmalı (tamsayıya yuvarlama payı ile)
         baglamlar = [b for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam" and b.get("kredi")]

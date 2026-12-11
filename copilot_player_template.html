@@ -153,6 +153,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);b
 .ozetsatir{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px;font-size:13.5px}
 .ozetsatir b{font-weight:600}
 .ozetsatir .alt{color:var(--muted);font-size:12.5px}
+.doluluk{display:inline-block;width:70px;height:9px;border-radius:5px;background:var(--soft);border:1px solid var(--line);vertical-align:-1px;margin-right:6px;overflow:hidden}
+.doluluk i{display:block;height:100%;background:var(--accent);min-width:2px}
 .block.cache,.msgs+.block{margin-top:18px}
 .note{margin:6px 0 0;font-size:13.5px;color:var(--muted);max-width:980px}
 html.aciklama-gizli .note{display:none}
@@ -619,6 +621,13 @@ function contextBlock(b){
 // Yapışık başlıkta tek satır: önbellek oranı ve bu çağrının maliyeti (hep görünür)
 function ozetSatir(b){
   const parcalar=[];
+  // Context window: logdaki maxPromptTokens (modelin girdi sınırı); eski loglarda yok
+  if(b.sinir && b.toplam){
+    const oran=Math.min(b.toplam/b.sinir,1);
+    parcalar.push(el("span",{title:`Boş: ${fmt(Math.max(b.sinir-b.toplam,0))} token`},el("b",{},"Context window: "),
+      el("span",{class:"doluluk",role:"img","aria-label":`${yuzde(b.toplam,b.sinir,1)} dolu`},el("i",{style:`width:${(oran*100).toFixed(2)}%`})),
+      `${yuzde(b.toplam,b.sinir,1)} dolu (sınır ${fmt(b.sinir)} token)`));
+  }
   if(b.yazilan!=null && b.toplam) parcalar.push(el("span",{},el("b",{},"Cache: "),
     b.onbellek ? `girdinin ${yuzde(b.onbellek,b.toplam)} kadarı cache'ten` : "ilk çağrı, tamamı cache'e yazıldı"));
   if(b.kredi) parcalar.push(el("span",{},el("b",{},"Maliyet: "),`${aiu(b.kredi.toplam)} AI kredisi (≈ ${usd(b.kredi.toplam)})`));

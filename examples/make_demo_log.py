@@ -26,6 +26,8 @@ premium = 0           # prompt başına sayılan premium istek
 # Demo birim fiyatları (nanoAIU / token); oranlar gerçek loglardaki yapıyı taklit eder
 PRICE = {"input": 10_000, "cache_read": 1_000, "cache_write": 12_500, "output": 50_000}
 SUB_PRICE = dict(PRICE, cache_write=0)  # subagent modeli: cache'e yazma ücretsiz
+MAX_PROMPT = 128_000      # ana modelin girdi sınırı (logda maxPromptTokens)
+SUB_MAX_PROMPT = 256_000  # subagent modelinin girdi sınırı
 
 
 def emit(typ, data, dt_ms=5):
@@ -115,7 +117,7 @@ def llm_call(turn, content="", tool_requests=(), reasoning="", out_tokens=60, th
     emit("session.usage_record", {"usage": {
         "model": MODEL, "inputTokens": tin, "outputTokens": out_tokens,
         "cacheReadTokens": read, "cacheWriteTokens": write, "cacheTtlSeconds": 1800, "reasoningTokens": 40,
-        "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT,
+        "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT, "maxPromptTokens": MAX_PROMPT,
         "copilotUsage": {"totalNanoAiu": nano, "tokenDetails": [
             {"tokenType": k, "tokenCount": v, "batchSize": 1_000_000, "costPerBatch": PRICE[k] * 1_000_000, "model": MODEL}
             for k, v in counts.items()]},
@@ -262,7 +264,7 @@ def sub_llm(turn, content="", tool_requests=(), out_tokens=80, think_ms=2400):
     sub_emit("session.usage_record", {"usage": {
         "model": SUB_MODEL, "inputTokens": tin, "outputTokens": out_tokens,
         "cacheReadTokens": read, "cacheWriteTokens": write, "cacheTtlSeconds": 1800, "reasoningTokens": 30,
-        "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT,
+        "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT, "maxPromptTokens": SUB_MAX_PROMPT,
         "copilotUsage": {"totalNanoAiu": nano, "tokenDetails": [
             {"tokenType": k, "tokenCount": v, "batchSize": 1_000_000, "costPerBatch": SUB_PRICE[k] * 250_000, "model": SUB_MODEL}
             for k, v in counts.items()]},
@@ -313,7 +315,7 @@ nano = sum(counts[k] * PRICE[k] for k in counts)
 total_nano += nano
 emit("session.usage_record", {"usage": {
     "model": MODEL, "inputTokens": tin, "outputTokens": 35, "cacheReadTokens": read, "cacheWriteTokens": write,
-    "cacheTtlSeconds": 1800, "reasoningTokens": 10, "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT,
+    "cacheTtlSeconds": 1800, "reasoningTokens": 10, "toolTokenCount": TOOL_TOKENS, "availableToolCount": TOOL_COUNT, "maxPromptTokens": MAX_PROMPT,
     "copilotUsage": {"totalNanoAiu": nano, "tokenDetails": [
         {"tokenType": k, "tokenCount": v, "batchSize": 1_000_000, "costPerBatch": PRICE[k] * 1_000_000, "model": MODEL}
         for k, v in counts.items()]}, "finishReason": "stop"}}, 1500)

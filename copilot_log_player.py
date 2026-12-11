@@ -255,6 +255,8 @@ def uret(events, aylik_kredi=None):
                 "gecmis": hist_tok, "ogeler": items, "olcekli": olcekli,
                 # Önbellek: eski loglarda cacheWriteTokens olmayabilir (None → gösterilmez)
                 "yazilan": u.get("cacheWriteTokens"), "onbellek_ttl": u.get("cacheTtlSeconds"),
+                # Modelin girdi sınırı (context window); eski loglarda yok → None
+                "sinir": u.get("maxPromptTokens"),
                 "kredi": kredi(u)}
 
     out = []
