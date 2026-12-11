@@ -10,6 +10,7 @@ AGENTS.md'deki tarayıcı adımlarına bakın.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -132,9 +133,56 @@ class Sablon(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             html = oku(cikti)
         self.assertNotIn("/*__DATA__*/null", html, "veri şablona gömülmeli")
-        m = re.search(r"const DATA = (\{.*?\});\n", html, re.S)
+        m = re.search(r"const DATA = (\{.*?\}) \|\| olaylardanVeri\(\);\n", html, re.S)
         self.assertIsNotNone(m)
         self.assertEqual(len(json.loads(m.group(1).replace("<\\/", "</"))["promptlar"]), 4)
+
+
+AYRISTIRICI = os.path.join(KOK, "copilot_log_ayristirici.js")
+NODE = shutil.which("node")
+SH = shutil.which("sh")
+
+
+class PluginYolu(unittest.TestCase):
+    """Plugin'in yolu: JS ayrıştırıcı + şablon + ham log, Python ya da Node olmadan (skills/oynat)."""
+
+    def test_ayristirici_htmle_gomulebilir(self):
+        js = oku(AYRISTIRICI)
+        self.assertNotIn("</script", js.lower())
+        self.assertNotIn("<!--", js)
+        self.assertNotRegex(js, "[\u2028\u2029]", "satır ayırıcı karakter kaçışla yazılmalı")
+
+    def test_sablonda_isaretler_tek_satir(self):
+        satirlar = oku(SABLON).splitlines()
+        for isaret in ("//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__"):
+            self.assertEqual(satirlar.count(isaret), 1, isaret)
+
+    @unittest.skipUnless(NODE, "node yok")
+    def test_js_python_ile_ayni(self):
+        r = subprocess.run([NODE, os.path.join(KOK, "copilot_log_player.mjs"), DEMO, "--json"],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), json.loads(json.dumps(oynatici.uret(core.oku(DEMO)))))
+
+    @unittest.skipUnless(SH, "sh yok")
+    def test_oynat_sh(self):
+        with tempfile.TemporaryDirectory() as d:
+            ortam = dict(os.environ, COPILOT_HOME=d)
+            os.makedirs(os.path.join(d, "session-state"))
+            r = subprocess.run([SH, os.path.join(KOK, "skills", "oynat", "oynat.sh"), DEMO, "2,4", "--acma"],
+                               capture_output=True, text=True, env=ortam)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            cikti = r.stdout.strip()
+            self.assertEqual(cikti, os.path.join(d, "oynatici", "demo-events.html"))
+            html = oku(cikti)
+        for isaret in ("//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__"):
+            self.assertNotIn("\n" + isaret + "\n", html)
+        blok = re.search(r'<script type="application/x-ndjson" id="olaylar">\n(.*?)</script>', html, re.S).group(1)
+        self.assertNotIn("<", blok, "logdaki < kaçışlı yazılmalı")
+        satir = [json.loads(s) for s in blok.splitlines() if s.strip()]
+        self.assertEqual(satir, core.oku(DEMO), "log değişmeden gömülmeli")
+        ayar = json.loads(re.search(r'id="ayarlar">\n(.*?)\n</script>', html, re.S).group(1))
+        self.assertEqual(ayar["promptlar"], "2,4")
 
 
 if __name__ == "__main__":

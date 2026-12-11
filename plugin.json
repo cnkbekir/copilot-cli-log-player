@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "copilot-log-player",
+  "version": "0.1.0",
+  "description": "/oynat: Copilot oturum logunu adım adım eğitim oynatıcısına çevirip tarayıcıda açar. Python ya da Node gerekmez.",
+  "author": {
+    "name": "cnkbekir",
+    "url": "https://github.com/cnkbekir"
+  },
+  "repository": "https://github.com/cnkbekir/copilot-cli-log-player",
+  "license": "MIT",
+  "keywords": ["copilot", "session-log", "education", "player"]
+}

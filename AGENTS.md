@@ -7,6 +7,8 @@ Kullanıcıya yönelik tanıtım `README.md`'de. Bu dosya, kodu değiştirecek b
 GitHub Copilot CLI'ın oturum logunu (`~/.copilot/session-state/<id>/events.jsonl`, satır başına bir JSON olay) okuyup **tek dosyalık, bağımlılıksız bir HTML eğitim oynatıcısı** üretir. Hedef kullanım: bir eğitmenin projeksiyonda ←/→ ile adım adım anlatması.
 
 - Python 3.9+, yalnızca standart kütüphane. Üretilen HTML internet gerektirmez (CDN, font, kütüphane yok).
+- **İki ayrıştırıcı:** Python (`copilot_log_core.py` + `uret()`) ve onun JavaScript karşılığı `copilot_log_ayristirici.js`. İkisi **birebir aynı veriyi** üretmeli: `uret()`'te bir şey değiştirirseniz aynısını JS'e de yapın. Duman testi demo logda eşitliği denetler; geniş kontrol için yerel bütün loglarla `node copilot_log_player.mjs <log> --json` çıktısını Python'unkiyle karşılaştırın (Aralık 2026'da 50 gerçek logda aynıydı). JS, Python'u taklit eder: uzunluk kod noktası sayısıdır (`L`, `dilim`), `round` yarımı çifte yuvarlar (`yuvarla`), `json.dumps` biçimi `pyJson`, `x or y` boş liste/sözlüğü de yanlış sayar (`veya`, `dogru`), logda `30000.0` diye yazılmış sayılar `PyFloat` olarak korunur.
+- **Plugin (`plugin.json`, `skills/oynat/`):** Agent Plugins 1.0 biçimi. `/oynat` skill'i modele betiği çalıştırtır; `oynat.sh` (awk) ve `oynat.ps1` (Windows PowerShell 5.1 uyumlu, UTF-8 BOM'lu kaydedilmeli) şablondaki `//__AYRISTIRICI__`, `//__OLAYLAR__`, `//__AYARLAR__` işaret satırlarını dosyalarla değiştirir; ham logdaki `<` `\u003c` yazılır (JSON değeri değişmez, sayfa bozulamaz). Veri tarayıcıda `olaylardanVeri()` ile kurulur. Betikler kökteki şablona ve ayrıştırıcıya `../..` ile ulaşır; bu dosyaları taşırsanız betikleri de güncelleyin.
 - Arayüz ve açıklama metinleri **Türkçe**.
 
 ## Dosyalar ve veri akışı
@@ -26,7 +28,10 @@ tek dosya HTML (veri + CSS + vanilla JS)
 |---|---|
 | `copilot_log_core.py` | Ortak: `oku`, `promptlara_bol`, `temizle` (ev dizini → `~`), `kisalt`, `sayi`, `sistem_bolumleri` (sistem prompt'unu üst düzey XML bölümlerine ayırır). |
 | `copilot_log_player.py` | Ana giriş. `uret(events)` → `{model, oran, promptlar:[{no, metin, ozet, adimlar:[...]}]}`. `kredi(u)` maliyet tablosu. CLI: `--list`, `--promptlar`, `--baslik`, `-o`. |
-| `copilot_player_template.html` | Oynatıcının tamamı. Veri `const DATA = /*__DATA__*/null;` satırına gömülür; bu yer tutucuyu değiştirmeyin. |
+| `copilot_player_template.html` | Oynatıcının tamamı. Veri `const DATA = /*__DATA__*/null \|\| olaylardanVeri();` satırına gömülür; bu yer tutucuyu ve üstteki üç işaret satırını değiştirmeyin. |
+| `copilot_log_ayristirici.js` | Ayrıştırıcının JS sürümü (UMD: Node'da `require`, tarayıcıda `CopilotAyristirici`). İçinde script bitiş etiketi ve HTML yorum başlangıcı geçmemeli (yorumlarda da); test denetler. |
+| `copilot_log_player.mjs` | Node ile üretici: `--list`, `--promptlar`, `--baslik`, `--aylik-kredi`, `-o`, `--json` (yalnızca veri). |
+| `plugin.json`, `skills/oynat/` | Copilot plugin'i: `SKILL.md`, `oynat.sh`, `oynat.ps1`. Çıktı `~/.copilot/oynatici/<id>.html`. |
 | `archify/` | İsteğe bağlı: aynı logdan [Archify](https://github.com/tt-a1i/archify) JSON'u (sequence, waterfall, tree). Ana oynatıcı bunlara bağlı değildir. |
 | `examples/make_demo_log.py` | Tamamen uydurma demo log üretir (`examples/demo-events.jsonl`). README görselleri bundan. |
 

@@ -26,7 +26,23 @@ Copilot'ın "nasıl çalıştığını" anlatan şemalar genelde temsilîdir. Oy
 - **Token dökümü.** Girdinin ne kadarı system prompt, ne kadarı tool tanımları, ne kadarı konuşma geçmişi; system prompt'un bölümleri (copilot-instructions.md, AGENTS.md, skill listesi…).
 - **5 seviye, basitten zora.** Seviye değiştirince aynı adımda kalırsınız; ayrıntı açılır veya kapanır.
 - **Sunum modu.** Tam ekran, büyük yazı, açık/koyu tema, alt paneli gizleme.
-- **Bağımlılık yok.** Python 3.9+ standart kütüphanesi; çıktı tek bir HTML dosyası, internet gerektirmez.
+- **Bağımlılık yok.** Python 3.9+ standart kütüphanesi ya da Node; plugin olarak kurulduğunda ikisi de gerekmez. Çıktı tek bir HTML dosyası, internet gerektirmez.
+
+## Plugin olarak: `/oynat`
+
+Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kurulduğunda, sohbete `/oynat` yazmak o oturumun oynatıcısını üretip tarayıcıda açar. Python ya da Node gerekmez: skill'in betiği (`oynat.ps1` Windows'ta, `oynat.sh` macOS/Linux'ta) yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
+
+- **VS Code:** Command Palette → **Chat: Install Plugin from Source** → `https://github.com/cnkbekir/copilot-cli-log-player` (ya da klonladığınız klasörün yolu).
+- **Copilot CLI:** `copilot plugin install cnkbekir/copilot-cli-log-player`
+
+| Yazdığınız | Ne olur |
+|---|---|
+| `/oynat` | En son oturum (yani şu anki; son prompt `/oynat` isteğinin kendisidir) |
+| `/oynat 2,5` ya da `/oynat 3-6` | Yalnızca bu prompt'lar |
+| `/oynat be13ddda` | Kimliği böyle başlayan oturum |
+| `/oynat önceki oturumlar` | Son 10 oturumu listeler, hangisini istediğinizi sorar |
+
+Sayfa `~/.copilot/oynatici/<oturum-id>.html` olarak kaydedilir. `/oynat` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/oynat/oynat.sh --help`.
 
 ## Kurulum ve kullanım
 
@@ -142,6 +158,8 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 Üretilen HTML, logdaki **gerçek içeriği** taşır: tool çıktıları (ör. `ls -la` → kullanıcı adı, dosya adları), skill ve MCP yanıtları, modelin düşünce özeti. Ev dizini yolu `~` ile değiştirilir; geri kalanı olduğu gibi kalır. Sistem prompt'unun (copilot-instructions.md, AGENTS.md) yalnızca bölüm adları ve boyutları gösterilir, metni gösterilmez. Şirket ortamında üretilen dosyaları paylaşmadan önce içeriğini kontrol edin.
 
+**`/oynat` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Python ya da Node üreticisini kullanın.
+
 ## İsteğe bağlı: Archify görünümleri
 
 `archify/` klasöründeki script'ler aynı logdan [Archify](https://github.com/tt-a1i/archify) diyagramları için JSON üretir. Archify ayrıca kurulmalıdır.
@@ -168,8 +186,11 @@ node <archify>/bin/archify.mjs finalize sequence <klasör>/candidate.json <klas�
 
 ```
 copilot_log_player.py         Oynatıcıyı üretir (ana giriş noktası)
+copilot_log_player.mjs        Aynısı, Node ile (python yerine node copilot_log_player.mjs …)
+copilot_log_ayristirici.js    Ayrıştırıcının JavaScript sürümü (Node'da ve tarayıcıda çalışır)
 copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu
 copilot_log_core.py           Ortak log okuma ve özetleme fonksiyonları
+plugin.json, skills/oynat/    Copilot plugin'i: /oynat skill'i ve betikleri
 archify/                      İsteğe bağlı Archify dönüştürücüleri
 examples/make_demo_log.py     Uydurma demo logu üretir
 examples/demo-events.jsonl    Demo log (README görselleri bundan)

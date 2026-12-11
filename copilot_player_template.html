@@ -221,8 +221,38 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 </div>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
+<!-- Veri iki yoldan gelir. (1) Python/Node üretici, aşağıdaki DATA satırına hazır veriyi yazar.
+     (2) Plugin betikleri (skills/oynat) ham logu "olaylar" bloğuna, ayrıştırıcıyı "ayristirici" bloğuna koyar;
+     veri tarayıcıda kurulur. İşaret satırları tek başına durmalı, betikler onları satır olarak değiştirir. -->
+<script id="ayristirici">
+//__AYRISTIRICI__
+</script>
+<script type="application/x-ndjson" id="olaylar">
+//__OLAYLAR__
+</script>
+<script type="application/json" id="ayarlar">
+//__AYARLAR__
+</script>
 <script>
-const DATA = /*__DATA__*/null;
+function olaylardanVeri(){
+  const A=window.CopilotAyristirici, ham=document.getElementById("olaylar");
+  if(!A||!ham) return null;
+  let ay={};
+  try{ ay=JSON.parse(document.getElementById("ayarlar").textContent.replace("//__AYARLAR__","")||"{}"); }catch(e){}
+  const metin=ham.textContent.replace("//__OLAYLAR__","");
+  const d=A.uret(A.oku(metin), ay.aylikKredi||null, {home: ay.home||A.evDiziniBul(metin)});
+  delete d.uyarilar;
+  if(ay.promptlar){ const s=A.promptSec(d.promptlar, ay.promptlar); if(s.length) d.promptlar=s; }
+  d.baslik=ay.baslik||"AI kodlama agent'ları nasıl çalışır?";
+  return d;
+}
+const DATA = /*__DATA__*/null || olaylardanVeri();
+if(!DATA || !DATA.promptlar.length){
+  document.body.innerHTML="";
+  document.body.append(Object.assign(document.createElement("p"),{style:"padding:2em;font:16px system-ui",
+    textContent: DATA ? "Bu logda henüz bir prompt yok." : "Gösterilecek veri yok: log gömülmemiş."}));
+  throw new Error("veri yok");
+}
 const LANES = {
   user:  {ad:"Geliştirici", alt:"siz", c:"frontend"},
   cli:   {ad:"Harness", alt:"Copilot CLI · LLM değil", c:"backend"},
