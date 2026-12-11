@@ -1,31 +1,33 @@
 ---
 name: oynat
-description: Copilot oturum logundan (events.jsonl) adım adım eğitim oynatıcısı üretir ve tarayıcıda açar. Kullanıcı /oynat yazdığında, "oturumu oynat", "logu göster", "bu oturumun oynatıcısını aç" dediğinde kullan.
+description: Builds a step-by-step teaching player from a Copilot session log (events.jsonl) and opens it in the browser. Use it when the user types /oynat, or asks to "replay this session", "show the session log", "open the player for this session" (Turkish: "oturumu oynat", "logu göster").
 ---
 
-# Oturum oynatıcısı
+# Session player
 
-Bu skill, Copilot'un oturum logunu adım adım izlenen tek dosyalık bir HTML sayfasına çevirip varsayılan tarayıcıda açar. İşi bu skill'in klasöründeki betik yapar; sen yalnızca betiği çalıştırırsın.
+This skill turns the Copilot session log into a single-file HTML page that walks through the session step by step, and opens it in the default browser. A script in this skill's folder does the work; you only run the script.
 
-## Ne yapacaksın
+Reply in the user's language (English or Turkish, whichever they wrote in). The page itself picks its language from the browser and has a TR/EN button.
 
-1. İşletim sistemine göre **tek bir** komut çalıştır. `<klasör>` bu skill'in klasörüdür ("Base directory for this skill" satırında yazar).
-   - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<klasör>\oynat.ps1" <argümanlar>`
-   - macOS / Linux: `sh "<klasör>/oynat.sh" <argümanlar>`
-2. Argümanlar kullanıcının `/oynat`'tan sonra yazdıklarından gelir; hiçbiri zorunlu değildir:
-   - argüman yok: en son oturum (yani şu anki oturum; son prompt bu `/oynat` isteğinin kendisi olur)
-   - `2,5` ya da `3-6`: yalnızca bu numaralı prompt'lar
-   - bir oturum kimliği ya da kimliğin başı (`be13ddda`): o oturum
-   - bir `events.jsonl` dosya yolu: o dosya
-   - `--oturumlar`: son 10 oturumu listeler (kimlik, tarih, sohbet adı). Kullanıcı "önceki oturum" ya da "hangi oturumlar var" derse önce bunu çalıştır, listeyi göster, hangisini istediğini sor.
-3. Betik, ürettiği HTML dosyasının yolunu yazar ve sayfayı tarayıcıda açar. Kullanıcıya yalnızca bu yolu ve şu kısa notu söyle: sayfada ←/→ ile adım adım ilerlenir, 1–5 tuşları seviyeyi değiştirir.
+## What to do
 
-## Yapmayacakların
+1. Run **one** command for the operating system. `<folder>` is this skill's folder (shown on the "Base directory for this skill" line).
+   - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<folder>\oynat.ps1" <arguments>`
+   - macOS / Linux: `sh "<folder>/oynat.sh" <arguments>`
+2. The arguments come from what the user typed after `/oynat`; none is required:
+   - no argument: the latest session (that is, the current one; its last prompt is this `/oynat` request itself)
+   - `2,5` or `3-6`: only these prompt numbers
+   - a session ID or the start of one (`be13ddda`): that session
+   - a path to an `events.jsonl` file: that file
+   - `--oturumlar`: lists the last 10 sessions (ID, date, chat name). If the user says "previous session" or "which sessions are there", run this first, show the list, and ask which one they want.
+3. The script prints the path of the HTML file it wrote and opens the page in the browser. Tell the user only that path and this short note: use ←/→ to step through, keys 1–5 change the level, L switches the language.
 
-- Üretilen HTML'i ya da `events.jsonl`'ı **okuma, özetleme**. Büyük dosyalardır, context'i boşuna doldurur; kullanıcı sayfayı tarayıcıda görecek.
-- Betiği değiştirme, başka bir yere kopyalama, Python ya da Node ile ayrıca işlem yapma.
-- Betik hata verirse hata mesajını olduğu gibi kullanıcıya göster; kendin düzeltmeye çalışma.
+## What not to do
 
-## Gizlilik notu
+- **Do not read or summarize** the generated HTML or `events.jsonl`. They are large and would fill the context for nothing; the user will see the page in the browser.
+- Do not change the script, copy it elsewhere, or process anything separately with Python or Node.
+- If the script fails, show its error message to the user as is; don't try to fix it yourself.
 
-Sayfa, oturum logunun tamamını içerir (prompt'lar, dosya içerikleri, komut çıktıları). Kullanıcı sayfayı başkasıyla paylaşmak isterse bunu hatırlat.
+## Privacy note
+
+The page contains the whole session log (prompts, file contents, command output). If the user wants to share the page with someone, remind them of this.

@@ -2,12 +2,13 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "copilot-log-player",
   "version": "0.1.0",
-  "description": "/oynat: Copilot oturum logunu adım adım eğitim oynatıcısına çevirip tarayıcıda açar. Python ya da Node gerekmez.",
+  "description": "/oynat: turns a GitHub Copilot session log into a step-by-step teaching player (sequence diagram + map) and opens it in the browser. Shows the agent loop, context, prompt cache, tokens and AI-credit cost of every LLM call. English and Turkish UI. No Python or Node needed.",
   "author": {
     "name": "cnkbekir",
     "url": "https://github.com/cnkbekir"
   },
+  "homepage": "https://github.com/cnkbekir/copilot-cli-log-player",
   "repository": "https://github.com/cnkbekir/copilot-cli-log-player",
   "license": "MIT",
-  "keywords": ["copilot", "session-log", "education", "player"]
+  "keywords": ["copilot", "copilot-cli", "session-log", "education", "training", "agent-loop", "context-window", "token-usage", "prompt-cache", "ai-credits", "visualization", "turkish"]
 }
