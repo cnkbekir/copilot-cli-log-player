@@ -2,11 +2,12 @@
 // Builds the player HTML from a Copilot session log (events.jsonl).
 //
 // Usage:
-//   node copilot_log_player.mjs <events.jsonl> -o player.html [--baslik "Training"] [--promptlar 2,5] [--aylik-kredi 3000]
+//   node copilot_log_player.mjs <events.jsonl> -o player.html [--title "Training"] [--prompts 2,5] [--monthly-credits 3000]
 //   node copilot_log_player.mjs <events.jsonl> --list
-//   node copilot_log_player.mjs <events.jsonl> --json [--guzel]   (prints only the data; for tests)
+//   node copilot_log_player.mjs <events.jsonl> --json [--pretty]   (prints only the data; for tests)
 //
 // No dependencies. The HTML embeds the data and the language files (locales/*.json), not the raw log; it needs no internet.
+// The Turkish option names of version 0.3 and earlier (--baslik, --promptlar, --aylik-kredi, --guzel) still work.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
@@ -16,17 +17,20 @@ import { fileURLToPath } from "node:url";
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const P = createRequire(import.meta.url)("./copilot_log_parser.js");
 
+// Older Turkish option names → the English ones
+const ALIASES = { "--baslik": "--title", "--promptlar": "--prompts", "--aylik-kredi": "--monthly-credits", "--guzel": "--pretty" };
+
 function parseArgs(argv) {
-  const a = { out: "copilot-oynatici.html" };
+  const a = { out: "copilot-replay.html" };
   for (let i = 0; i < argv.length; i++) {
-    const x = argv[i];
+    const x = ALIASES[argv[i]] ?? argv[i];
     if (x === "-o" || x === "--out") a.out = argv[++i];
-    else if (x === "--baslik") a.title = argv[++i];
-    else if (x === "--promptlar") a.prompts = argv[++i];
-    else if (x === "--aylik-kredi") a.monthlyCredits = parseFloat(argv[++i]);
+    else if (x === "--title") a.title = argv[++i];
+    else if (x === "--prompts") a.prompts = argv[++i];
+    else if (x === "--monthly-credits") a.monthlyCredits = parseFloat(argv[++i]);
     else if (x === "--list") a.list = true;
     else if (x === "--json") a.json = true;
-    else if (x === "--guzel") a.pretty = true;
+    else if (x === "--pretty") a.pretty = true;
     else if (x === "-h" || x === "--help") a.help = true;
     else if (!a.events) a.events = x;
     else throw new Error(`Unknown argument: ${x}`);
@@ -36,7 +40,7 @@ function parseArgs(argv) {
 
 const a = parseArgs(process.argv.slice(2));
 if (a.help || !a.events) {
-  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 8).map((s) => s.replace(/^\/\/ ?/, "")).join("\n"));
+  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 10).map((s) => s.replace(/^\/\/ ?/, "")).join("\n"));
   process.exit(a.events ? 0 : 2);
 }
 const events = P.read(readFileSync(a.events, "utf8"));

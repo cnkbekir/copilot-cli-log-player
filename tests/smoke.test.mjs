@@ -7,7 +7,7 @@
 // browser steps in AGENTS.md.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
@@ -240,11 +240,11 @@ describe("Plugin path (JS parser + template + raw log)", () => {
     const [d, done] = tempDir();
     try {
       mkdirSync(join(d, "session-state"));
-      const r = spawnSync(SH, [join(ROOT, "skills", "replay", "replay.sh"), DEMO, "2,4", "--acma"],
+      const r = spawnSync(SH, [join(ROOT, "skills", "replay", "replay.sh"), DEMO, "2,4", "--no-open"],
         { encoding: "utf8", env: { ...process.env, COPILOT_HOME: d } });
       assert.equal(r.status, 0, r.stderr);
       const out = r.stdout.trim();
-      assert.equal(out, join(d, "oynatici", "demo-events.html"));
+      assert.equal(out, join(d, "replay", "demo-events.html"));
       const html = read(out);
       for (const marker of MARKERS) assert.ok(!html.includes("\n" + marker + "\n"));
       const block = /<script type="application\/x-ndjson" id="events">\n([\s\S]*?)<\/script>/.exec(html)[1];
@@ -259,6 +259,81 @@ describe("Plugin path (JS parser + template + raw log)", () => {
     } finally {
       done();
     }
+  });
+});
+
+describe("Old Turkish option and URL names still work", () => {
+  const run = (args, env) => spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), DEMO, ...args], { encoding: "utf8", env });
+
+  test("builder options", () => {
+    const [d, done] = tempDir();
+    try {
+      const en = run(["-o", join(d, "en.html"), "--title", "T", "--prompts", "2,4", "--monthly-credits", "300"]);
+      const tr = run(["-o", join(d, "tr.html"), "--baslik", "T", "--promptlar", "2,4", "--aylik-kredi", "300"]);
+      assert.equal(en.status, 0, en.stderr);
+      assert.equal(tr.status, 0, tr.stderr);
+      const html = read(join(d, "en.html"));
+      assert.equal(html, read(join(d, "tr.html")));
+      const data = JSON.parse(/const DATA = (\{.*?\}) \|\| dataFromEvents\(\);\n/s.exec(html)[1]);
+      assert.deepEqual([data.title, data.prompts.map((p) => p.no), data.monthly_credits], ["T", [2, 4], 300]);
+      assert.equal(run(["--json", "--guzel"]).stdout, run(["--json", "--pretty"]).stdout);
+      assert.equal(run(["--json", "--pretty"]).stdout, read(EXPECTED));
+    } finally {
+      done();
+    }
+  });
+
+  const SH = ["/bin/sh", "/usr/bin/sh"].find(existsSync);
+  test("replay.sh options", { skip: !SH && "no sh" }, () => {
+    const [d, done] = tempDir();
+    try {
+      const state = join(d, "session-state", "0123abcd-demo");
+      mkdirSync(state, { recursive: true });
+      writeFileSync(join(state, "events.jsonl"), read(DEMO));
+      writeFileSync(join(state, "workspace.yaml"), "name: Demo session\n");
+      const sh = (...args) => spawnSync(SH, [join(ROOT, "skills", "replay", "replay.sh"), ...args], { encoding: "utf8", env: { ...process.env, COPILOT_HOME: d } });
+      const list = sh("--sessions");
+      assert.equal(list.status, 0, list.stderr);
+      assert.match(list.stdout, /^0123abcd {2}\S+ \S+ {2}Demo session$/m);
+      assert.equal(sh("--oturumlar").stdout, list.stdout);
+      for (const opt of ["--no-open", "--acma"]) {
+        const r = sh("0123", opt);
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(r.stdout.trim(), join(d, "replay", "0123abcd-demo.html"), opt);
+      }
+    } finally {
+      done();
+    }
+  });
+
+  /** The template's URL and saved-settings helpers, run in Node */
+  function templateHelpers() {
+    const t = read(TEMPLATE);
+    const part = (from, to) => { const i = t.indexOf(from), j = t.indexOf(to, i); assert.ok(i >= 0 && j > i, from); return t.slice(i, j); };
+    const code = part("const UI_OLD=", "try{\n  const saved=") + part("const HASH_OLD=", "(function(){\n  const get=hashParams");
+    const ctx = vm.createContext({ URLSearchParams });
+    vm.runInContext(code + "\nthis.migrateUi=migrateUi; this.hashParams=hashParams;", ctx);
+    return ctx;
+  }
+
+  test("URL parameters", () => {
+    const { hashParams } = templateHelpers();
+    const names = ["example", "level", "step", "panel", "notes", "theme", "present", "view", "lang"];
+    const read = (hash) => { const get = hashParams(hash); return Object.fromEntries(names.map((k) => [k, get(k)])); };
+    const en = read("#example=3&level=4&step=12&panel=0&notes=0&theme=light&present=1&view=map&lang=tr");
+    const tr = read("#ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=map&dil=tr");
+    assert.deepEqual(tr, en);
+    assert.equal(read("#gorunum=harita").view, "harita", "the template maps harita/sira to map/sequence");
+    assert.equal(read("#level=2&seviye=5").level, "2", "the English name wins");
+    assert.equal(read("").level, null);
+  });
+
+  test("saved settings are migrated", () => {
+    const { migrateUi } = templateHelpers();
+    const old = { theme: "dark", zoom: 1.5, panelGizli: true, panelH: 30, tumuAcik: true, notGizli: false, gorunum: "harita", dil: "tr" };
+    assert.deepEqual({ ...migrateUi(old) }, { theme: "dark", zoom: 1.5, panelHidden: true, panelHeight: 30, expandAll: true, notesHidden: false, view: "map", lang: "tr" });
+    assert.deepEqual({ ...migrateUi({ gorunum: "sira", view: "map" }) }, { view: "map" }, "an English value already saved wins");
+    assert.deepEqual({ ...migrateUi({ view: "sequence", lang: "en" }) }, { view: "sequence", lang: "en" });
   });
 });
 

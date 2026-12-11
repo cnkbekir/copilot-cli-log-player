@@ -1,4 +1,4 @@
-﻿﻿# Builds the player page from a Copilot session log and opens it in the browser (Windows).
+﻿# Builds the player page from a Copilot session log and opens it in the browser (Windows).
 # Needs neither Python nor Node: the script only joins files; the log is parsed in the browser.
 # Works with Windows PowerShell 5.1 and PowerShell 7. Save this file as UTF-8 with BOM (for 5.1).
 #
@@ -7,8 +7,11 @@
 #   ... -File replay.ps1 2,5                  prompts 2 and 5 of the latest session (a range like 3-6 works too)
 #   ... -File replay.ps1 <session-id> [2,5]   a given session (the start of the id is enough)
 #   ... -File replay.ps1 <events.jsonl> [2,5] a given log file
-#   ... -File replay.ps1 --oturumlar          lists the last 10 sessions
-#   ... -File replay.ps1 ... --acma           doesn't open the page, only prints its path
+#   ... -File replay.ps1 --sessions           lists the last 10 sessions
+#   ... -File replay.ps1 ... --no-open        doesn't open the page, only prints its path
+#
+# The page is written to ~\.copilot\replay\<session-id>.html (version 0.3 and earlier wrote to
+# ~\.copilot\oynatici\). The Turkish option names --oturumlar and --acma still work.
 $ErrorActionPreference = 'Stop'
 
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -18,7 +21,7 @@ $Parser = Join-Path $Root 'copilot_log_parser.js'
 $LangDir = Join-Path $Root 'locales'
 $CopilotHome = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' }
 $State = Join-Path $CopilotHome 'session-state'
-$OutDir = Join-Path $CopilotHome 'oynatici'
+$OutDir = Join-Path $CopilotHome 'replay'
 
 function Fail($m) { [Console]::Error.WriteLine("replay: $m"); exit 1 }
 if (-not (Test-Path $Template) -or -not (Test-Path $Parser) -or -not (Test-Path $LangDir)) { Fail "template, parser or language files not found ($Root)" }
@@ -46,21 +49,21 @@ function Get-Sessions {
 $Open = $true; $Log = $null; $Prompts = $null
 foreach ($a in $args) {
   $a = [string]$a
-  if ($a -eq '--acma') { $Open = $false }
-  elseif ($a -eq '--oturumlar') {
+  if ($a -eq '--no-open' -or $a -eq '--acma') { $Open = $false }
+  elseif ($a -eq '--sessions' -or $a -eq '--oturumlar') {
     Get-Sessions | Select-Object -First 10 | ForEach-Object {
       $id = $_.Directory.Name
       '{0}  {1}  {2}' -f $id.Substring(0, [Math]::Min(8, $id.Length)), $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), (Get-Field $_.DirectoryName 'name')
     }
     exit 0
   }
-  elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 11 -Encoding UTF8 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
+  elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 14 -Encoding UTF8 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
   elseif ($a -match '^\d+([,-]\d+)*$') { $Prompts = $a }
   elseif (Test-Path -LiteralPath $a -PathType Leaf) { $Log = (Resolve-Path -LiteralPath $a).Path }
   else {
     $k = Get-ChildItem -Path $State -Directory -Filter "$a*" | ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'events.jsonl') -ErrorAction SilentlyContinue } |
       Where-Object { $_ } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $k) { Fail "session not found: $a (list them with --oturumlar)" }
+    if (-not $k) { Fail "session not found: $a (list them with --sessions)" }
     $Log = $k.FullName
   }
 }

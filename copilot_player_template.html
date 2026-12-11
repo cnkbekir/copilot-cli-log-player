@@ -421,13 +421,26 @@ function browserLang(){
   }
   return LANG_LIST.includes("en") ? "en" : LANG_LIST[0];
 }
-// First the browser's language, then the saved preference, last the URL (#dil=en)
-let ui={theme:"auto", zoom:1.3, dil:browserLang()};
-try{ Object.assign(ui, JSON.parse(localStorage.getItem("copilot-player-ui")||"{}")); }catch(e){}
-if(!LANG_LIST.includes(ui.dil)) ui.dil=browserLang();
-const t = (k,p) => FORMAT.t(ui.dil,k,p);       // UI text (key + parameters)
-const tx = v => FORMAT.value(ui.dil,v);        // a value from the data: a message object or text from the log
-const nf = (n,style) => FORMAT.number(ui.dil,n,style);
+// First the browser's language, then the saved preference, last the URL (#lang=en)
+let ui={theme:"auto", zoom:1.3, lang:browserLang()};
+// Version 0.3 and earlier saved these settings under Turkish names: they are read once and saved again under the English ones
+const UI_OLD={panelGizli:"panelHidden", panelH:"panelHeight", tumuAcik:"expandAll", notGizli:"notesHidden", gorunum:"view", dil:"lang"};
+const VIEW_OLD={harita:"map", sira:"sequence"};
+function migrateUi(o){
+  for(const [a,b] of Object.entries(UI_OLD)) if(a in o){ if(!(b in o)) o[b]=o[a]; delete o[a]; }
+  if(o.view in VIEW_OLD) o.view=VIEW_OLD[o.view];
+  return o;
+}
+try{
+  const saved=JSON.parse(localStorage.getItem("copilot-player-ui")||"{}");
+  const old=Object.keys(UI_OLD).some(k=>k in saved);
+  Object.assign(ui, migrateUi(saved));
+  if(old) localStorage.setItem("copilot-player-ui", JSON.stringify(ui));
+}catch(e){}
+if(!LANG_LIST.includes(ui.lang)) ui.lang=browserLang();
+const t = (k,p) => FORMAT.t(ui.lang,k,p);       // UI text (key + parameters)
+const tx = v => FORMAT.value(ui.lang,v);        // a value from the data: a message object or text from the log
+const nf = (n,style) => FORMAT.number(ui.lang,n,style);
 const fmt = n => nf(n||0);
 const DATA = /*__DATA__*/null || dataFromEvents();
 if(!DATA || !DATA.prompts.length){
@@ -492,11 +505,11 @@ function renderHeader(){
   document.getElementById("title").textContent = tx(DATA.title);
   // Example list: there can be many prompts, so a drop-down list (built once)
   const S=document.getElementById("prompt-select");
-  if(S.dataset.lang!==ui.dil){ // the options are rebuilt when the language changes
+  if(S.dataset.lang!==ui.lang){ // the options are rebuilt when the language changes
     S.replaceChildren(...DATA.prompts.map((p,k)=>el("option",{value:String(k)},
       t("ui.promptOption",{no:p.no, text:p.text, llm:p.summary.llm, tool:p.summary.tools}))));
     if(!S.dataset.lang) S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
-    S.dataset.lang=ui.dil;
+    S.dataset.lang=ui.lang;
   }
   S.value=String(st.p);
   // The level buttons are built once; after that only their state is updated (focus isn't lost)
@@ -533,7 +546,7 @@ function render(){
   MODEL_SUB.side = modelAt(y=>y.to==="side") || null;
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
-  if(ui.gorunum==="harita"){ renderMap(s, lanes); return renderCommon(s); }
+  if(ui.view==="map"){ renderMap(s, lanes); return renderCommon(s); }
   const n=lanes.length, tmpl=`repeat(${n},1fr)`;
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
     ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},laneName(id)),el("small",{},laneSub(id)))));
@@ -879,17 +892,17 @@ function summaryLine(b){
 function renderBlock(b){ return b.kind==="context" ? contextBlock(b) : b.kind==="summary" ? summaryBlock(b) : textBlock(b); }
 // "Expand all": the choice is kept between steps; on every new step the boxes open accordingly
 function applyExpand(P){
-  P.querySelectorAll(".msg pre:not(.short)").forEach(p=>{ p.classList.toggle("open",!!ui.tumuAcik); p.setAttribute("aria-expanded",String(!!ui.tumuAcik)); });
-  P.querySelectorAll("details").forEach(d=>{ d.open=!!ui.tumuAcik; });
+  P.querySelectorAll(".msg pre:not(.short)").forEach(p=>{ p.classList.toggle("open",!!ui.expandAll); p.setAttribute("aria-expanded",String(!!ui.expandAll)); });
+  P.querySelectorAll("details").forEach(d=>{ d.open=!!ui.expandAll; });
 }
 function toggleExpand(){
-  ui.tumuAcik=!ui.tumuAcik; saveUi();
+  ui.expandAll=!ui.expandAll; saveUi();
   applyExpand(document.getElementById("panel")); syncExpandBtn();
-  document.getElementById("live").textContent = t(ui.tumuAcik ? "ui.allExpanded" : "ui.allCollapsed");
+  document.getElementById("live").textContent = t(ui.expandAll ? "ui.allExpanded" : "ui.allCollapsed");
 }
 function syncExpandBtn(){
   const b=document.getElementById("btn-expand");
-  b.textContent=t(ui.tumuAcik?"ui.collapseAll":"ui.expandAll"); b.setAttribute("aria-pressed",String(!!ui.tumuAcik));
+  b.textContent=t(ui.expandAll?"ui.collapseAll":"ui.expandAll"); b.setAttribute("aria-pressed",String(!!ui.expandAll));
   b.title=t("ui.expandAllTitle");
 }
 function renderPanel(x){
@@ -960,37 +973,37 @@ document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElemen
 document.getElementById("btn-theme").onclick=cycleTheme;
 document.getElementById("btn-present").onclick=()=>setPresent(!document.documentElement.classList.contains("present"));
 function applyPanel(){
-  document.documentElement.classList.toggle("panel-hidden", !!ui.panelGizli);
-  setBtn("btn-panel", ui.panelGizli?ICON.panelClosed:ICON.panelOpen, t(ui.panelGizli?"ui.panelShow":"ui.panelHide"), !ui.panelGizli);
+  document.documentElement.classList.toggle("panel-hidden", !!ui.panelHidden);
+  setBtn("btn-panel", ui.panelHidden?ICON.panelClosed:ICON.panelOpen, t(ui.panelHidden?"ui.panelShow":"ui.panelHide"), !ui.panelHidden);
 }
-function togglePanel(){ ui.panelGizli=!ui.panelGizli; saveUi(); applyPanel(); render(); }
+function togglePanel(){ ui.panelHidden=!ui.panelHidden; saveUi(); applyPanel(); render(); }
 document.getElementById("btn-panel").onclick=togglePanel;
 // Notes: the grey notes under tables and bars (.note). The data itself always stays visible.
 function applyNotes(){
-  document.documentElement.classList.toggle("notes-hidden", !!ui.notGizli);
-  setBtn("btn-notes", ui.notGizli?ICON.notesOff:ICON.notesOn, t(ui.notGizli?"ui.notesShow":"ui.notesHide"), !ui.notGizli);
+  document.documentElement.classList.toggle("notes-hidden", !!ui.notesHidden);
+  setBtn("btn-notes", ui.notesHidden?ICON.notesOff:ICON.notesOn, t(ui.notesHidden?"ui.notesShow":"ui.notesHide"), !ui.notesHidden);
 }
 function toggleNotes(){
-  ui.notGizli=!ui.notGizli; saveUi(); applyNotes();
-  document.getElementById("live").textContent = t(ui.notGizli ? "ui.notesHidden" : "ui.notesShown");
+  ui.notesHidden=!ui.notesHidden; saveUi(); applyNotes();
+  document.getElementById("live").textContent = t(ui.notesHidden ? "ui.notesHidden" : "ui.notesShown");
 }
 document.getElementById("btn-notes").onclick=toggleNotes;
 // View: sequence diagram (default) or map (2D layout). The button shows the icon of the view it switches to.
 function applyView(){
-  const m=ui.gorunum==="harita";
+  const m=ui.view==="map";
   document.documentElement.classList.toggle("map", m);
   setBtn("btn-view", m?ICON.sequence:ICON.map, t(m?"ui.toSequence":"ui.toMap"), m);
 }
 function toggleView(){
-  ui.gorunum = ui.gorunum==="harita" ? "sira" : "harita"; saveUi(); applyView(); render();
-  document.getElementById("live").textContent = t(ui.gorunum==="harita" ? "ui.mapView" : "ui.sequenceView");
+  ui.view = ui.view==="map" ? "sequence" : "map"; saveUi(); applyView(); render();
+  document.getElementById("live").textContent = t(ui.view==="map" ? "ui.mapView" : "ui.sequenceView");
 }
 document.getElementById("btn-view").onclick=toggleView;
 // Language (L): cycles through the languages. The button shows the short name of the next language (its name and label come from that language's file).
-const nextLang = () => LANG_LIST[(LANG_LIST.indexOf(ui.dil)+1)%LANG_LIST.length];
+const nextLang = () => LANG_LIST[(LANG_LIST.indexOf(ui.lang)+1)%LANG_LIST.length];
 function applyLang(){
   const H=document.documentElement, $=id=>document.getElementById(id);
-  H.lang=ui.dil;
+  H.lang=ui.lang;
   document.title=t("ui.docTitle");
   $("l-example").textContent=t("ui.example");
   $("prompt-select").title=t("ui.exampleTitle");
@@ -1000,7 +1013,7 @@ function applyLang(){
   $("resizer").setAttribute("aria-label",t("ui.resizerLabel"));
   $("resizer").title=t("ui.resizerTitle");
   $("panel").setAttribute("aria-label",t("ui.panelLabel"));
-  if(ui.gorunum!=="harita") $("map").setAttribute("aria-label",t("ui.mapView")); // in the map view render() writes it for each step
+  if(ui.view!=="map") $("map").setAttribute("aria-label",t("ui.mapView")); // in the map view render() writes it for each step
   // The "▾ more" mark at the bottom right of a closed message box (CSS ::after)
   H.style.setProperty("--more-mark", JSON.stringify(t("ui.moreMark")));
   const d=$("btn-lang"), s=nextLang();
@@ -1011,32 +1024,40 @@ function applyLang(){
   applyTheme(); applyPanel(); applyNotes(); applyView(); presentBtn(); syncExpandBtn();
 }
 function toggleLang(){
-  ui.dil=nextLang(); saveUi(); applyLang(); render();
+  ui.lang=nextLang(); saveUi(); applyLang(); render();
   document.getElementById("live").textContent=t("lang.current");
 }
 document.getElementById("btn-lang").onclick=toggleLang;
-// Opening with a URL: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=en (all optional)
+// Opening with a URL: #example=3&level=4&step=12&panel=0&notes=0&theme=light&present=1&view=map&lang=en (all optional)
+// The Turkish names of version 0.3 and earlier still work (#ornek=3&seviye=4&adim=12&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=en);
+// when both are given, the English one wins.
+const HASH_OLD={example:"ornek", level:"seviye", step:"adim", notes:"aciklama", theme:"tema", present:"sunum", view:"gorunum", lang:"dil"};
+function hashParams(hash){
+  const h=new URLSearchParams(hash.replace(/^#/,""));
+  return k=>h.has(k) ? h.get(k) : HASH_OLD[k] && h.has(HASH_OLD[k]) ? h.get(HASH_OLD[k]) : null;
+}
 (function(){
-  const h=new URLSearchParams(location.hash.slice(1));
-  const n=(k)=>h.has(k)?parseInt(h.get(k),10):null;
-  if(n("ornek")) st.p=Math.min(Math.max(n("ornek")-1,0),DATA.prompts.length-1);
-  if(n("seviye")) st.lvl=Math.min(Math.max(n("seviye"),1),5);
-  if(n("adim")) st.i=n("adim")-1;
-  if(h.has("panel")) ui.panelGizli=h.get("panel")==="0";
-  if(h.has("aciklama")) ui.notGizli=h.get("aciklama")==="0";
-  if(THEMES.includes(h.get("tema"))) ui.theme=h.get("tema");
-  if(h.get("sunum")==="1") document.documentElement.classList.add("present");
-  if(["harita","sira"].includes(h.get("gorunum"))) ui.gorunum=h.get("gorunum");
-  if(LANG_LIST.includes(h.get("dil"))) ui.dil=h.get("dil");
+  const get=hashParams(location.hash);
+  const n=k=>get(k)!==null?parseInt(get(k),10):null;
+  if(n("example")) st.p=Math.min(Math.max(n("example")-1,0),DATA.prompts.length-1);
+  if(n("level")) st.lvl=Math.min(Math.max(n("level"),1),5);
+  if(n("step")) st.i=n("step")-1;
+  if(get("panel")!==null) ui.panelHidden=get("panel")==="0";
+  if(get("notes")!==null) ui.notesHidden=get("notes")==="0";
+  if(THEMES.includes(get("theme"))) ui.theme=get("theme");
+  if(get("present")==="1") document.documentElement.classList.add("present");
+  const v=get("view"), view=VIEW_OLD[v]||v;
+  if(view==="map"||view==="sequence") ui.view=view;
+  if(LANG_LIST.includes(get("lang"))) ui.lang=get("lang");
 })();
 applyZoom(); applyLang();
 
 // ── Resizing the bottom panel: the handle on its top edge (mouse/touch and the ↑ ↓ keys) ──
-function applyPanelH(){ if(ui.panelH) document.documentElement.style.setProperty("--panel-h", ui.panelH+"vh"); }
+function applyPanelH(){ if(ui.panelHeight) document.documentElement.style.setProperty("--panel-h", ui.panelHeight+"vh"); }
 (function(){
   const R=document.getElementById("resizer");
   const clamp=v=>Math.min(80,Math.max(15,v));
-  const set=v=>{ ui.panelH=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelH)); };
+  const set=v=>{ ui.panelHeight=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelHeight)); };
   R.setAttribute("aria-valuemin","15"); R.setAttribute("aria-valuemax","80");
   R.addEventListener("pointerdown",e=>{
     R.setPointerCapture(e.pointerId);
@@ -1046,7 +1067,7 @@ function applyPanelH(){ if(ui.panelH) document.documentElement.style.setProperty
   });
   R.addEventListener("keydown",e=>{
     if(e.key==="ArrowUp"||e.key==="ArrowDown"){ e.preventDefault(); e.stopPropagation();
-      set((ui.panelH||44)+(e.key==="ArrowUp"?5:-5)); saveUi(); }
+      set((ui.panelHeight||44)+(e.key==="ArrowUp"?5:-5)); saveUi(); }
   });
 })();
 applyPanelH();

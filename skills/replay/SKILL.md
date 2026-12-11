@@ -19,7 +19,7 @@ Reply in the user's language (English or Turkish, whichever they wrote in). The 
    - `2,5` or `3-6`: only these prompt numbers
    - a session ID or the start of one (`be13ddda`): that session
    - a path to an `events.jsonl` file: that file
-   - `--oturumlar`: lists the last 10 sessions (ID, date, chat name). If the user says "previous session" or "which sessions are there", run this first, show the list, and ask which one they want.
+   - `--sessions`: lists the last 10 sessions (ID, date, chat name). If the user says "previous session" or "which sessions are there", run this first, show the list, and ask which one they want.
 3. The script prints the path of the HTML file it wrote and opens the page in the browser. Tell the user only that path and this short note: use ←/→ to step through, keys 1–5 change the level, L switches the language.
 
 ## What not to do

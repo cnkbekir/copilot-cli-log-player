@@ -7,8 +7,11 @@
 #   sh replay.sh 2,5                  prompts 2 and 5 of the latest session (a range like 3-6 works too)
 #   sh replay.sh <session-id> [2,5]   a given session (the start of the id is enough)
 #   sh replay.sh <events.jsonl> [2,5] a given log file
-#   sh replay.sh --oturumlar          lists the last 10 sessions
-#   sh replay.sh ... --acma           doesn't open the page, only prints its path
+#   sh replay.sh --sessions           lists the last 10 sessions
+#   sh replay.sh ... --no-open        doesn't open the page, only prints its path
+#
+# The page is written to ~/.copilot/replay/<session-id>.html (version 0.3 and earlier wrote to
+# ~/.copilot/oynatici/). The Turkish option names --oturumlar and --acma still work.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -17,7 +20,7 @@ TEMPLATE="$ROOT/copilot_player_template.html"
 PARSER="$ROOT/copilot_log_parser.js"
 LANG_DIR="$ROOT/locales"
 STATE="${COPILOT_HOME:-$HOME/.copilot}/session-state"
-OUT_DIR="${COPILOT_HOME:-$HOME/.copilot}/oynatici"
+OUT_DIR="${COPILOT_HOME:-$HOME/.copilot}/replay"
 
 fail() { echo "replay: $*" >&2; exit 1; }
 [ -f "$TEMPLATE" ] && [ -f "$PARSER" ] && [ -d "$LANG_DIR" ] || fail "template, parser or language files not found ($ROOT)"
@@ -32,21 +35,21 @@ sessions() { ls -t "$STATE"/*/events.jsonl 2>/dev/null || true; }
 NO_OPEN=0; LOG=""; PROMPTS=""
 for a in "$@"; do
   case "$a" in
-    --acma) NO_OPEN=1 ;;
-    --oturumlar)
+    --no-open|--acma) NO_OPEN=1 ;;
+    --sessions|--oturumlar)
       sessions | head -10 | while IFS= read -r f; do
         d=$(dirname "$f"); id=$(basename "$d")
         date=$(date -r "$f" "+%Y-%m-%d %H:%M" 2>/dev/null || echo "?")
         printf '%s  %s  %s\n' "$(printf %.8s "$id")" "$date" "$(field "$d" name)"
       done
       exit 0 ;;
-    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)
       if printf '%s' "$a" | grep -Eq '^[0-9]+([,-][0-9]+)*$'; then PROMPTS="$a"
       elif [ -f "$a" ]; then LOG="$a"
       else
         LOG=$(ls -t "$STATE"/"$a"*/events.jsonl 2>/dev/null | head -1 || true)
-        [ -n "$LOG" ] || fail "session not found: $a (list them with --oturumlar)"
+        [ -n "$LOG" ] || fail "session not found: $a (list them with --sessions)"
       fi ;;
   esac
 done
