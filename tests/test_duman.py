@@ -160,7 +160,7 @@ SH = shutil.which("sh")
 
 
 class PluginYolu(unittest.TestCase):
-    """Plugin'in yolu: JS ayrıştırıcı + şablon + ham log, Python ya da Node olmadan (skills/oynat)."""
+    """Plugin'in yolu: JS ayrıştırıcı + şablon + ham log, Python ya da Node olmadan (skills/replay)."""
 
     def test_ayristirici_htmle_gomulebilir(self):
         js = oku(AYRISTIRICI)
@@ -175,7 +175,7 @@ class PluginYolu(unittest.TestCase):
 
     def test_skill_basligi_gecerli_yaml(self):
         # Tırnaksız değerde ": " ya da " #" YAML'ı bozar; VS Code skill'i yükleyemez (spinner'da kalır).
-        metin = oku(os.path.join(KOK, "skills", "oynat", "SKILL.md"))
+        metin = oku(os.path.join(KOK, "skills", "replay", "SKILL.md"))
         bas = re.match(r"---\n(.*?)\n---\n", metin, re.S)
         self.assertIsNotNone(bas, "SKILL.md --- ile başlayan bir başlık taşımalı")
         alanlar = {}
@@ -200,11 +200,11 @@ class PluginYolu(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout), json.loads(json.dumps(oynatici.uret(core.oku(DEMO)))))
 
     @unittest.skipUnless(SH, "sh yok")
-    def test_oynat_sh(self):
+    def test_replay_sh(self):
         with tempfile.TemporaryDirectory() as d:
             ortam = dict(os.environ, COPILOT_HOME=d)
             os.makedirs(os.path.join(d, "session-state"))
-            r = subprocess.run([SH, os.path.join(KOK, "skills", "oynat", "oynat.sh"), DEMO, "2,4", "--acma"],
+            r = subprocess.run([SH, os.path.join(KOK, "skills", "replay", "replay.sh"), DEMO, "2,4", "--acma"],
                                capture_output=True, text=True, env=ortam)
             self.assertEqual(r.returncode, 0, r.stderr)
             cikti = r.stdout.strip()

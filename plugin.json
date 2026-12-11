@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "copilot-log-player",
-  "version": "0.1.1",
-  "description": "/oynat: turns a GitHub Copilot session log into a step-by-step teaching player (sequence diagram + map) and opens it in the browser. Shows the agent loop, context, prompt cache, tokens and AI-credit cost of every LLM call. English and Turkish UI. No Python or Node needed.",
+  "version": "0.2.0",
+  "description": "/replay: turns a GitHub Copilot session log into a step-by-step teaching player (sequence diagram + map) and opens it in the browser. Shows the agent loop, context, prompt cache, tokens and AI-credit cost of every LLM call. English and Turkish UI. No Python or Node needed.",
   "author": {
     "name": "cnkbekir",
     "url": "https://github.com/cnkbekir"

@@ -35,9 +35,9 @@ Copilot'ın "nasıl çalıştığını" anlatan şemalar genelde temsilîdir. Oy
 - **Türkçe ve İngilizce.** Sayfa tarayıcının dilini izler; TR/EN düğmesi ya da `L` tuşuyla değişir. Log içeriği (prompt'lar, tool çıktıları) yazıldığı dilde kalır.
 - **Bağımlılık yok.** Python 3.9+ standart kütüphanesi ya da Node; plugin olarak kurulduğunda ikisi de gerekmez. Çıktı tek bir HTML dosyası, internet gerektirmez.
 
-## Plugin olarak: `/oynat`
+## Plugin olarak: `/replay`
 
-Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kurulduğunda, sohbete `/oynat` yazmak o oturumun oynatıcısını üretip tarayıcıda açar. Python ya da Node gerekmez: skill'in betiği (`oynat.ps1` Windows'ta, `oynat.sh` macOS/Linux'ta) yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
+Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kurulduğunda, sohbete `/replay` yazmak o oturumun oynatıcısını üretip tarayıcıda açar. Python ya da Node gerekmez: skill'in betiği (`replay.ps1` Windows'ta, `replay.sh` macOS/Linux'ta) yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
 
 - **Copilot CLI:** repo aynı zamanda bir plugin marketplace'i (`.github/plugin/marketplace.json`). Önce bir kez marketplace olarak ekleyin, sonra plugin'i oradan kurun:
 
@@ -58,12 +58,12 @@ Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kuru
 
 | Yazdığınız | Ne olur |
 |---|---|
-| `/oynat` | En son oturum (yani şu anki; son prompt `/oynat` isteğinin kendisidir) |
-| `/oynat 2,5` ya da `/oynat 3-6` | Yalnızca bu prompt'lar |
-| `/oynat be13ddda` | Kimliği böyle başlayan oturum |
-| `/oynat önceki oturumlar` | Son 10 oturumu listeler, hangisini istediğinizi sorar |
+| `/replay` | En son oturum (yani şu anki; son prompt `/replay` isteğinin kendisidir) |
+| `/replay 2,5` ya da `/replay 3-6` | Yalnızca bu prompt'lar |
+| `/replay be13ddda` | Kimliği böyle başlayan oturum |
+| `/replay önceki oturumlar` | Son 10 oturumu listeler, hangisini istediğinizi sorar |
 
-VS Code'da komut plugin adıyla birlikte `/copilot-log-player:oynat` olarak listelenir; `/oyna` yazınca önerilir. Sayfa `~/.copilot/oynatici/<oturum-id>.html` olarak kaydedilir. `/oynat` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/oynat/oynat.sh --help`.
+VS Code'da komut plugin adıyla birlikte `/copilot-log-player:replay` olarak listelenir; `/rep` yazınca önerilir. 0.1.1'e kadar komutun adı `/oynat`'tı. Sayfa `~/.copilot/oynatici/<oturum-id>.html` olarak kaydedilir. `/replay` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/replay/replay.sh --help`.
 
 ## Kurulum ve kullanım
 
@@ -180,7 +180,7 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 Üretilen HTML, logdaki **gerçek içeriği** taşır: tool çıktıları (ör. `ls -la` → kullanıcı adı, dosya adları), skill ve MCP yanıtları, modelin düşünce özeti. Ev dizini yolu `~` ile değiştirilir; geri kalanı olduğu gibi kalır. Sistem prompt'unun (copilot-instructions.md, AGENTS.md) yalnızca bölüm adları ve boyutları gösterilir, metni gösterilmez. Şirket ortamında üretilen dosyaları paylaşmadan önce içeriğini kontrol edin.
 
-**`/oynat` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Python ya da Node üreticisini kullanın.
+**`/replay` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Python ya da Node üreticisini kullanın.
 
 ## İsteğe bağlı: Archify görünümleri
 
@@ -202,7 +202,7 @@ node <archify>/bin/archify.mjs finalize sequence <klasör>/candidate.json <klas�
 
 - `events.jsonl` biçimi GitHub tarafından belgelenmemiştir ve sürümle değişebilir. Copilot CLI `1.0.114` ve VS Code'un yazdığı bir `1.0.122` loguyla test edildi; daha eski sürümlerde hook, skill ve MCP olayları bulunmayabilir.
 - Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Paralel tool çağrıları ve reddedilen tool çağrıları henüz yalnızca uydurma bir logla denendi.
-- `/oynat` betikleri macOS'ta denendi. `oynat.ps1` Windows PowerShell 5.1 için yazıldı ama henüz Windows'ta çalıştırılmadı.
+- `/replay` betikleri macOS'ta ve Windows'ta (`replay.ps1`, Windows PowerShell 5.1) denendi. BT'nin Group Policy ile PowerShell çalıştırma politikası dayattığı makinelerde betik çalışmayabilir.
 
 ## Dosyalar
 
@@ -212,7 +212,7 @@ copilot_log_player.mjs        Aynısı, Node ile (python yerine node copilot_log
 copilot_log_ayristirici.js    Ayrıştırıcının JavaScript sürümü (Node'da ve tarayıcıda çalışır)
 copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu (İngilizce çeviri dahil)
 copilot_log_core.py           Ortak log okuma ve özetleme fonksiyonları
-plugin.json, skills/oynat/    Copilot plugin'i: /oynat skill'i ve betikleri
+plugin.json, skills/replay/   Copilot plugin'i: /replay skill'i ve betikleri
 .github/plugin/               marketplace.json: bu repo bir plugin marketplace'i olarak
 archify/                      İsteğe bağlı Archify dönüştürücüleri
 examples/make_demo_log.py     Uydurma demo logu üretir

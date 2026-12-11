@@ -1,6 +1,6 @@
 ---
-name: oynat
-description: 'Builds a step-by-step teaching player from a Copilot session log (events.jsonl) and opens it in the browser. Use it when the user types /oynat, or asks to "replay this session", "show the session log", "open the player for this session" (in Turkish "oturumu oynat", "logu göster").'
+name: replay
+description: 'Builds a step-by-step teaching player from a Copilot session log (events.jsonl) and opens it in the browser. Use it when the user types /replay, or asks to "replay this session", "show the session log", "open the player for this session" (in Turkish "oturumu oynat", "/oynat", "logu göster").'
 ---
 
 # Session player
@@ -12,10 +12,10 @@ Reply in the user's language (English or Turkish, whichever they wrote in). The 
 ## What to do
 
 1. Run **one** command for the operating system. `<folder>` is this skill's folder (shown on the "Base directory for this skill" line).
-   - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<folder>\oynat.ps1" <arguments>`
-   - macOS / Linux: `sh "<folder>/oynat.sh" <arguments>`
-2. The arguments come from what the user typed after `/oynat`; none is required:
-   - no argument: the latest session (that is, the current one; its last prompt is this `/oynat` request itself)
+   - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<folder>\replay.ps1" <arguments>`
+   - macOS / Linux: `sh "<folder>/replay.sh" <arguments>`
+2. The arguments come from what the user typed after `/replay`; none is required:
+   - no argument: the latest session (that is, the current one; its last prompt is this `/replay` request itself)
    - `2,5` or `3-6`: only these prompt numbers
    - a session ID or the start of one (`be13ddda`): that session
    - a path to an `events.jsonl` file: that file

@@ -3,12 +3,12 @@
 # Python ya da Node gerekmez: betik yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
 #
 # Kullanım:
-#   sh oynat.sh                      en son oturum
-#   sh oynat.sh 2,5                  en son oturumun 2. ve 5. prompt'u (3-6 gibi aralık da olur)
-#   sh oynat.sh <oturum-id> [2,5]    belirli bir oturum (id'nin başı yeter)
-#   sh oynat.sh <events.jsonl> [2,5] belirli bir log dosyası
-#   sh oynat.sh --oturumlar          son 10 oturumu listeler
-#   sh oynat.sh ... --acma           sayfayı açmaz, yalnızca yolunu yazar
+#   sh replay.sh                      en son oturum
+#   sh replay.sh 2,5                  en son oturumun 2. ve 5. prompt'u (3-6 gibi aralık da olur)
+#   sh replay.sh <oturum-id> [2,5]    belirli bir oturum (id'nin başı yeter)
+#   sh replay.sh <events.jsonl> [2,5] belirli bir log dosyası
+#   sh replay.sh --oturumlar          son 10 oturumu listeler
+#   sh replay.sh ... --acma           sayfayı açmaz, yalnızca yolunu yazar
 set -eu
 
 BURASI=$(cd "$(dirname "$0")" && pwd)
@@ -18,7 +18,7 @@ AYRISTIRICI="$KOK/copilot_log_ayristirici.js"
 DURUM="${COPILOT_HOME:-$HOME/.copilot}/session-state"
 CIKTI_KLASORU="${COPILOT_HOME:-$HOME/.copilot}/oynatici"
 
-hata() { echo "oynat: $*" >&2; exit 1; }
+hata() { echo "replay: $*" >&2; exit 1; }
 [ -f "$SABLON" ] && [ -f "$AYRISTIRICI" ] || hata "şablon ya da ayrıştırıcı bulunamadı ($KOK)"
 [ -d "$DURUM" ] || hata "oturum klasörü yok: $DURUM"
 

@@ -35,9 +35,9 @@ Diagrams that explain "how Copilot works" are usually illustrative. Yet Copilot 
 - **English and Turkish.** The page follows the browser language; switch with the TR/EN button or the `L` key. Log content (prompts, tool output) stays as it was written.
 - **No dependencies.** Python 3.9+ standard library or Node; installed as a plugin, neither is needed. The output is one HTML file that works offline.
 
-## As a plugin: `/oynat`
+## As a plugin: `/replay`
 
-Installed as a Copilot plugin (the Copilot harness in VS Code, or Copilot CLI), typing `/oynat` ("play" in Turkish) in the chat builds the player for that session and opens it in the browser. No Python or Node needed: the skill's script (`oynat.ps1` on Windows, `oynat.sh` on macOS/Linux) only puts the files together; the log is parsed in the browser.
+Installed as a Copilot plugin (the Copilot harness in VS Code, or Copilot CLI), typing `/replay` in the chat builds the player for that session and opens it in the browser. No Python or Node needed: the skill's script (`replay.ps1` on Windows, `replay.sh` on macOS/Linux) only puts the files together; the log is parsed in the browser.
 
 **Copilot CLI**
 
@@ -65,12 +65,12 @@ Later, `copilot plugin update copilot-log-player` gets new versions. The direct 
 
 | You type | What happens |
 |---|---|
-| `/oynat` | The latest session (the current one; its last prompt is the `/oynat` request itself) |
-| `/oynat 2,5` or `/oynat 3-6` | Only these prompts |
-| `/oynat be13ddda` | The session whose ID starts like this |
-| `/oynat previous sessions` | Lists the last 10 sessions and asks which one you want |
+| `/replay` | The latest session (the current one; its last prompt is the `/replay` request itself) |
+| `/replay 2,5` or `/replay 3-6` | Only these prompts |
+| `/replay be13ddda` | The session whose ID starts like this |
+| `/replay previous sessions` | Lists the last 10 sessions and asks which one you want |
 
-In VS Code the command is listed with the plugin name, as `/copilot-log-player:oynat`; typing `/oyna` suggests it. The page is saved as `~/.copilot/oynatici/<session-id>.html`. `/oynat` runs through one LLM call (the model runs the script), so it spends a few AI credits, and VS Code may ask you to approve the terminal command. You can also run the scripts directly: `sh skills/oynat/oynat.sh --help`.
+In VS Code the command is listed with the plugin name, as `/copilot-log-player:replay`; typing `/rep` suggests it. Up to 0.1.1 the command was `/oynat`. The page is saved as `~/.copilot/oynatici/<session-id>.html`. `/replay` runs through one LLM call (the model runs the script), so it spends a few AI credits, and VS Code may ask you to approve the terminal command. You can also run the scripts directly: `sh skills/replay/replay.sh --help`.
 
 ## Install and use without the plugin
 
@@ -185,7 +185,7 @@ The list of messages sent to the LLM is not a single event in the log; it is reb
 
 The generated HTML carries the **real content** of the log: tool output (e.g. `ls -la` â†’ user name, file names), skill and MCP replies, the model's reasoning summary. The home directory path is replaced with `~`; everything else stays as it is. For the system prompt (copilot-instructions.md, AGENTS.md) only section names and sizes are shown, not the text. Check the content before sharing files made in a company setting.
 
-**A page made with `/oynat` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Python or Node generator.
+**A page made with `/replay` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Python or Node generator.
 
 ## Optional: Archify views
 
@@ -207,7 +207,7 @@ node <archify>/bin/archify.mjs finalize sequence <folder>/candidate.json <folder
 
 - The `events.jsonl` format is not documented by GitHub and may change between versions. Tested with Copilot CLI `1.0.114` and a `1.0.122` log written by VS Code; older versions may lack hook, skill and MCP events.
 - Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Parallel and rejected tool calls have only been tried with a made-up log.
-- The `/oynat` scripts have been tested on macOS. `oynat.ps1` is written for Windows PowerShell 5.1 but has not been run on Windows yet.
+- The `/replay` scripts have been tested on macOS and Windows (`replay.ps1`, Windows PowerShell 5.1). On machines where IT enforces a PowerShell execution policy through Group Policy, the script may not run.
 - Code, comments, command-line options and file names are in Turkish.
 
 ## Files
@@ -218,7 +218,7 @@ copilot_log_player.mjs        The same, with Node (node copilot_log_player.mjs â
 copilot_log_ayristirici.js    JavaScript version of the parser (runs in Node and the browser)
 copilot_player_template.html  The player's HTML/CSS/JS template, including the English translation
 copilot_log_core.py           Shared log reading and summary functions
-plugin.json, skills/oynat/    Copilot plugin: the /oynat skill and its scripts
+plugin.json, skills/replay/   Copilot plugin: the /replay skill and its scripts
 .github/plugin/               marketplace.json: this repo as a plugin marketplace
 archify/                      Optional Archify converters
 examples/make_demo_log.py     Generates the made-up demo log

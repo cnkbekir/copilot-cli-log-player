@@ -3,12 +3,12 @@
 # Windows PowerShell 5.1 ve PowerShell 7 ile çalışır. Bu dosya UTF-8 BOM'lu kaydedilmeli (5.1 için).
 #
 # Kullanım:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File oynat.ps1                    en son oturum
-#   ... -File oynat.ps1 2,5                  en son oturumun 2. ve 5. prompt'u (3-6 gibi aralık da olur)
-#   ... -File oynat.ps1 <oturum-id> [2,5]    belirli bir oturum (id'nin başı yeter)
-#   ... -File oynat.ps1 <events.jsonl> [2,5] belirli bir log dosyası
-#   ... -File oynat.ps1 --oturumlar          son 10 oturumu listeler
-#   ... -File oynat.ps1 ... --acma           sayfayı açmaz, yalnızca yolunu yazar
+#   powershell -NoProfile -ExecutionPolicy Bypass -File replay.ps1                    en son oturum
+#   ... -File replay.ps1 2,5                  en son oturumun 2. ve 5. prompt'u (3-6 gibi aralık da olur)
+#   ... -File replay.ps1 <oturum-id> [2,5]    belirli bir oturum (id'nin başı yeter)
+#   ... -File replay.ps1 <events.jsonl> [2,5] belirli bir log dosyası
+#   ... -File replay.ps1 --oturumlar          son 10 oturumu listeler
+#   ... -File replay.ps1 ... --acma           sayfayı açmaz, yalnızca yolunu yazar
 $ErrorActionPreference = 'Stop'
 
 $Burasi = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -19,7 +19,7 @@ $CopilotEv = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME
 $Durum = Join-Path $CopilotEv 'session-state'
 $CiktiKlasoru = Join-Path $CopilotEv 'oynatici'
 
-function Hata($m) { [Console]::Error.WriteLine("oynat: $m"); exit 1 }
+function Hata($m) { [Console]::Error.WriteLine("replay: $m"); exit 1 }
 if (-not (Test-Path $Sablon) -or -not (Test-Path $Ayristirici)) { Hata "şablon ya da ayrıştırıcı bulunamadı ($Kok)" }
 if (-not (Test-Path $Durum)) { Hata "oturum klasörü yok: $Durum" }
 

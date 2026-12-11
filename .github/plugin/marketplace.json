@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Copilot Log Player: replay a GitHub Copilot session step by step.",
-    "version": "0.1.1"
+    "version": "0.2.0"
   },
   "plugins": [
     {
       "name": "copilot-log-player",
       "source": "./",
-      "description": "/oynat: turns a GitHub Copilot session log into a step-by-step teaching player and opens it in the browser.",
-      "version": "0.1.1"
+      "description": "/replay: turns a GitHub Copilot session log into a step-by-step teaching player and opens it in the browser.",
+      "version": "0.2.0"
     }
   ]
 }
