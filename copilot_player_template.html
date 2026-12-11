@@ -8,7 +8,7 @@
 :root{
   --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#5d6672; --line:#d9dde3; --soft:#eef0f3;
   --accent:#2f6fde; --on-accent:#ffffff; --cur:#fff7d6; --new:#fff1b8; --newline:#e0b300;
-  /* Rol renkleri hem çizgi hem metin olarak kullanılır: zemine karşı en az 5:1 */
+  /* Role colours are used both as lines and as text: at least 5:1 against the background */
   --c-frontend:#1f63b8; --c-backend:#1c7646; --c-security:#b42f3d; --c-cloud:#a3511a; --c-messagebus:#5b3cb8;
   --c-database:#6f3fae; --c-external:#4b5563; --c-side:#7d5f0a; --on-c:#ffffff;
 }
@@ -24,24 +24,24 @@
   --c-database:#c7a2ff; --c-external:#a7b0bb; --c-side:#e2bd4f; --on-c:#0b1220; }
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important} }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Sunum modu: büyük yazı, kalın çizgiler, ipuçları gizli */
-html.sunum body{zoom:var(--zoom,1.3)}
-html.panel-gizli #panel{display:none}
-html.sunum .hint{display:none}
-html.sunum body{height:calc(100vh / var(--zoom,1.3))}
-html.sunum #dock{height:calc(var(--panel-h,38vh) / var(--zoom,1.3))}
-html.sunum header{padding:6px 14px;gap:6px 12px}
-html.sunum h1{font-size:15px;flex-basis:auto}
-html.sunum .group>span{display:none}
-html.sunum #lanes{padding:6px 0}
-html.sunum .row{height:40px}
-html.sunum .arrow{top:24px}
-html.sunum .arrow{height:3px}
-html.sunum .arrow.ret{border-top-width:3px}
-html.sunum pre{font-size:13.5px}
-/* Dil düğmesiyle altı ikon: 1100 px'te sunum modunda başlık sığsın diye biraz daralır */
-html.sunum .icons{gap:4px}
-html.sunum .ibtn{width:36px;height:36px}
+/* Presentation mode: large text, thick lines, hints hidden */
+html.present body{zoom:var(--zoom,1.3)}
+html.panel-hidden #panel{display:none}
+html.present .hint{display:none}
+html.present body{height:calc(100vh / var(--zoom,1.3))}
+html.present #dock{height:calc(var(--panel-h,38vh) / var(--zoom,1.3))}
+html.present header{padding:6px 14px;gap:6px 12px}
+html.present h1{font-size:15px;flex-basis:auto}
+html.present .group>span{display:none}
+html.present #lanes{padding:6px 0}
+html.present .row{height:40px}
+html.present .arrow{top:24px}
+html.present .arrow{height:3px}
+html.present .arrow.ret{border-top-width:3px}
+html.present pre{font-size:13.5px}
+/* Six icons with the language button: a little narrower so the header fits at 1100 px in presentation mode */
+html.present .icons{gap:4px}
+html.present .ibtn{width:36px;height:36px}
 .icons{display:flex;gap:6px}
 .ibtn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);
   border-radius:10px;cursor:pointer;color:var(--ink);transition:background .15s, border-color .15s}
@@ -49,7 +49,7 @@ html.sunum .ibtn{width:36px;height:36px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ibtn[hidden]{display:none}
 .ibtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.ibtn.dil{font-size:13px;font-weight:700;letter-spacing:.03em}
+.ibtn.lang{font-size:13px;font-weight:700;letter-spacing:.03em}
 .ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -62,7 +62,7 @@ h1{font-size:17px;margin:0;font-weight:650;flex:1 1 220px;min-width:0;white-spac
 #prompt-select{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;
   padding:6px 30px 6px 10px;width:min(340px,26vw);min-height:40px;text-overflow:ellipsis}
 @media (min-width:1100px){ header{flex-wrap:nowrap} header>*{flex-shrink:0} header>h1{flex-shrink:1}
-  /* Sığmazsa önce örnek listesi daralır (metni zaten "…" ile kısalır); düğmeler ekran dışına taşmaz */
+  /* When it doesn't fit, the example list narrows first (its text is already cut with "…"); the buttons never leave the screen */
   header>label.group{flex-shrink:1;min-width:110px} #prompt-select{min-width:0;max-width:100%} }
 @media (max-width:1300px){ .lvlname{display:none} }
 #levels .chip{min-width:40px;min-height:40px;padding:4px 0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
@@ -86,7 +86,7 @@ h1{font-size:17px;margin:0;font-weight:650;flex:1 1 220px;min-width:0;white-spac
 #lifelines{position:absolute;inset:0;display:grid;pointer-events:none}
 #lifelines div{border-left:1.5px dashed var(--line);margin-left:50%}
 .row{position:relative;height:46px;cursor:pointer;border-radius:8px}
-/* Sıradaki adımlar soluk ama okunur: "henüz gelmedi" hissi korunur */
+/* Upcoming steps are faint but readable: they still feel "not yet" */
 .row.future{opacity:.38}
 .row.future .lbl{font-weight:500}
 .row.cur{background:var(--cur);box-shadow:inset 5px 0 0 var(--accent)}
@@ -103,46 +103,46 @@ h1{font-size:17px;margin:0;font-weight:650;flex:1 1 220px;min-width:0;white-spac
 .row.cur .num{color:var(--ink);font-weight:700}
 .num{position:absolute;left:4px;top:14px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;width:22px;text-align:right}
 
-/* Harita görünümü: katılımcılar 2D yerleşimde sabit durur, her adımda yalnızca o adımın oku yanar */
-#harita{display:none;width:100%;height:100%;min-height:260px}
-html.harita #flow{overflow:hidden;padding:8px 18px}
-html.harita #lanes,html.harita #rows{display:none}
-html.harita #harita{display:block}
+/* Map view: the participants stay put in a 2D layout; each step lights up only its own arrow */
+#map{display:none;width:100%;height:100%;min-height:260px}
+html.map #flow{overflow:hidden;padding:8px 18px}
+html.map #lanes,html.map #rows{display:none}
+html.map #map{display:block}
 .hnode rect{fill:var(--panel);stroke:var(--c);stroke-width:2}
-.hnode.aktif rect{stroke-width:4;fill:color-mix(in srgb,var(--c) 14%,var(--panel))}
-.hnode .ad{font-size:17px;font-weight:650;fill:var(--ink)}
-.hnode .alt{font-size:13px;fill:var(--muted)}
-.hkenar{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round}
-.hkenar.ret{stroke-dasharray:7 6}
-.hkenar.gecmis{opacity:.22}
-.hkenar.simdi{stroke-width:4}
-.hetiket rect{fill:var(--cur);stroke:var(--c);stroke-width:1.5}
-.hetiket text{font-size:15px;font-weight:650;fill:var(--ink)}
-.htasiyici{fill:var(--c)}
-.hrozet rect{fill:var(--bg);stroke:var(--c);stroke-width:1.2}
-.hrozet text{font-size:12.5px;font-weight:650;fill:var(--c);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion: reduce){ .htasiyici{display:none} }
+.hnode.active rect{stroke-width:4;fill:color-mix(in srgb,var(--c) 14%,var(--panel))}
+.hnode .name{font-size:17px;font-weight:650;fill:var(--ink)}
+.hnode .sub{font-size:13px;fill:var(--muted)}
+.hedge{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round}
+.hedge.ret{stroke-dasharray:7 6}
+.hedge.past{opacity:.22}
+.hedge.now{stroke-width:4}
+.hlabel rect{fill:var(--cur);stroke:var(--c);stroke-width:1.5}
+.hlabel text{font-size:15px;font-weight:650;fill:var(--ink)}
+.hcarrier{fill:var(--c)}
+.hbadge rect{fill:var(--bg);stroke:var(--c);stroke-width:1.2}
+.hbadge text{font-size:12.5px;font-weight:650;fill:var(--c);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){ .hcarrier{display:none} }
 
 #dock{display:grid;grid-template-rows:auto minmax(0,1fr);height:var(--panel-h,44vh);min-height:120px;max-height:80vh}
 #resizer{height:10px;cursor:ns-resize;background:var(--panel);border-top:1px solid var(--line);display:grid;place-items:center;touch-action:none}
 #resizer::before{content:"";width:48px;height:4px;border-radius:2px;background:var(--line)}
 #resizer:hover::before,#resizer:focus-visible::before{background:var(--accent)}
 #panel{background:var(--panel);overflow:auto;padding:8px 22px 22px}
-html.panel-gizli #dock{display:none}
+html.panel-hidden #dock{display:none}
 #panel h2{margin:0 0 4px;font-size:18px}
 #dock{position:relative}
 #panel{padding-bottom:64px}
-/* Panelin içeriği kaysa da sağ altta sabit durur */
-.tumu{position:absolute;bottom:16px;right:30px;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.15);border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:13.5px}
-.tumu:hover{border-color:var(--accent)}
-.tumu[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* Stays at the bottom right even when the panel content scrolls */
+.expand-all{position:absolute;bottom:16px;right:30px;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.15);border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-size:13.5px}
+.expand-all:hover{border-color:var(--accent)}
+.expand-all[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #panel .exp{margin:0 0 12px;color:var(--muted);max-width:980px}
 #panel .model{margin:0 0 6px;font-size:14px;color:var(--muted)}
 #panel .model b{color:var(--ink);font-weight:600}
 .block{margin:10px 0}
 .block>.t{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:260px;overflow:auto}
-.block.vurgu pre{border-left:4px solid var(--accent)}
+.block.highlight pre{border-left:4px solid var(--accent)}
 .bar{display:flex;height:26px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:6px 0 4px}
 .bar div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--on-c);white-space:nowrap;overflow:hidden;min-width:2px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted)}
@@ -152,40 +152,40 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);b
 .ktable tbody th{color:var(--muted)}
 .ktable td:nth-child(2),.ktable td:nth-child(3),.ktable td:nth-child(4){text-align:right}
 .ktable td:last-child{width:160px}
-.ktable.ozet td{width:auto;text-align:left}
-.ktable.ozet th{white-space:nowrap;padding-right:24px}
+.ktable.summary td{width:auto;text-align:left}
+.ktable.summary th{white-space:nowrap;padding-right:24px}
 .kbar{display:block;height:8px;border-radius:4px;background:var(--c-cloud);min-width:2px}
-.ozetsatir{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px;font-size:13.5px}
-.ozetsatir b{font-weight:600}
-.ozetsatir .alt{color:var(--muted);font-size:12.5px}
-.doluluk{display:inline-block;width:70px;height:9px;border-radius:5px;background:var(--soft);border:1px solid var(--line);vertical-align:-1px;margin-right:6px;overflow:hidden}
-.doluluk i{display:block;height:100%;background:var(--accent);min-width:2px}
+.summary-line{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px;font-size:13.5px}
+.summary-line b{font-weight:600}
+.summary-line .sub{color:var(--muted);font-size:12.5px}
+.fill{display:inline-block;width:70px;height:9px;border-radius:5px;background:var(--soft);border:1px solid var(--line);vertical-align:-1px;margin-right:6px;overflow:hidden}
+.fill i{display:block;height:100%;background:var(--accent);min-width:2px}
 .block.cache,.msgs+.block{margin-top:18px}
 .note{margin:6px 0 0;font-size:13.5px;color:var(--muted);max-width:980px}
-html.aciklama-gizli .note{display:none}
+html.notes-hidden .note{display:none}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .msgs{display:grid;gap:6px;margin-top:8px}
 .msg{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel)}
-.msg.yeni{background:var(--new);border-color:var(--newline)}
-.msg.gorunmez{border-style:dashed;background:var(--soft)}
-.msg.gorunmez pre{font-family:inherit;font-size:13.5px;background:transparent;border:0;padding:4px 0 0;max-height:none}
-.msg.gorunmez pre::after{display:none}
-.msg.gizli{color:var(--muted);font-style:italic;background:var(--soft)}
+.msg.new{background:var(--new);border-color:var(--newline)}
+.msg.invisible{border-style:dashed;background:var(--soft)}
+.msg.invisible pre{font-family:inherit;font-size:13.5px;background:transparent;border:0;padding:4px 0 0;max-height:none}
+.msg.invisible pre::after{display:none}
+.msg.muted{color:var(--muted);font-style:italic;background:var(--soft)}
 .msg .h{display:flex;gap:8px;align-items:baseline;font-size:13px}
 .msg .h b{font-weight:600}
 .msg .h .tk{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
 .role{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--on-c);background:var(--c)}
 .msg pre{margin-top:6px;max-height:4.6em;overflow:hidden;cursor:pointer;position:relative}
-.msg pre:not(.open)::after{content:var(--tumu-isaret,"▾");position:absolute;right:8px;bottom:4px;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+.msg pre:not(.open)::after{content:var(--more-mark,"▾");position:absolute;right:8px;bottom:4px;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color:var(--muted);background:var(--soft);padding:0 6px;border-radius:4px}
 .msg pre.open{max-height:300px;overflow:auto}
-.msg pre.kisa{cursor:auto}
-.msg pre.kisa::after{display:none}
+.msg pre.short{cursor:auto}
+.msg pre.short::after{display:none}
 .sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;font-size:13px;margin-top:4px}
 .sections span{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line)}
-.toollar{display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 0 8px;font-size:13px}
-.toollar code{padding:1px 7px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
-.toollar.ertelenen code{border-style:dashed;color:var(--muted)}
+.toolnames{display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 0 8px;font-size:13px}
+.toolnames code{padding:1px 7px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.toolnames.deferred code{border-style:dashed;color:var(--muted)}
 .hint{font-size:13px;color:var(--muted);margin-left:8px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:var(--soft)}
 </style>
@@ -193,10 +193,10 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <body>
 <header>
   <h1 id="title"></h1>
-  <label class="group" for="prompt-select"><span id="l-ornek"></span>
+  <label class="group" for="prompt-select"><span id="l-example"></span>
     <select id="prompt-select"></select>
   </label>
-  <div class="group" id="levels" role="group"><span id="l-seviye"></span></div>
+  <div class="group" id="levels" role="group"><span id="l-level"></span></div>
   <div class="lvlname" id="lvlname"></div>
   <div class="nav">
     <button id="prev">←</button>
@@ -205,98 +205,97 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
     <span class="hint" id="hint"></span>
   </div>
   <div class="icons">
-    <button class="ibtn dil" id="btn-dil"></button>
-    <button class="ibtn" id="btn-gorunum"></button>
+    <button class="ibtn lang" id="btn-lang"></button>
+    <button class="ibtn" id="btn-view"></button>
     <button class="ibtn" id="btn-panel"></button>
-    <button class="ibtn" id="btn-not"></button>
+    <button class="ibtn" id="btn-notes"></button>
     <button class="ibtn" id="btn-theme"></button>
-    <button class="ibtn" id="btn-sunum"></button>
+    <button class="ibtn" id="btn-present"></button>
   </div>
 </header>
 <main id="flow">
   <div id="lanes"></div>
   <div id="rows"><div id="lifelines"></div></div>
-  <svg id="harita" role="img"></svg>
+  <svg id="map" role="img"></svg>
 </main>
 <div id="dock">
   <div id="resizer" role="separator" aria-orientation="horizontal" tabindex="0"></div>
-  <button class="tumu" id="btn-tumu" type="button" aria-pressed="false"></button>
+  <button class="expand-all" id="btn-expand" type="button" aria-pressed="false"></button>
   <section id="panel"></section>
 </div>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
-<!-- Veri iki yoldan gelir. (1) Node üretici (copilot_log_player.mjs), aşağıdaki DATA satırına hazır veriyi yazar.
-     (2) Plugin betikleri (skills/replay) ham logu "olaylar" bloğuna, ayrıştırıcıyı "ayristirici" bloğuna koyar;
-     veri tarayıcıda kurulur. Dil dosyaları (locales/*.json) iki yolda da "diller" bloğuna {"tr": {...}, "en": {...}}
-     olarak girer. İşaret satırları tek başına durmalı, betikler onları satır olarak değiştirir. -->
-<script id="ayristirici">
-//__AYRISTIRICI__
+<!-- The data comes one of two ways. (1) The Node builder (copilot_log_player.mjs) writes the finished data into the DATA line below.
+     (2) The plugin scripts (skills/replay) put the raw log into the "events" block and the parser into the "parser" block;
+     the data is built in the browser. Either way the language files (locales/*.json) go into the "langs" block as
+     {"tr": {...}, "en": {...}}. The marker lines must stand alone; the scripts replace them as whole lines. -->
+<script id="parser">
+//__PARSER__
 </script>
-<script type="application/x-ndjson" id="olaylar">
-//__OLAYLAR__
+<script type="application/x-ndjson" id="events">
+//__EVENTS__
 </script>
-<script type="application/json" id="ayarlar">
-//__AYARLAR__
+<script type="application/json" id="settings">
+//__SETTINGS__
 </script>
-<script type="application/json" id="diller">
-//__DILLER__
+<script type="application/json" id="langs">
+//__LANGS__
 </script>
-<script id="bicim">
-// Mesaj biçimleyici: ayrıştırıcının ürettiği {k, p} mesaj nesnelerini ve arayüz metinlerini locales/<dil>.json
-// dosyalarındaki metinlerle yazar. ICU MessageFormat'ın küçük bir alt kümesi:
-//   {ad}                          parametre (sayı olduğu gibi, mesaj nesnesi biçimlenmiş, liste " · " ile)
-//   {n, number[, stil]}           sayı: integer, credits (3 ondalık), usd (2 anlamlı basamak), usdmin2 (en az 2 ondalık),
-//                                 seconds (1 ondalık), percent (en çok 3 ondalık) ya da ::.00## (en az/en çok ondalık)
-//   {n, plural, =0 {…} one {…} other {…}}   (# o sayıdır)
-//   {x, select, a {…} other {…}}            (true/false da seçilebilir)
-// Kesme işareti (') düz karakterdir; ICU'daki gibi kaçış yapmaz. Bağımlılık yok, internet gerektirmez.
-(function (kok) {
+<script id="format">
+// Message formatter: writes the {k, p} message objects the parser produces, and the UI texts, with the texts in
+// locales/<lang>.json. A small subset of ICU MessageFormat:
+//   {name}                        parameter (a number as is, a message object formatted, a list joined with " · ")
+//   {n, number[, style]}          number: integer, credits (3 decimals), usd (2 significant digits), usdmin2 (at least 2 decimals),
+//                                 seconds (1 decimal), percent (at most 3 decimals) or ::.00## (min/max decimals)
+//   {n, plural, =0 {…} one {…} other {…}}   (# is the number itself)
+//   {x, select, a {…} other {…}}            (true/false can be selected too)
+// The apostrophe (') is a plain character; it doesn't start an escape as in ICU. No dependencies, no internet.
+(function (root) {
   "use strict";
-  function ayristir(s) {
+  function parse(s) {
     let i = 0;
-    function dugumler(bitis) {
-      const out = []; let metin = "";
+    function nodes(end) {
+      const out = []; let text = "";
       while (i < s.length) {
         const c = s[i];
-        if (c === "{") { if (metin) out.push(metin); metin = ""; i++; out.push(arguman()); continue; }
-        if (c === "}" && bitis) break;
-        if (c === "#" && bitis === "plural") { if (metin) out.push(metin); metin = ""; out.push({ tur: "#" }); i++; continue; }
-        metin += c; i++;
+        if (c === "{") { if (text) out.push(text); text = ""; i++; out.push(argument()); continue; }
+        if (c === "}" && end) break;
+        if (c === "#" && end === "plural") { if (text) out.push(text); text = ""; out.push({ kind: "#" }); i++; continue; }
+        text += c; i++;
       }
-      if (metin) out.push(metin);
+      if (text) out.push(text);
       return out;
     }
-    const oku = (dur) => { let a = ""; while (i < s.length && !dur.includes(s[i])) a += s[i++]; return a.trim(); };
-    function arguman() {
-      const ad = oku(",}");
-      if (s[i] === "}") { i++; return { tur: "arg", ad }; }
+    const readUntil = (stop) => { let a = ""; while (i < s.length && !stop.includes(s[i])) a += s[i++]; return a.trim(); };
+    function argument() {
+      const name = readUntil(",}");
+      if (s[i] === "}") { i++; return { kind: "arg", name }; }
       i++;
-      const tur = oku(",}");
-      if (tur === "number") {
-        let stil = null;
-        if (s[i] === ",") { i++; stil = oku("}"); }
+      const kind = readUntil(",}");
+      if (kind === "number") {
+        let style = null;
+        if (s[i] === ",") { i++; style = readUntil("}"); }
         i++;
-        return { tur, ad, stil };
+        return { kind, name, style };
       }
-      if (tur !== "plural" && tur !== "select") throw new Error("Desteklenmeyen biçim: " + tur);
+      if (kind !== "plural" && kind !== "select") throw new Error("Unsupported format: " + kind);
       i++;
-      const sec = {};
+      const options = {};
       for (;;) {
         while (i < s.length && /\s/.test(s[i])) i++;
         if (s[i] === "}") { i++; break; }
-        const anahtar = oku("{ \t\n");
-        while (s[i] !== "{") { if (i >= s.length) throw new Error("Kapanmayan seçenek"); i++; }
+        const key = readUntil("{ \t\n");
+        while (s[i] !== "{") { if (i >= s.length) throw new Error("Unclosed option"); i++; }
         i++;
-        sec[anahtar] = dugumler(tur === "plural" ? "plural" : "select");
+        options[key] = nodes(kind === "plural" ? "plural" : "select");
         i++;
       }
-      return { tur, ad, sec };
+      return { kind, name, options };
     }
-    const d = dugumler(null);
-    return d;
+    return nodes(null);
   }
 
-  const STIL = {
+  const STYLES = {
     integer: { maximumFractionDigits: 0 },
     credits: { minimumFractionDigits: 3, maximumFractionDigits: 3 },
     seconds: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
@@ -304,140 +303,140 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
     usd: { maximumSignificantDigits: 2 },
   };
 
-  /** Dillerin sözlüklerinden bir biçimleyici kurar: diller = {tr: {...}, en: {...}} */
-  function olustur(diller, yedek) {
-    const agac = {}, nfOnbellek = new Map(), prOnbellek = new Map();
-    yedek = yedek || (diller.en ? "en" : Object.keys(diller)[0]);
-    function bul(dil, k) {
-      let o = diller[dil];
+  /** Builds a formatter from the languages' dictionaries: langs = {tr: {...}, en: {...}} */
+  function create(langs, fallback) {
+    const compiled = {}, nfCache = new Map(), prCache = new Map();
+    fallback = fallback || (langs.en ? "en" : Object.keys(langs)[0]);
+    function lookup(lang, k) {
+      let o = langs[lang];
       for (const p of k.split(".")) { if (o == null || typeof o !== "object") return null; o = o[p]; }
       return typeof o === "string" ? o : null;
     }
-    function derle(dil, k) {
-      const a = dil + "\u0000" + k;
-      if (!(a in agac)) {
-        const m = bul(dil, k) ?? (dil !== yedek ? bul(yedek, k) : null);
-        agac[a] = m === null ? null : ayristir(m);
+    function compile(lang, k) {
+      const a = lang + "\u0000" + k;
+      if (!(a in compiled)) {
+        const m = lookup(lang, k) ?? (lang !== fallback ? lookup(fallback, k) : null);
+        compiled[a] = m === null ? null : parse(m);
       }
-      return agac[a];
+      return compiled[a];
     }
-    const intl = (dil) => bul(dil, "lang.intl") || dil;
-    function nf(dil, ops) {
-      const a = dil + JSON.stringify(ops);
-      if (!nfOnbellek.has(a)) nfOnbellek.set(a, new Intl.NumberFormat(intl(dil), Object.assign({ roundingMode: "halfEven" }, ops)));
-      return nfOnbellek.get(a);
+    const intl = (lang) => lookup(lang, "lang.intl") || lang;
+    function nf(lang, ops) {
+      const a = lang + JSON.stringify(ops);
+      if (!nfCache.has(a)) nfCache.set(a, new Intl.NumberFormat(intl(lang), Object.assign({ roundingMode: "halfEven" }, ops)));
+      return nfCache.get(a);
     }
-    function sayi(dil, v, stil) {
+    function number(lang, v, style) {
       if (typeof v === "string") {
-        // Logdaki yazımıyla gelen sayı ("30000.0"): basamakları korunur, ondalık ayırıcı dile göre
+        // A number as written in the log ("30000.0"): its digits are kept, the decimal separator follows the language
         const m = /^-?\d+(?:\.(\d+))?$/.exec(v);
         if (!m) return v;
         const b = m[1] ? m[1].length : 0;
-        return nf(dil, { useGrouping: false, minimumFractionDigits: b, maximumFractionDigits: b }).format(Number(v));
+        return nf(lang, { useGrouping: false, minimumFractionDigits: b, maximumFractionDigits: b }).format(Number(v));
       }
       if (typeof v !== "number" || !isFinite(v)) return String(v);
-      if ((stil === "usd" || stil === "usdmin2") && v === 0) return "0";
-      if (stil === "usdmin2") {
+      if ((style === "usd" || style === "usdmin2") && v === 0) return "0";
+      if (style === "usdmin2") {
         const b = Math.max(2, -parseInt(v.toExponential(6).split("e")[1], 10) + 1);
-        return nf(dil, { minimumFractionDigits: b, maximumFractionDigits: b }).format(v);
+        return nf(lang, { minimumFractionDigits: b, maximumFractionDigits: b }).format(v);
       }
-      let ops = STIL[stil];
-      const isk = stil && /^::\.(0*)(#*)$/.exec(stil);
-      if (isk) ops = { minimumFractionDigits: isk[1].length, maximumFractionDigits: isk[1].length + isk[2].length };
-      return nf(dil, ops || {}).format(v);
+      let ops = STYLES[style];
+      const sk = style && /^::\.(0*)(#*)$/.exec(style);
+      if (sk) ops = { minimumFractionDigits: sk[1].length, maximumFractionDigits: sk[1].length + sk[2].length };
+      return nf(lang, ops || {}).format(v);
     }
-    function cogul(dil, n) {
-      if (!prOnbellek.has(dil)) prOnbellek.set(dil, new Intl.PluralRules(intl(dil)));
-      return prOnbellek.get(dil).select(n);
+    function pluralOf(lang, n) {
+      if (!prCache.has(lang)) prCache.set(lang, new Intl.PluralRules(intl(lang)));
+      return prCache.get(lang).select(n);
     }
-    function yaz(dil, dugum, p, n) {
+    function write(lang, list, p, n) {
       let out = "";
-      for (const d of dugum) {
+      for (const d of list) {
         if (typeof d === "string") { out += d; continue; }
-        if (d.tur === "#") { out += sayi(dil, n); continue; }
-        const v = p ? p[d.ad] : undefined;
-        if (d.tur === "arg") out += deger(dil, v);
-        else if (d.tur === "number") out += sayi(dil, v, d.stil);
-        else if (d.tur === "plural") {
+        if (d.kind === "#") { out += number(lang, n); continue; }
+        const v = p ? p[d.name] : undefined;
+        if (d.kind === "arg") out += value(lang, v);
+        else if (d.kind === "number") out += number(lang, v, d.style);
+        else if (d.kind === "plural") {
           const x = Number(v);
-          const sec = d.sec["=" + x] || d.sec[cogul(dil, x)] || d.sec.other || [];
-          out += yaz(dil, sec, p, x);
+          const opt = d.options["=" + x] || d.options[pluralOf(lang, x)] || d.options.other || [];
+          out += write(lang, opt, p, x);
         } else {
-          const sec = d.sec[String(v)] || d.sec.other || [];
-          out += yaz(dil, sec, p, n);
+          const opt = d.options[String(v)] || d.options.other || [];
+          out += write(lang, opt, p, n);
         }
       }
       return out;
     }
-    /** Arayüz metni: anahtar ve parametreler */
-    function t(dil, k, p) {
-      const d = derle(dil, k);
-      return d === null ? k : yaz(dil, d, p);
+    /** UI text: key and parameters */
+    function t(lang, k, p) {
+      const d = compile(lang, k);
+      return d === null ? k : write(lang, d, p);
     }
-    /** Veriden gelen bir değer: mesaj nesnesi biçimlenir, logdan gelen metin olduğu gibi kalır */
-    function deger(dil, v) {
+    /** A value from the data: a message object is formatted, text from the log stays as it is */
+    function value(lang, v) {
       if (v === null || v === undefined) return "";
-      if (typeof v === "string") return v.indexOf("<geçici dosya>") < 0 ? v : v.split("<geçici dosya>").join(t(dil, "content.tempFile"));
+      if (typeof v === "string") return v.indexOf("<geçici dosya>") < 0 ? v : v.split("<geçici dosya>").join(t(lang, "content.tempFile"));
       if (typeof v === "number") return String(v);
-      if (Array.isArray(v)) return v.map((x) => deger(dil, x)).join(" · ");
-      if (typeof v === "object" && typeof v.k === "string") return t(dil, v.k, v.p);
+      if (Array.isArray(v)) return v.map((x) => value(lang, x)).join(" · ");
+      if (typeof v === "object" && typeof v.k === "string") return t(lang, v.k, v.p);
       return String(v);
     }
-    return { t, deger, sayi, diller: Object.keys(diller) };
+    return { t, value, number, langs: Object.keys(langs) };
   }
 
-  /** Bir mesajdaki parametre adları (dillerin aynı parametreleri kullandığını denetlemek için) */
-  function parametreler(s) {
-    const ad = new Set();
-    (function gez(d) { for (const x of d) if (typeof x === "object" && x.ad) { ad.add(x.ad); if (x.sec) Object.values(x.sec).forEach(gez); } })(ayristir(s));
-    return ad;
+  /** The parameter names in a message (to check that the languages use the same parameters) */
+  function params(s) {
+    const names = new Set();
+    (function walk(d) { for (const x of d) if (typeof x === "object" && x.name) { names.add(x.name); if (x.options) Object.values(x.options).forEach(walk); } })(parse(s));
+    return names;
   }
 
-  kok.CopilotBicim = { olustur, ayristir, parametreler };
+  root.CopilotFormat = { create, parse, params };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>
-function olaylardanVeri(){
-  const A=window.CopilotAyristirici, ham=document.getElementById("olaylar");
-  if(!A||!ham) return null;
-  let ay={};
-  try{ ay=JSON.parse(document.getElementById("ayarlar").textContent.replace("//__AYARLAR__","")||"{}"); }catch(e){}
-  const metin=ham.textContent.replace("//__OLAYLAR__","");
-  const d=A.uret(A.oku(metin), ay.aylikKredi||null, {home: ay.home||A.evDiziniBul(metin)});
+function dataFromEvents(){
+  const P=window.CopilotParser, raw=document.getElementById("events");
+  if(!P||!raw) return null;
+  let cfg={};
+  try{ cfg=JSON.parse(document.getElementById("settings").textContent.replace("//__SETTINGS__","")||"{}"); }catch(e){}
+  const text=raw.textContent.replace("//__EVENTS__","");
+  const d=P.build(P.read(text), cfg.monthlyCredits||null, {home: cfg.home||P.findHome(text)});
   delete d.uyarilar;
-  if(ay.promptlar){ const s=A.promptSec(d.promptlar, ay.promptlar); if(s.length) d.promptlar=s; }
-  d.baslik=ay.baslik||{k:"title.default"};
+  if(cfg.prompts){ const s=P.selectPrompts(d.promptlar, cfg.prompts); if(s.length) d.promptlar=s; }
+  d.baslik=cfg.title||{k:"title.default"};
   return d;
 }
-// ── Dil ──
-// Metinlerin hepsi locales/<dil>.json dosyalarındadır ("diller" bloğuna gömülür). Ayrıştırıcının ürettiği veri metin
-// değil, {k, p} mesaj nesneleridir; tx() onları seçili dilde yazar. Logdan gelen içerik düz metindir ve çevrilmez.
-const DILLER = (()=>{ try{ return JSON.parse(document.getElementById("diller").textContent.replace("//__DILLER__","")||"{}"); }catch(e){ return {}; } })();
-const BICIM = CopilotBicim.olustur(DILLER);
-const DIL_LISTESI = BICIM.diller.length ? BICIM.diller : ["en"];
-// Tarayıcının dillerinden ilk eşleşen, yoksa İngilizce (o da yoksa ilk dil)
-function tarayiciDili(){
+// ── Language ──
+// All texts live in locales/<lang>.json (embedded in the "langs" block). The data the parser produces is not text
+// but {k, p} message objects; tx() writes them in the chosen language. Content from the log is plain text and is not translated.
+const LANGS = (()=>{ try{ return JSON.parse(document.getElementById("langs").textContent.replace("//__LANGS__","")||"{}"); }catch(e){ return {}; } })();
+const FORMAT = CopilotFormat.create(LANGS);
+const LANG_LIST = FORMAT.langs.length ? FORMAT.langs : ["en"];
+// The first of the browser's languages that matches, otherwise English (or, failing that, the first language)
+function browserLang(){
   for(const l of (navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""])){
-    const k=String(l).toLowerCase().split("-")[0]; if(DIL_LISTESI.includes(k)) return k;
+    const k=String(l).toLowerCase().split("-")[0]; if(LANG_LIST.includes(k)) return k;
   }
-  return DIL_LISTESI.includes("en") ? "en" : DIL_LISTESI[0];
+  return LANG_LIST.includes("en") ? "en" : LANG_LIST[0];
 }
-// Önce tarayıcının dili, sonra kayıtlı tercih, en son URL (#dil=en)
-let ui={theme:"auto", zoom:1.3, dil:tarayiciDili()};
+// First the browser's language, then the saved preference, last the URL (#dil=en)
+let ui={theme:"auto", zoom:1.3, dil:browserLang()};
 try{ Object.assign(ui, JSON.parse(localStorage.getItem("copilot-player-ui")||"{}")); }catch(e){}
-if(!DIL_LISTESI.includes(ui.dil)) ui.dil=tarayiciDili();
-const t = (k,p) => BICIM.t(ui.dil,k,p);       // arayüz metni (anahtar + parametreler)
-const tx = v => BICIM.deger(ui.dil,v);         // veriden gelen değer: mesaj nesnesi ya da logdan gelen metin
-const nf = (n,stil) => BICIM.sayi(ui.dil,n,stil);
+if(!LANG_LIST.includes(ui.dil)) ui.dil=browserLang();
+const t = (k,p) => FORMAT.t(ui.dil,k,p);       // UI text (key + parameters)
+const tx = v => FORMAT.value(ui.dil,v);        // a value from the data: a message object or text from the log
+const nf = (n,style) => FORMAT.number(ui.dil,n,style);
 const fmt = n => nf(n||0);
-const DATA = /*__DATA__*/null || olaylardanVeri();
+const DATA = /*__DATA__*/null || dataFromEvents();
 if(!DATA || !DATA.promptlar.length){
   document.body.innerHTML="";
   document.body.append(Object.assign(document.createElement("p"),{style:"padding:2em;font:16px system-ui",
     textContent: t(DATA ? "ui.noPrompts" : "ui.noData")}));
-  throw new Error("veri yok");
+  throw new Error("no data");
 }
-// Sütunlar: adları ve alt yazıları locales'ta lane.<id>.name / lane.<id>.sub (LLM ve yan LLM'in alt yazısı o anki model)
+// Columns: names and subtitles in locales under lane.<id>.name / lane.<id>.sub (the LLM's and side LLM's subtitle is the current model)
 const LANES = {
   user:  {c:"frontend"},
   cli:   {c:"backend"},
@@ -451,32 +450,32 @@ const LANES = {
   agent: {c:"database"},
 };
 const ORDER = ["user","cli","hooks","llm","side","tools","skill","host","mcp","agent"];
-const laneAd = id => t(`lane.${id}.name`);
-const MODEL_ALT = {llm:DATA.model, side:null}; // render() her adımda günceller
-const laneAlt = id => id in MODEL_ALT ? (MODEL_ALT[id]!=null ? modelYazi(MODEL_ALT[id]) : t(`lane.${id}.sub`)) : t(`lane.${id}.sub`);
-// Kutuda yalnızca model adı; "(istendi, çalışmadı)" gibi açıklama alt panelde kalır
-function modelYazi(m){
+const laneName = id => t(`lane.${id}.name`);
+const MODEL_SUB = {llm:DATA.model, side:null}; // render() updates this on every step
+const laneSub = id => id in MODEL_SUB ? (MODEL_SUB[id]!=null ? modelText(MODEL_SUB[id]) : t(`lane.${id}.sub`)) : t(`lane.${id}.sub`);
+// Only the model name in the box; notes like "(requested, did not run)" stay in the bottom panel
+function modelText(m){
   if(m && typeof m==="object" && m.k==="model.requestedNotRun") return tx(m.p.model);
   return typeof m==="string" ? m.replace(/ \(.*\)$/,"") : tx(m);
 }
-const ROLE = {user:"frontend", assistant:"cloud", tool:"messagebus", skill:"database", gizli:"external"}; // adları: role.<rol>
-// Yüzde metni, dilin yüzde biçimiyle (num.percent). Tam olmayan bir pay %100'e, sıfır olmayan bir pay %0'a yuvarlanmaz:
-// 20.062/20.153 → "%99,5", 3/20.153 → "<%0,1".
-function yuzde(pay,payda,ond=0){
+const ROLE = {user:"frontend", assistant:"cloud", tool:"messagebus", skill:"database", gizli:"external"}; // names: role.<role>
+// Percentage text in the language's percent format (num.percent). A share that isn't whole doesn't round to 100%, a nonzero one not to 0%:
+// 20,062/20,153 → "99.5%", 3/20,153 → "<0.1%".
+function percent(part,whole,dec=0){
   const pc = x => t("num.percent",{n:x});
   const s = (x,ops) => nf(x,`::.${"0".repeat(ops)}`);
-  if(!payda||!pay) return pc("0");
-  const v=100*pay/payda, k=10**ond;
-  if(pay<payda && Math.round(v*k)/k>=100){ const d=Math.max(ond,1), kd=10**d; return pc(s(Math.floor(v*kd)/kd,d)); }
-  if(Math.round(v*k)/k<=0){ const d=Math.max(ond,1); return "<"+pc(s(1/10**d,d)); }
-  return pc(s(v,ond));
+  if(!whole||!part) return pc("0");
+  const v=100*part/whole, k=10**dec;
+  if(part<whole && Math.round(v*k)/k>=100){ const d=Math.max(dec,1), kd=10**d; return pc(s(Math.floor(v*kd)/kd,d)); }
+  if(Math.round(v*k)/k<=0){ const d=Math.max(dec,1); return "<"+pc(s(1/10**d,d)); }
+  return pc(s(v,dec));
 }
 const col = c => `var(--c-${c})`;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 let st = {p:0, lvl:1, i:0};
 try{ const s=JSON.parse(localStorage.getItem("copilot-player")||"{}"); if(s.lvl) st.lvl=s.lvl; if(s.p!=null && s.p<DATA.promptlar.length) st.p=s.p; }catch(e){}
 
-function lane(id){ // düşük seviyelerde skill/VS Code/MCP "Tools" sütununda görünür
+function lane(id){ // at lower levels skill/VS Code/MCP show up in the "Tools" column
   if(st.lvl<4 && (id==="skill"||id==="host"||id==="mcp"||id==="agent")) return "tools";
   return id;
 }
@@ -491,16 +490,16 @@ function el(tag, attrs={}, ...kids){
 
 function renderHeader(){
   document.getElementById("title").textContent = tx(DATA.baslik);
-  // Örnek listesi: çok sayıda prompt olabilir, o yüzden açılır liste (bir kez kurulur)
+  // Example list: there can be many prompts, so a drop-down list (built once)
   const S=document.getElementById("prompt-select");
-  if(S.dataset.dil!==ui.dil){ // dil değişince seçenekler yeniden kurulur
+  if(S.dataset.lang!==ui.dil){ // the options are rebuilt when the language changes
     S.replaceChildren(...DATA.promptlar.map((p,k)=>el("option",{value:String(k)},
       t("ui.promptOption",{no:p.no, text:p.metin, llm:p.ozet.llm, tool:p.ozet.arac}))));
-    if(!S.dataset.dil) S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
-    S.dataset.dil=ui.dil;
+    if(!S.dataset.lang) S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
+    S.dataset.lang=ui.dil;
   }
   S.value=String(st.p);
-  // Seviye düğmeleri bir kez kurulur; sonra yalnızca durumları güncellenir (odak kaybolmaz)
+  // The level buttons are built once; after that only their state is updated (focus isn't lost)
   const L=document.getElementById("levels");
   if(!L.querySelector(".chip")) for(let k=0;k<5;k++) L.append(el("button",{class:"chip",onclick:()=>setLevel(k+1)},String(k+1)));
   L.querySelectorAll(".chip").forEach((b,k)=>{
@@ -514,7 +513,7 @@ function setLevel(l){
   const cur = steps()[st.i];
   st.lvl=l;
   const s=steps(); const all=DATA.promptlar[st.p].adimlar;
-  // aynı adımda kal; gizlendiyse ondan önceki görünür adıma git
+  // stay on the same step; if it is now hidden, go to the visible step before it
   let k = cur ? all.indexOf(cur) : 0; st.i=0;
   for(let j=0;j<s.length;j++){ if(all.indexOf(s[j])<=k) st.i=j; }
   render();
@@ -525,20 +524,20 @@ function render(){
   renderHeader();
   const s=steps();
   st.i=Math.max(0,Math.min(st.i,s.length-1));
-  // LLM kutusunda o ana kadarki son çağrının modeli yazar (subagent ya da otomatik mod başka model seçebilir)
-  const modelAni=(uygun)=>{
-    for(let k=st.i;k>=0;k--) if(s[k].model && uygun(s[k])) return s[k].model;
-    return s.find(y=>y.model && uygun(y))?.model; // ilk çağrıdan önce: bu prompt'un ilk modeli
+  // The LLM box shows the model of the latest call so far (a subagent or auto mode can pick another model)
+  const modelAt=(match)=>{
+    for(let k=st.i;k>=0;k--) if(s[k].model && match(s[k])) return s[k].model;
+    return s.find(y=>y.model && match(y))?.model; // before the first call: this prompt's first model
   };
-  MODEL_ALT.llm = modelAni(y=>y.to==="llm"||y.from==="llm") || DATA.model;
-  MODEL_ALT.side = modelAni(y=>y.to==="side") || null;
+  MODEL_SUB.llm = modelAt(y=>y.to==="llm"||y.from==="llm") || DATA.model;
+  MODEL_SUB.side = modelAt(y=>y.to==="side") || null;
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
-  if(ui.gorunum==="harita"){ renderHarita(s, lanes); return renderOrtak(s); }
+  if(ui.gorunum==="harita"){ renderMap(s, lanes); return renderCommon(s); }
   const n=lanes.length, tmpl=`repeat(${n},1fr)`;
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
-    ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},laneAd(id)),el("small",{},laneAlt(id)))));
-  const hadRowFocus = document.activeElement?.classList?.contains("row"); // satırlar silinmeden önce bak
+    ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},laneName(id)),el("small",{},laneSub(id)))));
+  const hadRowFocus = document.activeElement?.classList?.contains("row"); // look before the rows are removed
   const LL=el("div",{id:"lifelines",style:`grid-template-columns:${tmpl}`},...lanes.map(()=>el("div")));
   const R=document.getElementById("rows"); R.replaceChildren(LL);
   const cx = id => (lanes.indexOf(lane(id))+0.5)/n*100;
@@ -546,16 +545,16 @@ function render(){
     const a=cx(x.from), b=cx(x.to), lo=Math.min(a,b), hi=Math.max(a,b);
     const c = col(LANES[x.from==="cli"?x.to:x.from].c);
     const ret = x.tur==="donus";
-    const etk = tx(x.etiket);
-    const ozet = t("ui.stepRow",{n:k+1, from:laneAd(lane(x.from)), to:laneAd(lane(x.to)), label:etk});
-    const sec = ()=>{ st.i=k; render(); };
-    // Satırlar klavyeyle de seçilebilir; yalnızca geçerli satır sekme sırasında (roving tabindex)
+    const lbl = tx(x.etiket);
+    const summary = t("ui.stepRow",{n:k+1, from:laneName(lane(x.from)), to:laneName(lane(x.to)), label:lbl});
+    const pick = ()=>{ st.i=k; render(); };
+    // Rows can be picked with the keyboard too; only the current row is in the tab order (roving tabindex)
     const row=el("div",{class:"row "+(k<st.i?"done":k===st.i?"cur":"future"),style:`--c:${c}`,
-        role:"button",tabindex:k===st.i?"0":"-1","aria-label":ozet,...(k===st.i?{"aria-current":"step"}:{}),
-        onclick:sec, onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); sec(); } }},
+        role:"button",tabindex:k===st.i?"0":"-1","aria-label":summary,...(k===st.i?{"aria-current":"step"}:{}),
+        onclick:pick, onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); pick(); } }},
       el("div",{class:"num","aria-hidden":"true"},String(k+1)),
       el("div",{class:`arrow ${b>a?"r":"l"} ${ret?"ret":""}`,"aria-hidden":"true",style:`left:calc(${lo}% + 6px);width:calc(${hi-lo}% - 12px)`}),
-      el("div",{class:"lbl","aria-hidden":"true",title:etk,style:`left:${(a+b)/2}%`},etk));
+      el("div",{class:"lbl","aria-hidden":"true",title:lbl,style:`left:${(a+b)/2}%`},lbl));
     R.append(row);
   });
   const cur=R.querySelectorAll(".row")[st.i];
@@ -564,27 +563,27 @@ function render(){
     F.scrollTo({top, behavior: REDUCED.matches ? "auto" : "smooth"});
     if(hadRowFocus) cur.focus({preventScroll:true});
   }
-  renderOrtak(s);
+  renderCommon(s);
 }
-// İki görünümün ortak sonu: sayaç, ekran okuyucu bildirimi, alt panel
-function renderOrtak(s){
+// The end both views share: counter, screen reader announcement, bottom panel
+function renderCommon(s){
   document.getElementById("counter").textContent=t("ui.step",{n:st.i+1,total:s.length});
   if(s[st.i]) document.getElementById("live").textContent=t("ui.stepLive",{n:st.i+1,total:s.length,title:tx(s[st.i].baslik)});
   renderPanel(s[st.i]);
 }
 
-// ── Harita görünümü ──
-// Katılımcıların sabit yerleri (Excalidraw sahneleriyle aynı düzen: siz solda, harness ortada, LLM sağda,
-// tool'lar altta, hook'lar ve yan model üstte). Yalnızca kullanılan kutular çizilir; viewBox onlara göre daralır.
-const HARITA = {
+// ── Map view ──
+// Fixed places of the participants (the same layout as the Excalidraw scenes: you on the left, the harness in the middle,
+// the LLM on the right, tools below, hooks and the side model above). Only the boxes in use are drawn; the viewBox shrinks to them.
+const MAP = {
   hooks:[470,90],  side:[900,90],
   user:[110,300],  cli:[470,300],  llm:[900,300],
   host:[250,520],  tools:[470,520], skill:[690,520], mcp:[910,520], agent:[1130,520],
 };
-const HW=95, HH=40; // kutunun yarı genişliği ve yarı yüksekliği
-const kisaAlt = t => t.length>26 ? t.slice(0,25)+"…" : t; // alt yazı kutudan taşmasın (tamamı panelde)
-// 25010 → "25 bin token"; küçük sayılar olduğu gibi (tam değer alt panelde)
-const kisaToken = n => n>=1000 ? t("num.kTokens",{n:Math.round(n/1000)}) : t("num.tokens",{n});
+const HW=95, HH=40; // half the width and half the height of a box
+const shortSub = t => t.length>26 ? t.slice(0,25)+"…" : t; // keep the subtitle inside the box (the full text is in the panel)
+// 25010 → "25K tokens"; small numbers as they are (the exact value is in the bottom panel)
+const shortTokens = n => n>=1000 ? t("num.kTokens",{n:Math.round(n/1000)}) : t("num.tokens",{n});
 const SVGNS="http://www.w3.org/2000/svg";
 function sv(tag, attrs={}, ...kids){
   const e=document.createElementNS(SVGNS, tag);
@@ -592,345 +591,345 @@ function sv(tag, attrs={}, ...kids){
   for(const k of kids){ if(k==null) continue; e.append(k.nodeType?k:document.createTextNode(k)); }
   return e;
 }
-// A→B oku. Oklar kutunun merkezinden değil, hedefe bakan kenarındaki bir "port"tan çıkar:
-//  · farklı sıralar: alt/üst kenardan, hedefin yatay konumuna göre kaydırılmış noktadan S biçiminde iner
-//    (Harness'tan alttaki kutulara giden oklar böylece hiç kesişmez);
-//  · aynı sırada yan yana: sağ/sol kenardan düz;
-//  · aynı sırada arada kutu varsa: kutuların altından U çizerek dolanır.
-// Karşı yönde de ok varsa ikisi sabit bir kaymayla yan yana, paralel ilerler (yon=-1/+1).
-// Bir kutunun alt/üst kenarındaki portlar: o kenardan bağlanan komşular soldan sağa sıralanıp kenar boyunca
-// eşit aralıkla dağıtılır. Böylece Harness'tan alttaki dört kutuya giden oklar ayrı noktalardan çıkar.
-function portlar(kenarlar){
-  const komsu={};
-  const ekle=(id,yan,diger)=>{ (komsu[id+yan]??=new Set()).add(diger); };
-  for(const k of kenarlar){
-    const [a,b]=k.split(">"); const ya=HARITA[a][1], yb=HARITA[b][1];
+// Arrow A→B. Arrows don't leave from the box's centre but from a "port" on the edge that faces the target:
+//  · different rows: from the bottom/top edge, from a point shifted by the target's horizontal position, in an S curve
+//    (so the arrows from the harness to the boxes below never cross);
+//  · side by side in the same row: straight from the right/left edge;
+//  · in the same row with a box in between: a U under the boxes.
+// If there is also an arrow in the opposite direction, the two run in parallel with a fixed offset (dir=-1/+1).
+// The ports on a box's bottom/top edge: the neighbours connected through that edge are sorted left to right and spread
+// evenly along the edge. So the arrows from the harness to the four boxes below leave from separate points.
+function ports(edges){
+  const nb={};
+  const add=(id,side,other)=>{ (nb[id+side]??=new Set()).add(other); };
+  for(const k of edges){
+    const [a,b]=k.split(">"); const ya=MAP[a][1], yb=MAP[b][1];
     if(ya===yb) continue;
-    ekle(a, Math.sign(yb-ya), b); ekle(b, Math.sign(ya-yb), a);
+    add(a, Math.sign(yb-ya), b); add(b, Math.sign(ya-yb), a);
   }
-  return (id, yan, diger)=>{
-    const L=[...(komsu[id+yan]||[])].sort((p,q)=>HARITA[p][0]-HARITA[q][0]);
+  return (id, side, other)=>{
+    const L=[...(nb[id+side]||[])].sort((p,q)=>MAP[p][0]-MAP[q][0]);
     if(L.length<2) return 0;
     const span=Math.min(2*HW-50,(L.length-1)*50);
-    return -span/2 + L.indexOf(diger)*span/(L.length-1);
+    return -span/2 + L.indexOf(other)*span/(L.length-1);
   };
 }
-function kenarYolu(a, b, ciftYonlu, lanes, portX){
-  const A=HARITA[a], B=HARITA[b];
-  const yon = ciftYonlu ? (a<b?-1:1) : 0, kay=yon*9;
-  let p1, p2, c1, c2, eksen, bosluk=Infinity;
-  if(A[1]!==B[1]){ // farklı sıralar
+function edgePath(a, b, twoWay, lanes, portX){
+  const A=MAP[a], B=MAP[b];
+  const dir = twoWay ? (a<b?-1:1) : 0, off=dir*9;
+  let p1, p2, c1, c2, axis, gap=Infinity;
+  if(A[1]!==B[1]){ // different rows
     const sy=Math.sign(B[1]-A[1]);
-    p1=[A[0]+portX(a,sy,b)+kay, A[1]+sy*(HH+6)];
-    p2=[B[0]+portX(b,-sy,a)+kay, B[1]-sy*(HH+6)];
+    p1=[A[0]+portX(a,sy,b)+off, A[1]+sy*(HH+6)];
+    p2=[B[0]+portX(b,-sy,a)+off, B[1]-sy*(HH+6)];
     const k=Math.abs(p2[1]-p1[1])*.5;
-    c1=[p1[0],p1[1]+sy*k]; c2=[p2[0],p2[1]-sy*k]; eksen="x";
+    c1=[p1[0],p1[1]+sy*k]; c2=[p2[0],p2[1]-sy*k]; axis="x";
   } else {
     const lo=Math.min(A[0],B[0]), hi=Math.max(A[0],B[0]);
-    const arada = lanes.some(id=>id!==a && id!==b && HARITA[id][1]===A[1] && HARITA[id][0]>lo && HARITA[id][0]<hi);
-    if(arada){ // altından dolan
-      p1=[A[0]+kay, A[1]+HH+6]; p2=[B[0]+kay, B[1]+HH+6];
-      c1=[p1[0],p1[1]+90]; c2=[p2[0],p2[1]+90]; eksen="x";
+    const between = lanes.some(id=>id!==a && id!==b && MAP[id][1]===A[1] && MAP[id][0]>lo && MAP[id][0]<hi);
+    if(between){ // go around underneath
+      p1=[A[0]+off, A[1]+HH+6]; p2=[B[0]+off, B[1]+HH+6];
+      c1=[p1[0],p1[1]+90]; c2=[p2[0],p2[1]+90]; axis="x";
     } else {
       const sx=Math.sign(B[0]-A[0]);
-      p1=[A[0]+sx*(HW+6), A[1]+kay]; p2=[B[0]-sx*(HW+6), B[1]+kay];
+      p1=[A[0]+sx*(HW+6), A[1]+off]; p2=[B[0]-sx*(HW+6), B[1]+off];
       const k=Math.abs(p2[0]-p1[0])*.4;
-      c1=[p1[0]+sx*k,p1[1]]; c2=[p2[0]-sx*k,p2[1]]; eksen="y";
-      bosluk=Math.abs(B[0]-A[0])-2*HW; // iki kutu arasındaki yatay boşluk
+      c1=[p1[0]+sx*k,p1[1]]; c2=[p2[0]-sx*k,p2[1]]; axis="y";
+      gap=Math.abs(B[0]-A[0])-2*HW; // the horizontal gap between the two boxes
     }
   }
-  const orta=[0,1].map(j=>(p1[j]+3*c1[j]+3*c2[j]+p2[j])/8); // kübik eğrinin t=.5 noktası
+  const mid=[0,1].map(j=>(p1[j]+3*c1[j]+3*c2[j]+p2[j])/8); // the t=.5 point of the cubic curve
   const f=v=>v.toFixed(1);
   return {d:`M${f(p1[0])} ${f(p1[1])} C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`,
-          orta, eksen, yon, bosluk};
+          mid, axis, dir, gap};
 }
-function renderHarita(s, lanes){
-  const S=document.getElementById("harita");
+function renderMap(s, lanes){
+  const S=document.getElementById("map");
   const x=s[st.i];
-  // Bu prompt'ta (bu seviyede) geçen tüm yönlü kenarlar: yerleşim adımdan adıma değişmesin diye hepsi baştan hesaplanır
-  const anahtar=y=>`${lane(y.from)}>${lane(y.to)}`;
-  const tum=new Set(s.filter(y=>lane(y.from)!==lane(y.to)).map(anahtar));
-  const portX=portlar(tum);
+  // Every directed edge in this prompt (at this level): all computed up front so the layout doesn't change from step to step
+  const keyOf=y=>`${lane(y.from)}>${lane(y.to)}`;
+  const all=new Set(s.filter(y=>lane(y.from)!==lane(y.to)).map(keyOf));
+  const portX=ports(all);
   const pad=70;
-  const xs=lanes.map(id=>HARITA[id][0]), ys=lanes.map(id=>HARITA[id][1]);
+  const xs=lanes.map(id=>MAP[id][0]), ys=lanes.map(id=>MAP[id][1]);
   const minX=Math.min(...xs)-HW-pad, maxX=Math.max(...xs)+HW+pad, minY=Math.min(...ys)-HH-pad, maxY=Math.max(...ys)+HH+pad;
   S.setAttribute("viewBox",`${minX} ${minY} ${maxX-minX} ${maxY-minY}`);
   S.setAttribute("preserveAspectRatio","xMidYMid meet");
   const defs=sv("defs");
   S.replaceChildren(defs);
-  // Kenarlar: geçmiş adımlar soluk, şimdiki adım kalın, sıradakiler hiç görünmez
-  const son=new Map(); // kenar → bu adıma kadar en son kullanan adım
-  const sayi=new Map(); // kenar → bu adıma kadar kaç kez kullanıldı (agent loop'un tur sayısı görünsün)
-  s.slice(0,st.i+1).forEach(y=>{ if(lane(y.from)!==lane(y.to)){ const k=anahtar(y); son.set(k,y); sayi.set(k,(sayi.get(k)||0)+1); } });
-  const rozetler=[];
-  const simdiki = x && lane(x.from)!==lane(x.to) ? anahtar(x) : null;
-  let simdiYol=null;
-  for(const [k,y] of son){
+  // Edges: past steps faint, the current step thick, upcoming ones not shown at all
+  const last=new Map(); // edge → the latest step that used it up to this step
+  const count=new Map(); // edge → how often it was used up to this step (so the agent loop's turns show)
+  s.slice(0,st.i+1).forEach(y=>{ if(lane(y.from)!==lane(y.to)){ const k=keyOf(y); last.set(k,y); count.set(k,(count.get(k)||0)+1); } });
+  const badges=[];
+  const current = x && lane(x.from)!==lane(x.to) ? keyOf(x) : null;
+  let currentPath=null;
+  for(const [k,y] of last){
     const [a,b]=k.split(">");
-    const g=kenarYolu(a,b,tum.has(`${b}>${a}`),lanes,portX);
+    const g=edgePath(a,b,all.has(`${b}>${a}`),lanes,portX);
     const c=col(LANES[y.from==="cli"?y.to:y.from].c);
-    const mid=`uc-${a}-${b}`;
+    const mid=`tip-${a}-${b}`;
     defs.append(sv("marker",{id:mid,viewBox:"0 0 10 10",refX:"8",refY:"5",markerWidth:"5",markerHeight:"5",orient:"auto-start-reverse"},
       sv("path",{d:"M1 1L9 5L1 9z",style:`fill:${c}`})));
-    const yol=sv("path",{class:`hkenar ${y.tur==="donus"?"ret":""} ${k===simdiki?"simdi":"gecmis"}`,d:g.d,style:`--c:${c}`,"marker-end":`url(#${mid})`});
-    S.append(yol);
-    if(k===simdiki) simdiYol={g,c,yol};
-    // Şimdiki okun rozeti yok: onun etiketi zaten görünüyor ve aynı yerde dururdu
-    if(sayi.get(k)>1 && k!==simdiki) rozetler.push({g,c,n:sayi.get(k)});
+    const path=sv("path",{class:`hedge ${y.tur==="donus"?"ret":""} ${k===current?"now":"past"}`,d:g.d,style:`--c:${c}`,"marker-end":`url(#${mid})`});
+    S.append(path);
+    if(k===current) currentPath={g,c,path};
+    // The current arrow has no badge: its label is already shown and would sit in the same place
+    if(count.get(k)>1 && k!==current) badges.push({g,c,n:count.get(k)});
   }
-  // Kutular
+  // Boxes
   for(const id of lanes){
-    const [cx,cy]=HARITA[id], L=LANES[id];
-    const aktif = x && (lane(x.from)===id || lane(x.to)===id);
-    S.append(sv("g",{class:"hnode"+(aktif?" aktif":""),style:`--c:${col(L.c)}`},
+    const [cx,cy]=MAP[id], L=LANES[id];
+    const active = x && (lane(x.from)===id || lane(x.to)===id);
+    S.append(sv("g",{class:"hnode"+(active?" active":""),style:`--c:${col(L.c)}`},
       sv("rect",{x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
-      sv("text",{class:"ad",x:cx,y:cy-4,"text-anchor":"middle"},laneAd(id)),
-      sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},kisaAlt(laneAlt(id)||""))));
+      sv("text",{class:"name",x:cx,y:cy-4,"text-anchor":"middle"},laneName(id)),
+      sv("text",{class:"sub",x:cx,y:cy+16,"text-anchor":"middle"},shortSub(laneSub(id)||""))));
   }
-  // ×N rozetleri: okun ortasında, okun kendi tarafına itilmiş (gidiş ve dönüşün rozetleri ayrı yanlarda kalır)
-  for(const {g,c,n} of rozetler){
-    const r=sv("g",{class:"hrozet",style:`--c:${c}`,"aria-hidden":"true"});
-    const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},`×${n}`);
+  // ×N badges: at the middle of the arrow, pushed to the arrow's own side (the badges of the way there and back stay apart)
+  for(const {g,c,n} of badges){
+    const r=sv("g",{class:"hbadge",style:`--c:${c}`,"aria-hidden":"true"});
+    const t=sv("text",{x:g.mid[0],y:g.mid[1],"text-anchor":"middle","dominant-baseline":"central"},`×${n}`);
     r.append(t); S.append(r);
     let bb=t.getBBox();
-    if(g.yon){
-      if(g.eksen==="x") t.setAttribute("x", g.orta[0]+g.yon*(bb.width/2+9));
-      else t.setAttribute("y", g.orta[1]+g.yon*(bb.height/2+6));
+    if(g.dir){
+      if(g.axis==="x") t.setAttribute("x", g.mid[0]+g.dir*(bb.width/2+9));
+      else t.setAttribute("y", g.mid[1]+g.dir*(bb.height/2+6));
       bb=t.getBBox();
     }
     r.insertBefore(sv("rect",{x:bb.x-5,y:bb.y-2,width:bb.width+10,height:bb.height+4,rx:bb.height/2+2}),t);
   }
-  // Şimdiki adımın etiketi okun ortasında, okun büküldüğü tarafta; bir nokta oku baştan sona izler
-  if(simdiYol){
-    const {g,c,yol}=simdiYol;
-    S.append(yol); // kutuların üstünde kalsın
+  // The current step's label at the middle of the arrow, on the side it bends to; a dot follows the arrow from start to end
+  if(currentPath){
+    const {g,c,path}=currentPath;
+    S.append(path); // keep it above the boxes
     if(!REDUCED.matches){
-      const nokta=sv("circle",{class:"htasiyici",r:"7",style:`--c:${c}`},
+      const dot=sv("circle",{class:"hcarrier",r:"7",style:`--c:${c}`},
         sv("animateMotion",{dur:".8s",fill:"freeze",path:g.d}),
         sv("animate",{attributeName:"opacity",values:"1;1;0",keyTimes:"0;.85;1",dur:".8s",fill:"freeze"}));
-      S.append(nokta);
+      S.append(dot);
     }
-    // Etiket okun ortasında, okun kendi tarafına itilir (çift yönlü kenarda dönüş öbür tarafta kalır)
-    const et=sv("g",{class:"hetiket",style:`--c:${c}`});
-    // Seviye 3+: LLM çağrısının etiketinde giden context'in büyüklüğü (panel kapalıyken de görünsün)
+    // The label sits at the middle of the arrow, pushed to the arrow's own side (on a two-way edge the return stays on the other side)
+    const lb=sv("g",{class:"hlabel",style:`--c:${c}`});
+    // Level 3+: the LLM call's label shows the size of the context sent (visible even with the panel closed)
     const ctx = st.lvl>=3 ? x.detay.find(b=>b.tur==="baglam")?.toplam : null;
-    const etiket = ctx ? `${tx(x.etiket)} · ${kisaToken(ctx)}` : tx(x.etiket);
-    const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},etiket);
-    et.append(t); S.append(et);
+    const label = ctx ? `${tx(x.etiket)} · ${shortTokens(ctx)}` : tx(x.etiket);
+    const t=sv("text",{x:g.mid[0],y:g.mid[1],"text-anchor":"middle","dominant-baseline":"central"},label);
+    lb.append(t); S.append(lb);
     let bb=t.getBBox();
-    const taraf=g.yon||1;
-    if(g.eksen==="x") t.setAttribute("x", g.orta[0]+taraf*(bb.width/2+16));
+    const side=g.dir||1;
+    if(g.axis==="x") t.setAttribute("x", g.mid[0]+side*(bb.width/2+16));
     else {
-      // Yatay ok: etiket iki kutunun arasındaki boşluğa sığmıyorsa kutuların üstüne binmesin, sıranın dışına çıksın
-      const sigar = bb.width+20 < g.bosluk;
-      t.setAttribute("y", g.orta[1]+taraf*(sigar ? bb.height/2+12 : HH+bb.height/2+10));
+      // Horizontal arrow: if the label doesn't fit in the gap between the two boxes, it moves out of the row instead of covering the boxes
+      const fits = bb.width+20 < g.gap;
+      t.setAttribute("y", g.mid[1]+side*(fits ? bb.height/2+12 : HH+bb.height/2+10));
     }
     bb=t.getBBox();
-    et.insertBefore(sv("rect",{x:bb.x-8,y:bb.y-4,width:bb.width+16,height:bb.height+8,rx:6}),t);
+    lb.insertBefore(sv("rect",{x:bb.x-8,y:bb.y-4,width:bb.width+16,height:bb.height+8,rx:6}),t);
   }
-  S.setAttribute("aria-label", x ? t("ui.mapLabel",{from:laneAd(lane(x.from)), to:laneAd(lane(x.to)), label:tx(x.etiket)}) : t("ui.mapView"));
+  S.setAttribute("aria-label", x ? t("ui.mapLabel",{from:laneName(lane(x.from)), to:laneName(lane(x.to)), label:tx(x.etiket)}) : t("ui.mapView"));
 }
 
 function textBlock(b){
-  return el("div",{class:"block"+(b.vurgu?" vurgu":"")},el("div",{class:"t"},tx(b.etiket)),el("pre",{},tx(b.metin)||t("ui.empty")));
+  return el("div",{class:"block"+(b.vurgu?" highlight":"")},el("div",{class:"t"},tx(b.etiket)),el("pre",{},tx(b.metin)||t("ui.empty")));
 }
-// Önbellek: girdinin ne kadarı önbellekten okundu, ne kadarı önbelleğe yazıldı
-// Bazı modeller (ör. MAI Code 2 Flash) cache'e yazma için ayrı ücret almaz ve yazılanı logda 0 gösterir:
-// cache'e giren kısım normal girdi fiyatından ödenir, sonraki çağrı onu yine ucuza okur.
-// Bunu maliyet tablosundaki birim fiyattan anlıyoruz (yazma 0, girdi > 0).
-function yazmaUcretsiz(k){
+// Cache: how much of the input was read from the cache, how much was written to it
+// Some models (e.g. MAI Code 2 Flash) don't charge separately for cache writes and log the written part as 0:
+// the part that enters the cache is paid at the regular input price, and the next call still reads it cheaply.
+// We tell this from the unit price in the cost table (write 0, input > 0).
+function freeCacheWrite(k){
   if(!k) return false;
-  const b=tip=>k.satirlar.find(s=>s.tip===tip)?.birim;
-  return b("cache_write")===0 && b("input")>0;
+  const u=type=>k.satirlar.find(s=>s.tip===type)?.birim;
+  return u("cache_write")===0 && u("input")>0;
 }
 function cacheBlock(b){
-  const ucretsiz=yazmaUcretsiz(b.kredi);
-  const okunan=b.onbellek||0, yazilan=b.yazilan||0, diger=Math.max(b.toplam-okunan-yazilan,0);
-  const OK=t("cache.read"), NG=t("cache.regular");
-  const parts=ucretsiz && !yazilan
-    ? [[OK,okunan,"var(--c-frontend)"],[NG,diger,"var(--c-external)"]]
-    : [[OK,okunan,"var(--c-frontend)"],[t("cache.written"),yazilan,"var(--c-side)"],[t("cache.uncached"),diger,"var(--c-external)"]];
-  const oran=yuzde(okunan,b.toplam), tk=n=>t("num.tokens",{n});
-  const dk=b.onbellek_ttl?Math.round(b.onbellek_ttl/60):0;
-  const ttl=dk?t("cache.ttl",{min:dk}):"";
-  const yorum = okunan===0 ? t("cache.noneRead",{ttl}) : t("cache.someRead",{percent:oran, ttl});
-  const aciklama = ucretsiz ? t("cache.freeWrite")
-    : t("cache.explain") + (diger>0 && diger<20 ? t("cache.smallTail",{n:diger}) : "");
+  const free=freeCacheWrite(b.kredi);
+  const read=b.onbellek||0, written=b.yazilan||0, other=Math.max(b.toplam-read-written,0);
+  const RD=t("cache.read"), RG=t("cache.regular");
+  const parts=free && !written
+    ? [[RD,read,"var(--c-frontend)"],[RG,other,"var(--c-external)"]]
+    : [[RD,read,"var(--c-frontend)"],[t("cache.written"),written,"var(--c-side)"],[t("cache.uncached"),other,"var(--c-external)"]];
+  const share=percent(read,b.toplam), tk=n=>t("num.tokens",{n});
+  const min=b.onbellek_ttl?Math.round(b.onbellek_ttl/60):0;
+  const ttl=min?t("cache.ttl",{min}):"";
+  const comment = read===0 ? t("cache.noneRead",{ttl}) : t("cache.someRead",{percent:share, ttl});
+  const explain = free ? t("cache.freeWrite")
+    : t("cache.explain") + (other>0 && other<20 ? t("cache.smallTail",{n:other}) : "");
   return el("div",{class:"block cache"},
     el("div",{class:"t"},t("cache.title")),
     el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v)}`).join(", ")},
       ...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,0.0001)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
     el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v)}`))),
-    el("p",{class:"note"},yorum),
-    el("p",{class:"note"},aciklama));
+    el("p",{class:"note"},comment),
+    el("p",{class:"note"},explain));
 }
-// Kredi: bu çağrının maliyeti token türüne göre (birimler logdaki gibi: 1 AIU = 10⁹ nanoAIU)
-// nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesi); 1 kredi = 0,01 $ (fatura belgesi)
-const maliyet = n => ({k:"cost.creditsUsd", p:{credits:n/1e9, usd:n/1e9*(DATA.kredi_usd||0.01)}});
-const aylikPay = n => DATA.aylik_kredi ? {k:"cost.monthlyShare", p:{percent:100*n/1e9/DATA.aylik_kredi}} : "";
-function krediBlock(k){
+// Cost: this call's cost by token type (units as in the log: 1 AIU = 10⁹ nanoAIU)
+// nanoAIU ÷ 10⁹ = AI credits (GitHub Copilot SDK docs); 1 credit = $0.01 (billing docs)
+const costOf = n => ({k:"cost.creditsUsd", p:{credits:n/1e9, usd:n/1e9*(DATA.kredi_usd||0.01)}});
+const monthlyShare = n => DATA.aylik_kredi ? {k:"cost.monthlyShare", p:{percent:100*n/1e9/DATA.aylik_kredi}} : "";
+function costBlock(k){
   const max=Math.max(...k.satirlar.map(s=>s.tutar),1);
   return el("div",{class:"block"},
-    el("div",{class:"t"},t("cost.callTitle",{value:maliyet(k.toplam), monthly:aylikPay(k.toplam)})),
+    el("div",{class:"t"},t("cost.callTitle",{value:costOf(k.toplam), monthly:monthlyShare(k.toplam)})),
     el("table",{class:"ktable"},
       el("thead",{},el("tr",{},el("th",{},t("cost.th.type")),el("th",{},t("cost.th.tokens")),el("th",{},t("cost.th.unit")),el("th",{},t("cost.th.amount")),el("th",{"aria-hidden":"true"},""))),
       el("tbody",{},...k.satirlar.map(s=>el("tr",{},
-        el("td",{},s.tip==="input" && yazmaUcretsiz(k) ? t("cost.regularInput") : tx(s.tur)), el("td",{},fmt(s.token)), el("td",{},t("cost.unitPrice",{n:s.birim})), el("td",{},nf(s.tutar/1e9,"credits")),
+        el("td",{},s.tip==="input" && freeCacheWrite(k) ? t("cost.regularInput") : tx(s.tur)), el("td",{},fmt(s.token)), el("td",{},t("cost.unitPrice",{n:s.birim})), el("td",{},nf(s.tutar/1e9,"credits")),
         el("td",{"aria-hidden":"true"},el("span",{class:"kbar",style:`width:${Math.round(100*s.tutar/max)}%`})))))),
-    krediNot(k));
+    costNotes(k));
 }
-function krediNot(k){
-  const b=tip=>k.satirlar.find(s=>s.tip===tip)?.birim;
-  const girdi=b("input"), okuma=b("cache_read");
-  const notlar=[];
-  if(girdi&&okuma){
-    notlar.push(el("p",{class:"note"},t("cost.note.cheaper",{kind:yazmaUcretsiz(k)?"regular":"uncached", times:girdi/okuma})));
+function costNotes(k){
+  const u=type=>k.satirlar.find(s=>s.tip===type)?.birim;
+  const input=u("input"), read=u("cache_read");
+  const notes=[];
+  if(input&&read){
+    notes.push(el("p",{class:"note"},t("cost.note.cheaper",{kind:freeCacheWrite(k)?"regular":"uncached", times:input/read})));
   }
-  const yazma=b("cache_write");
-  if(yazmaUcretsiz(k)) notlar.push(el("p",{class:"note"},t("cost.note.freeWrite")));
-  if(girdi&&yazma&&okuma){
-    notlar.push(el("p",{class:"note"},t("cost.note.writeCost",{write:yazma/girdi, read:okuma/girdi, without:2, with:(yazma+okuma)/girdi})));
+  const write=u("cache_write");
+  if(freeCacheWrite(k)) notes.push(el("p",{class:"note"},t("cost.note.freeWrite")));
+  if(input&&write&&read){
+    notes.push(el("p",{class:"note"},t("cost.note.writeCost",{write:write/input, read:read/input, without:2, with:(write+read)/input})));
   }
-  notlar.push(el("p",{class:"note"},t("cost.note.conversion",{monthly: DATA.aylik_kredi ? {k:"cost.note.monthly", p:{n:DATA.aylik_kredi}} : ""})));
-  return notlar;
+  notes.push(el("p",{class:"note"},t("cost.note.conversion",{monthly: DATA.aylik_kredi ? {k:"cost.note.monthly", p:{n:DATA.aylik_kredi}} : ""})));
+  return notes;
 }
-function ozetBlock(b){
+function summaryBlock(b){
   return el("div",{class:"block"},el("div",{class:"t"},tx(b.etiket)),
-    el("table",{class:"ktable ozet"},el("tbody",{},...b.satirlar.map(([k,v])=>el("tr",{},el("th",{scope:"row"},tx(k)),el("td",{},tx(v)))))));
+    el("table",{class:"ktable summary"},el("tbody",{},...b.satirlar.map(([k,v])=>el("tr",{},el("th",{scope:"row"},tx(k)),el("td",{},tx(v)))))));
 }
 function contextBlock(b){
   const wrap=el("div",{class:"block"});
   if(st.lvl>=3){
     const parts=[[t("ctx.part.system"),b.sistem,"var(--c-backend)"],[t("ctx.part.tools"),b.araclar,"var(--c-messagebus)"],[t("ctx.part.conversation"),b.gecmis,"var(--c-cloud)"]];
     const tk=n=>t("num.tokens",{n});
-    // Token özeti panelin üstüne yapışık kalır; mesajlar kaydırılırken hep görünür
+    // The token summary sticks to the top of the panel; it stays visible while the messages scroll
     wrap.append(el("div",{class:"ctxhead"},
       el("div",{class:"t"},t("ctx.total",{total:b.toplam||0, cache:b.onbellek||0})),
       el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v||0)}`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
-      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v||0)} (${yuzde(v,b.toplam,1)})`))),
-      ozetSatir(b)));
+      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v||0)} (${percent(v,b.toplam,1)})`))),
+      summaryLine(b)));
     const det=el("details",{},el("summary",{},t("ctx.systemInside",{system:b.sistem||0, n:b.arac_sayisi, tools:b.araclar||0})),
-      el("div",{class:"sections"},...sistemBolumSatirlari(b.sistem_bolumleri)));
+      el("div",{class:"sections"},...systemSectionRows(b.sistem_bolumleri)));
     wrap.append(det);
-    // 1.0.122+: session.tool_baseline. Ertelenen (deferred) tool tanımları baştan context'te değildir;
-    // tanımı, model tool_search_tool ile arayınca eklenir.
+    // 1.0.122+: session.tool_baseline. Deferred tool definitions aren't in the context from the start;
+    // a definition is added when the model searches for it with tool_search_tool.
     const tl=b.tool_listesi;
     if(tl){
-      const grup=(baslik,adlar,sinif)=>[el("div",{class:"t",style:"font-size:12.5px;color:var(--muted);margin-top:6px"},baslik),
-        adlar.length ? el("div",{class:"toollar"+(sinif?" "+sinif:"")},...adlar.map(a=>el("code",{},a))) : el("p",{class:"note",style:"margin:2px 0 6px"},t("ctx.none"))];
+      const group=(title,names,cls)=>[el("div",{class:"t",style:"font-size:12.5px;color:var(--muted);margin-top:6px"},title),
+        names.length ? el("div",{class:"toolnames"+(cls?" "+cls:"")},...names.map(a=>el("code",{},a))) : el("p",{class:"note",style:"margin:2px 0 6px"},t("ctx.none"))];
       wrap.append(el("details",{},el("summary",{},t("ctx.toolList",{loaded:tl.yuklu.length, deferred:tl.ertelenen.length})),
-        ...grup(t("ctx.inContext"),tl.yuklu,""),
-        ...grup(t("ctx.deferred"),tl.ertelenen,"ertelenen")));
+        ...group(t("ctx.inContext"),tl.yuklu,""),
+        ...group(t("ctx.deferred"),tl.ertelenen,"deferred")));
     }
   }
   const msgs=el("div",{class:"msgs"});
   msgs.append(el("div",{class:"t",style:"font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em"},t("ctx.messages")));
   if(st.lvl>=3 && b.olcekli) msgs.append(el("p",{class:"note",style:"margin:0 0 4px"},
     t(b.olcekli==="fark" ? "ctx.estimatedDiff" : "ctx.estimatedScaled",{n:b.gecmis||0})));
-  if(st.lvl<3) msgs.append(el("div",{class:"msg gizli"},t("ctx.hiddenSystem")));
+  if(st.lvl<3) msgs.append(el("div",{class:"msg muted"},t("ctx.hiddenSystem")));
   else msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},t("role.system")),el("b",{},t("ctx.systemRow")),el("span",{class:"tk"},t("ctx.approxTokens",{n:b.sistem+b.araclar})))));
   for(const it of b.ogeler){
-    if(it.rol==="gizli" && st.lvl<3) continue; // token hesabı ayrıntısı: yalnızca Seviye 3+
-    const rc=ROLE[it.rol]||"external", rn=ROLE[it.rol] ? t(`role.${it.rol}`) : it.rol, bas=tx(it.baslik);
-    const ham = st.lvl>=3 && it.tam ? it.tam : it.metin;
-    const icm = tx(ham);
-    // Mesaj kutusu: tıklama ya da Enter/Space ile açılır/kapanır
+    if(it.rol==="gizli" && st.lvl<3) continue; // a detail of the token count: level 3+ only
+    const rc=ROLE[it.rol]||"external", rn=ROLE[it.rol] ? t(`role.${it.rol}`) : it.rol, head=tx(it.baslik);
+    const raw = st.lvl>=3 && it.tam ? it.tam : it.metin;
+    const body = tx(raw);
+    // Message box: opens and closes with a click or Enter/Space
     const toggle = p => { const o=p.classList.toggle("open"); p.setAttribute("aria-expanded",String(o)); };
-    const pre=el("pre",{role:"button",tabindex:"0","aria-expanded":"false","aria-label":t("ctx.showAll",{title:bas}),
+    const pre=el("pre",{role:"button",tabindex:"0","aria-expanded":"false","aria-label":t("ctx.showAll",{title:head}),
         onclick:e=>toggle(e.currentTarget),
         onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); toggle(e.currentTarget); } }},
-      icm);
-    msgs.append(el("div",{class:"msg"+(it.yeni?" yeni":"")+(it.rol==="gizli"?" gorunmez":"")},
-      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},bas+(it.yeni?t("ctx.isNew"):"")),st.lvl>=3?el("span",{class:"tk",title:it.tahmin!=null?t("ctx.estimateScaledTitle",{n:it.tahmin}):t("ctx.estimateTitle")},t("ctx.approxTokens",{n:it.token||0})):null),pre));
+      body);
+    msgs.append(el("div",{class:"msg"+(it.yeni?" new":"")+(it.rol==="gizli"?" invisible":"")},
+      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},head+(it.yeni?t("ctx.isNew"):"")),st.lvl>=3?el("span",{class:"tk",title:it.tahmin!=null?t("ctx.estimateScaledTitle",{n:it.tahmin}):t("ctx.estimateTitle")},t("ctx.approxTokens",{n:it.token||0})):null),pre));
   }
   wrap.append(msgs);
-  // Ayrıntılı önbellek ve maliyet tabloları mesajların altında (özetleri yapışık başlıkta)
+  // The detailed cache and cost tables below the messages (their summaries are in the sticky header)
   if(st.lvl>=3 && b.yazilan!=null) wrap.append(cacheBlock(b));
-  if(st.lvl>=3 && b.kredi) wrap.append(krediBlock(b.kredi));
+  if(st.lvl>=3 && b.kredi) wrap.append(costBlock(b.kredi));
   return wrap;
 }
-// Yapışık başlıkta tek satır: önbellek oranı ve bu çağrının maliyeti (hep görünür)
-// En büyük 14 bölüm; skill listesinin kaynak satırları küçük olsa da hep görünür, kalanlar tek satırda toplanır
-function sistemBolumSatirlari(bl){
-  const skillSatiri = x => x.ad && typeof x.ad==="object" && x.ad.k.startsWith("system.skillList");
-  const goster=bl.filter((x,i)=>i<14||skillSatiri(x));
-  const kalan=bl.filter(x=>!goster.includes(x));
-  const satir=(ad,n)=>el("span",{},el("em",{},ad),`≈${fmt(n)}`);
-  const r=goster.map(x=>satir(tx(x.ad),x.token));
-  if(kalan.length) r.push(satir(t("ctx.moreSections",{n:kalan.length}),kalan.reduce((a,x)=>a+x.token,0)));
+// The 14 largest sections; the skill list's per-source rows always show even when small, the rest are summed in one row
+function systemSectionRows(bl){
+  const isSkillRow = x => x.ad && typeof x.ad==="object" && x.ad.k.startsWith("system.skillList");
+  const shown=bl.filter((x,i)=>i<14||isSkillRow(x));
+  const rest=bl.filter(x=>!shown.includes(x));
+  const row=(name,n)=>el("span",{},el("em",{},name),`≈${fmt(n)}`);
+  const r=shown.map(x=>row(tx(x.ad),x.token));
+  if(rest.length) r.push(row(t("ctx.moreSections",{n:rest.length}),rest.reduce((a,x)=>a+x.token,0)));
   return r;
 }
-function ozetSatir(b){
-  const parcalar=[];
-  // Context window: logdaki maxPromptTokens (modelin girdi sınırı); eski loglarda yok
+// One line in the sticky header: context window, cache share and this call's cost (always visible)
+function summaryLine(b){
+  const parts=[];
+  // Context window: maxPromptTokens from the log (the model's input limit); missing in older logs
   if(b.sinir && b.toplam){
-    const oran=Math.min(b.toplam/b.sinir,1);
-    const y=yuzde(b.toplam,b.sinir,1);
-    parcalar.push(el("span",{title:t("ctx.free",{n:Math.max(b.sinir-b.toplam,0)})},el("b",{},t("ctx.windowLabel")),
-      el("span",{class:"doluluk",role:"img","aria-label":t("ctx.full",{percent:y})},el("i",{style:`width:${(oran*100).toFixed(2)}%`})),
+    const share=Math.min(b.toplam/b.sinir,1);
+    const y=percent(b.toplam,b.sinir,1);
+    parts.push(el("span",{title:t("ctx.free",{n:Math.max(b.sinir-b.toplam,0)})},el("b",{},t("ctx.windowLabel")),
+      el("span",{class:"fill",role:"img","aria-label":t("ctx.full",{percent:y})},el("i",{style:`width:${(share*100).toFixed(2)}%`})),
       t("ctx.fullLimit",{percent:y, n:b.sinir})));
   }
-  if(b.yazilan!=null && b.toplam) parcalar.push(el("span",{},el("b",{},t("ctx.cacheLabel")),
-    b.onbellek ? t("ctx.cacheFrom",{percent:yuzde(b.onbellek,b.toplam)}) : t("ctx.cacheFirst")));
-  if(b.kredi) parcalar.push(el("span",{},el("b",{},t("ctx.costLabel")),tx(maliyet(b.kredi.toplam))));
-  if(!parcalar.length) return null;
-  parcalar.push(el("span",{class:"alt"},t("ctx.detailsBelow")));
-  return el("div",{class:"ozetsatir"},...parcalar);
+  if(b.yazilan!=null && b.toplam) parts.push(el("span",{},el("b",{},t("ctx.cacheLabel")),
+    b.onbellek ? t("ctx.cacheFrom",{percent:percent(b.onbellek,b.toplam)}) : t("ctx.cacheFirst")));
+  if(b.kredi) parts.push(el("span",{},el("b",{},t("ctx.costLabel")),tx(costOf(b.kredi.toplam))));
+  if(!parts.length) return null;
+  parts.push(el("span",{class:"sub"},t("ctx.detailsBelow")));
+  return el("div",{class:"summary-line"},...parts);
 }
-function renderBlock(b){ return b.tur==="baglam" ? contextBlock(b) : b.tur==="ozet" ? ozetBlock(b) : textBlock(b); }
-// "Tümünü aç": tercih adımlar arasında korunur; her yeni adımda kutular buna göre açılır
-function applyTumu(P){
-  P.querySelectorAll(".msg pre:not(.kisa)").forEach(p=>{ p.classList.toggle("open",!!ui.tumuAcik); p.setAttribute("aria-expanded",String(!!ui.tumuAcik)); });
+function renderBlock(b){ return b.tur==="baglam" ? contextBlock(b) : b.tur==="ozet" ? summaryBlock(b) : textBlock(b); }
+// "Expand all": the choice is kept between steps; on every new step the boxes open accordingly
+function applyExpand(P){
+  P.querySelectorAll(".msg pre:not(.short)").forEach(p=>{ p.classList.toggle("open",!!ui.tumuAcik); p.setAttribute("aria-expanded",String(!!ui.tumuAcik)); });
   P.querySelectorAll("details").forEach(d=>{ d.open=!!ui.tumuAcik; });
 }
-function toggleTumu(){
+function toggleExpand(){
   ui.tumuAcik=!ui.tumuAcik; saveUi();
-  applyTumu(document.getElementById("panel")); syncTumuBtn();
+  applyExpand(document.getElementById("panel")); syncExpandBtn();
   document.getElementById("live").textContent = t(ui.tumuAcik ? "ui.allExpanded" : "ui.allCollapsed");
 }
-function syncTumuBtn(){
-  const b=document.getElementById("btn-tumu");
+function syncExpandBtn(){
+  const b=document.getElementById("btn-expand");
   b.textContent=t(ui.tumuAcik?"ui.collapseAll":"ui.expandAll"); b.setAttribute("aria-pressed",String(!!ui.tumuAcik));
   b.title=t("ui.expandAllTitle");
 }
 function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
-  // replaceChildren null'ı "null" metnine çevirir; modeli olmayan adımda satır hiç eklenmez
+  // replaceChildren turns null into the text "null"; a step without a model gets no model line at all
   P.replaceChildren(el("h2",{},tx(x.baslik)),
     ...(x.model ? [el("p",{class:"model"},t("ui.model"),el("b",{},tx(x.model)))] : []),
     el("p",{class:"exp"},tx(x.aciklama)),
     ...x.detay.filter(b=>!b.seviye||b.seviye<=st.lvl).map(renderBlock));
-  // Tamamı zaten görünen kısa mesajlar açılır düğme gibi davranmasın
+  // Short messages that already show in full shouldn't act like an expand button
   P.querySelectorAll(".msg pre").forEach(p=>{
     if(p.scrollHeight<=p.clientHeight+2){
-      p.classList.add("kisa"); ["role","tabindex","aria-expanded","aria-label"].forEach(a=>p.removeAttribute(a));
+      p.classList.add("short"); ["role","tabindex","aria-expanded","aria-label"].forEach(a=>p.removeAttribute(a));
     }
   });
-  applyTumu(P);
+  applyExpand(P);
   P.scrollTop=0;
-  const yeni=P.querySelector(".msg.yeni");
+  const fresh=P.querySelector(".msg.new");
   const head=P.querySelector(".ctxhead");
-  if(yeni) P.scrollTop = Math.max(0, yeni.offsetTop - P.offsetTop - (head?head.offsetHeight:0) - 90);
+  if(fresh) P.scrollTop = Math.max(0, fresh.offsetTop - P.offsetTop - (head?head.offsetHeight:0) - 90);
 }
 
-// ── Tema ve sunum modu ──
-const THEMES=["auto","light","dark"]; // adları: theme.<tema>
-// Phosphor çizgi stiline uygun, satır içi SVG ikonlar (tek ikon ailesi)
+// ── Theme and presentation mode ──
+const THEMES=["auto","light","dark"]; // names: theme.<theme>
+// Inline SVG icons in the Phosphor line style (a single icon family)
 const ICON={
   auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>',
   light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
   dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg>',
-  sunumAc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3.5h5.5V9M9 20.5H3.5V15M20.5 3.5 14 10M3.5 20.5 10 14"/></svg>',
-  sunumKapa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5V10h5.5M10 19.5V14H4.5M14 10l6.5-6.5M10 14l-6.5 6.5"/></svg>',
-  panelAcik:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 14h17"/><path d="M3.5 14h17v3.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="currentColor" stroke="none" opacity=".35"/></svg>',
-  notAcik:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',
-  notKapali:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 2.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/><path d="M5 19 19 5"/></svg>',
-  panelKapali:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 14h17" stroke-dasharray="2 2.2"/></svg>',
-  // Harita görünümüne geç: birbirine bağlı kutular
-  harita:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9.5" width="6" height="5" rx="1"/><rect x="15.5" y="3.5" width="6" height="5" rx="1"/><rect x="15.5" y="15.5" width="6" height="5" rx="1"/><path d="M8.5 11 15.5 7M8.5 13l7 4"/></svg>',
-  // Sequence diagram'a geç: sütunlar ve aralarında oklar
-  sira:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17M19 3.5v17" stroke-dasharray="2 2.2"/><path d="M5 8h12M15 6l2 2-2 2M19 15H7M9 13l-2 2 2 2"/></svg>',
+  presentOn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3.5h5.5V9M9 20.5H3.5V15M20.5 3.5 14 10M3.5 20.5 10 14"/></svg>',
+  presentOff:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5V10h5.5M10 19.5V14H4.5M14 10l6.5-6.5M10 14l-6.5 6.5"/></svg>',
+  panelOpen:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 14h17"/><path d="M3.5 14h17v3.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="currentColor" stroke="none" opacity=".35"/></svg>',
+  notesOn:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',
+  notesOff:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2 2.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/><path d="M5 19 19 5"/></svg>',
+  panelClosed:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 14h17" stroke-dasharray="2 2.2"/></svg>',
+  // Switch to the map view: connected boxes
+  map:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9.5" width="6" height="5" rx="1"/><rect x="15.5" y="3.5" width="6" height="5" rx="1"/><rect x="15.5" y="15.5" width="6" height="5" rx="1"/><path d="M8.5 11 15.5 7M8.5 13l7 4"/></svg>',
+  // Switch to the sequence diagram: columns with arrows between them
+  sequence:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17M19 3.5v17" stroke-dasharray="2 2.2"/><path d="M5 8h12M15 6l2 2-2 2M19 15H7M9 13l-2 2 2 2"/></svg>',
 };
 function setBtn(id, svg, label, pressed){
   const b=document.getElementById(id);
@@ -945,78 +944,78 @@ function applyTheme(){
 }
 function cycleTheme(){ ui.theme=THEMES[(THEMES.indexOf(ui.theme)+1)%THEMES.length]; saveUi(); applyTheme(); }
 function applyZoom(){ document.documentElement.style.setProperty("--zoom", ui.zoom); }
-function sunumBtn(){
-  const on=document.documentElement.classList.contains("sunum");
-  setBtn("btn-sunum", on?ICON.sunumKapa:ICON.sunumAc, t(on?"ui.presentExit":"ui.presentEnter"), on);
+function presentBtn(){
+  const on=document.documentElement.classList.contains("present");
+  setBtn("btn-present", on?ICON.presentOff:ICON.presentOn, t(on?"ui.presentExit":"ui.presentEnter"), on);
 }
-function setSunum(on){
+function setPresent(on){
   const H=document.documentElement;
-  H.classList.toggle("sunum", on);
-  sunumBtn();
+  H.classList.toggle("present", on);
+  presentBtn();
   if(on && !document.fullscreenElement) H.requestFullscreen?.().catch(()=>{});
   if(!on && document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
   render();
 }
-document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement && document.documentElement.classList.contains("sunum")) setSunum(false); });
+document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement && document.documentElement.classList.contains("present")) setPresent(false); });
 document.getElementById("btn-theme").onclick=cycleTheme;
-document.getElementById("btn-sunum").onclick=()=>setSunum(!document.documentElement.classList.contains("sunum"));
+document.getElementById("btn-present").onclick=()=>setPresent(!document.documentElement.classList.contains("present"));
 function applyPanel(){
-  document.documentElement.classList.toggle("panel-gizli", !!ui.panelGizli);
-  setBtn("btn-panel", ui.panelGizli?ICON.panelKapali:ICON.panelAcik, t(ui.panelGizli?"ui.panelShow":"ui.panelHide"), !ui.panelGizli);
+  document.documentElement.classList.toggle("panel-hidden", !!ui.panelGizli);
+  setBtn("btn-panel", ui.panelGizli?ICON.panelClosed:ICON.panelOpen, t(ui.panelGizli?"ui.panelShow":"ui.panelHide"), !ui.panelGizli);
 }
 function togglePanel(){ ui.panelGizli=!ui.panelGizli; saveUi(); applyPanel(); render(); }
 document.getElementById("btn-panel").onclick=togglePanel;
-// Açıklamalar: tablo ve çubukların altındaki gri notlar (.note). Veri her zaman görünür kalır.
-function applyNot(){
-  document.documentElement.classList.toggle("aciklama-gizli", !!ui.notGizli);
-  setBtn("btn-not", ui.notGizli?ICON.notKapali:ICON.notAcik, t(ui.notGizli?"ui.notesShow":"ui.notesHide"), !ui.notGizli);
+// Notes: the grey notes under tables and bars (.note). The data itself always stays visible.
+function applyNotes(){
+  document.documentElement.classList.toggle("notes-hidden", !!ui.notGizli);
+  setBtn("btn-notes", ui.notGizli?ICON.notesOff:ICON.notesOn, t(ui.notGizli?"ui.notesShow":"ui.notesHide"), !ui.notGizli);
 }
-function toggleNot(){
-  ui.notGizli=!ui.notGizli; saveUi(); applyNot();
+function toggleNotes(){
+  ui.notGizli=!ui.notGizli; saveUi(); applyNotes();
   document.getElementById("live").textContent = t(ui.notGizli ? "ui.notesHidden" : "ui.notesShown");
 }
-document.getElementById("btn-not").onclick=toggleNot;
-// Görünüm: sequence diagram (varsayılan) ya da harita (2D yerleşim). Düğme, geçilecek görünümün ikonunu gösterir.
-function applyGorunum(){
-  const h=ui.gorunum==="harita";
-  document.documentElement.classList.toggle("harita", h);
-  setBtn("btn-gorunum", h?ICON.sira:ICON.harita, t(h?"ui.toSequence":"ui.toMap"), h);
+document.getElementById("btn-notes").onclick=toggleNotes;
+// View: sequence diagram (default) or map (2D layout). The button shows the icon of the view it switches to.
+function applyView(){
+  const m=ui.gorunum==="harita";
+  document.documentElement.classList.toggle("map", m);
+  setBtn("btn-view", m?ICON.sequence:ICON.map, t(m?"ui.toSequence":"ui.toMap"), m);
 }
-function toggleGorunum(){
-  ui.gorunum = ui.gorunum==="harita" ? "sira" : "harita"; saveUi(); applyGorunum(); render();
+function toggleView(){
+  ui.gorunum = ui.gorunum==="harita" ? "sira" : "harita"; saveUi(); applyView(); render();
   document.getElementById("live").textContent = t(ui.gorunum==="harita" ? "ui.mapView" : "ui.sequenceView");
 }
-document.getElementById("btn-gorunum").onclick=toggleGorunum;
-// Dil (L): diller sırayla döner. Düğme, geçilecek dilin kısaltmasını gösterir (adı ve etiketi o dilin dosyasından).
-const sonrakiDil = () => DIL_LISTESI[(DIL_LISTESI.indexOf(ui.dil)+1)%DIL_LISTESI.length];
-function applyDil(){
+document.getElementById("btn-view").onclick=toggleView;
+// Language (L): cycles through the languages. The button shows the short name of the next language (its name and label come from that language's file).
+const nextLang = () => LANG_LIST[(LANG_LIST.indexOf(ui.dil)+1)%LANG_LIST.length];
+function applyLang(){
   const H=document.documentElement, $=id=>document.getElementById(id);
   H.lang=ui.dil;
   document.title=t("ui.docTitle");
-  $("l-ornek").textContent=t("ui.example");
+  $("l-example").textContent=t("ui.example");
   $("prompt-select").title=t("ui.exampleTitle");
-  $("l-seviye").textContent=t("ui.level"); $("levels").setAttribute("aria-label",t("ui.level"));
+  $("l-level").textContent=t("ui.level"); $("levels").setAttribute("aria-label",t("ui.level"));
   $("prev").title=t("ui.prev"); $("next").title=t("ui.next");
   $("hint").innerHTML=t("ui.hint");
   $("resizer").setAttribute("aria-label",t("ui.resizerLabel"));
   $("resizer").title=t("ui.resizerTitle");
   $("panel").setAttribute("aria-label",t("ui.panelLabel"));
-  if(ui.gorunum!=="harita") $("harita").setAttribute("aria-label",t("ui.mapView")); // harita görünümünde render() adıma göre yazar
-  // Kapalı mesaj kutusunun sağ altındaki "▾ tamamı" (CSS ::after)
-  H.style.setProperty("--tumu-isaret", JSON.stringify(t("ui.moreMark")));
-  const d=$("btn-dil"), s=sonrakiDil();
-  d.hidden = DIL_LISTESI.length<2;
-  d.textContent=BICIM.t(s,"lang.short");
-  d.setAttribute("aria-label",BICIM.t(s,"lang.switchTo")); d.title=d.getAttribute("aria-label");
+  if(ui.gorunum!=="harita") $("map").setAttribute("aria-label",t("ui.mapView")); // in the map view render() writes it for each step
+  // The "▾ more" mark at the bottom right of a closed message box (CSS ::after)
+  H.style.setProperty("--more-mark", JSON.stringify(t("ui.moreMark")));
+  const d=$("btn-lang"), s=nextLang();
+  d.hidden = LANG_LIST.length<2;
+  d.textContent=FORMAT.t(s,"lang.short");
+  d.setAttribute("aria-label",FORMAT.t(s,"lang.switchTo")); d.title=d.getAttribute("aria-label");
   d.lang=s;
-  applyTheme(); applyPanel(); applyNot(); applyGorunum(); sunumBtn(); syncTumuBtn();
+  applyTheme(); applyPanel(); applyNotes(); applyView(); presentBtn(); syncExpandBtn();
 }
-function toggleDil(){
-  ui.dil=sonrakiDil(); saveUi(); applyDil(); render();
+function toggleLang(){
+  ui.dil=nextLang(); saveUi(); applyLang(); render();
   document.getElementById("live").textContent=t("lang.current");
 }
-document.getElementById("btn-dil").onclick=toggleDil;
-// URL ile açılış: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=en (hepsi isteğe bağlı)
+document.getElementById("btn-lang").onclick=toggleLang;
+// Opening with a URL: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=en (all optional)
 (function(){
   const h=new URLSearchParams(location.hash.slice(1));
   const n=(k)=>h.has(k)?parseInt(h.get(k),10):null;
@@ -1026,13 +1025,13 @@ document.getElementById("btn-dil").onclick=toggleDil;
   if(h.has("panel")) ui.panelGizli=h.get("panel")==="0";
   if(h.has("aciklama")) ui.notGizli=h.get("aciklama")==="0";
   if(THEMES.includes(h.get("tema"))) ui.theme=h.get("tema");
-  if(h.get("sunum")==="1") document.documentElement.classList.add("sunum");
+  if(h.get("sunum")==="1") document.documentElement.classList.add("present");
   if(["harita","sira"].includes(h.get("gorunum"))) ui.gorunum=h.get("gorunum");
-  if(DIL_LISTESI.includes(h.get("dil"))) ui.dil=h.get("dil");
+  if(LANG_LIST.includes(h.get("dil"))) ui.dil=h.get("dil");
 })();
-applyZoom(); applyDil();
+applyZoom(); applyLang();
 
-// ── Alt panel boyutlandırma: üst kenardaki tutamaç (fare/dokunma ve ↑ ↓ tuşları) ──
+// ── Resizing the bottom panel: the handle on its top edge (mouse/touch and the ↑ ↓ keys) ──
 function applyPanelH(){ if(ui.panelH) document.documentElement.style.setProperty("--panel-h", ui.panelH+"vh"); }
 (function(){
   const R=document.getElementById("resizer");
@@ -1051,36 +1050,36 @@ function applyPanelH(){ if(ui.panelH) document.documentElement.style.setProperty
   });
 })();
 applyPanelH();
-document.getElementById("btn-tumu").onclick=toggleTumu;
+document.getElementById("btn-expand").onclick=toggleExpand;
 
 document.getElementById("prev").onclick=()=>{st.i--;render();};
 document.getElementById("next").onclick=()=>{st.i++;render();};
-// Shift+←/→: bir önceki / sonraki ana LLM çağrısına atla (yan modeller hariç); bağlamları hızlı karşılaştırmak için
-function llmeGit(s, yon){
-  for(let j=st.i+yon; j>=0 && j<s.length; j+=yon){
+// Shift+←/→: jump to the previous / next main LLM call (not side models); to compare contexts quickly
+function gotoLlm(s, dir){
+  for(let j=st.i+dir; j>=0 && j<s.length; j+=dir){
     if(s[j].to==="llm"){ st.i=j; render(); return; }
   }
-  document.getElementById("live").textContent = t(yon>0 ? "ui.noNextLlm" : "ui.noPrevLlm");
+  document.getElementById("live").textContent = t(dir>0 ? "ui.noNextLlm" : "ui.noPrevLlm");
 }
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.("input,textarea,select")) return;
-  // Odaktaki düğme/özet/bağlantı Space ve Enter'ı kendisi kullanır
+  // A focused button/summary/link uses Space and Enter itself
   if((e.key===" "||e.key==="Enter") && e.target.closest?.("button,summary,a,[role=button],[role=separator]")) return;
   const s=steps();
-  if(e.shiftKey && (e.key==="ArrowRight"||e.key==="ArrowLeft")){ e.preventDefault(); llmeGit(s, e.key==="ArrowRight"?1:-1); }
+  if(e.shiftKey && (e.key==="ArrowRight"||e.key==="ArrowLeft")){ e.preventDefault(); gotoLlm(s, e.key==="ArrowRight"?1:-1); }
   else if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();st.i=Math.min(st.i+1,s.length-1);render();}
   else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();st.i=Math.max(st.i-1,0);render();}
   else if(e.key==="Home"){st.i=0;render();}
   else if(e.key==="End"){st.i=s.length-1;render();}
   else if(/^[1-5]$/.test(e.key)) setLevel(+e.key);
   else if(e.key==="p"||e.key==="P"){st.p=(st.p+1)%DATA.promptlar.length;st.i=0;render();}
-  else if(e.key==="f"||e.key==="F"){e.preventDefault();setSunum(!document.documentElement.classList.contains("sunum"));}
+  else if(e.key==="f"||e.key==="F"){e.preventDefault();setPresent(!document.documentElement.classList.contains("present"));}
   else if(e.key==="t"||e.key==="T"){cycleTheme();}
   else if(e.key==="h"||e.key==="H"){togglePanel();}
-  else if(e.key==="g"||e.key==="G"){toggleGorunum();}
-  else if(e.key==="n"||e.key==="N"){toggleNot();}
-  else if(e.key==="a"||e.key==="A"){toggleTumu();}
-  else if(e.key==="l"||e.key==="L"){toggleDil();}
+  else if(e.key==="g"||e.key==="G"){toggleView();}
+  else if(e.key==="n"||e.key==="N"){toggleNotes();}
+  else if(e.key==="a"||e.key==="A"){toggleExpand();}
+  else if(e.key==="l"||e.key==="L"){toggleLang();}
   else if(e.key==="+"||e.key==="="){ui.zoom=Math.min(2,+(ui.zoom+0.1).toFixed(2));saveUi();applyZoom();render();}
   else if(e.key==="-"||e.key==="_"){ui.zoom=Math.max(1,+(ui.zoom-0.1).toFixed(2));saveUi();applyZoom();render();}
 });

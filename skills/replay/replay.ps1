@@ -1,82 +1,82 @@
-﻿# Copilot oturum logundan oynatıcı sayfası üretir ve tarayıcıda açar (Windows).
-# Python ya da Node gerekmez: betik yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
-# Windows PowerShell 5.1 ve PowerShell 7 ile çalışır. Bu dosya UTF-8 BOM'lu kaydedilmeli (5.1 için).
+﻿﻿# Builds the player page from a Copilot session log and opens it in the browser (Windows).
+# Needs neither Python nor Node: the script only joins files; the log is parsed in the browser.
+# Works with Windows PowerShell 5.1 and PowerShell 7. Save this file as UTF-8 with BOM (for 5.1).
 #
-# Kullanım:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File replay.ps1                    en son oturum
-#   ... -File replay.ps1 2,5                  en son oturumun 2. ve 5. prompt'u (3-6 gibi aralık da olur)
-#   ... -File replay.ps1 <oturum-id> [2,5]    belirli bir oturum (id'nin başı yeter)
-#   ... -File replay.ps1 <events.jsonl> [2,5] belirli bir log dosyası
-#   ... -File replay.ps1 --oturumlar          son 10 oturumu listeler
-#   ... -File replay.ps1 ... --acma           sayfayı açmaz, yalnızca yolunu yazar
+# Usage:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File replay.ps1                    the latest session
+#   ... -File replay.ps1 2,5                  prompts 2 and 5 of the latest session (a range like 3-6 works too)
+#   ... -File replay.ps1 <session-id> [2,5]   a given session (the start of the id is enough)
+#   ... -File replay.ps1 <events.jsonl> [2,5] a given log file
+#   ... -File replay.ps1 --oturumlar          lists the last 10 sessions
+#   ... -File replay.ps1 ... --acma           doesn't open the page, only prints its path
 $ErrorActionPreference = 'Stop'
 
-$Burasi = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Kok = (Resolve-Path (Join-Path $Burasi '..\..')).Path
-$Sablon = Join-Path $Kok 'copilot_player_template.html'
-$Ayristirici = Join-Path $Kok 'copilot_log_ayristirici.js'
-$DilKlasoru = Join-Path $Kok 'locales'
-$CopilotEv = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' }
-$Durum = Join-Path $CopilotEv 'session-state'
-$CiktiKlasoru = Join-Path $CopilotEv 'oynatici'
+$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = (Resolve-Path (Join-Path $Here '..\..')).Path
+$Template = Join-Path $Root 'copilot_player_template.html'
+$Parser = Join-Path $Root 'copilot_log_parser.js'
+$LangDir = Join-Path $Root 'locales'
+$CopilotHome = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' }
+$State = Join-Path $CopilotHome 'session-state'
+$OutDir = Join-Path $CopilotHome 'oynatici'
 
-function Hata($m) { [Console]::Error.WriteLine("replay: $m"); exit 1 }
-if (-not (Test-Path $Sablon) -or -not (Test-Path $Ayristirici) -or -not (Test-Path $DilKlasoru)) { Hata "şablon, ayrıştırıcı ya da dil dosyaları bulunamadı ($Kok)" }
-if (-not (Test-Path $Durum)) { Hata "oturum klasörü yok: $Durum" }
+function Fail($m) { [Console]::Error.WriteLine("replay: $m"); exit 1 }
+if (-not (Test-Path $Template) -or -not (Test-Path $Parser) -or -not (Test-Path $LangDir)) { Fail "template, parser or language files not found ($Root)" }
+if (-not (Test-Path $State)) { Fail "no session folder: $State" }
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
-# Copilot logu yazarken de okunabilsin diye paylaşımlı açılır
-function Oku($yol) {
-  $fs = New-Object System.IO.FileStream($yol, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+# Opened shared so the log can be read while Copilot is still writing it
+function Read-Text($path) {
+  $fs = New-Object System.IO.FileStream($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
   try { $sr = New-Object System.IO.StreamReader($fs, $Utf8, $true); return $sr.ReadToEnd() } finally { $fs.Dispose() }
 }
-function Alan($klasor, $ad) {
-  $y = Join-Path $klasor 'workspace.yaml'
+function Get-Field($dir, $name) {
+  $y = Join-Path $dir 'workspace.yaml'
   if (-not (Test-Path $y)) { return '' }
-  foreach ($s in (Oku $y) -split "`r?`n") {
-    if ($s -match "^${ad}:\s*(.*)$") { return ($Matches[1] -replace '^"(.*)"$', '$1') }
+  foreach ($s in (Read-Text $y) -split "`r?`n") {
+    if ($s -match "^${name}:\s*(.*)$") { return ($Matches[1] -replace '^"(.*)"$', '$1') }
   }
   return ''
 }
-function Oturumlar {
-  Get-ChildItem -Path $Durum -Directory | ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'events.jsonl') -ErrorAction SilentlyContinue } |
+function Get-Sessions {
+  Get-ChildItem -Path $State -Directory | ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'events.jsonl') -ErrorAction SilentlyContinue } |
     Where-Object { $_ } | Sort-Object LastWriteTime -Descending
 }
 
-$Ac = $true; $Log = $null; $Promptlar = $null
+$Open = $true; $Log = $null; $Prompts = $null
 foreach ($a in $args) {
   $a = [string]$a
-  if ($a -eq '--acma') { $Ac = $false }
+  if ($a -eq '--acma') { $Open = $false }
   elseif ($a -eq '--oturumlar') {
-    Oturumlar | Select-Object -First 10 | ForEach-Object {
+    Get-Sessions | Select-Object -First 10 | ForEach-Object {
       $id = $_.Directory.Name
-      '{0}  {1}  {2}' -f $id.Substring(0, [Math]::Min(8, $id.Length)), $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), (Alan $_.DirectoryName 'name')
+      '{0}  {1}  {2}' -f $id.Substring(0, [Math]::Min(8, $id.Length)), $_.LastWriteTime.ToString('yyyy-MM-dd HH:mm'), (Get-Field $_.DirectoryName 'name')
     }
     exit 0
   }
   elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 11 -Encoding UTF8 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
-  elseif ($a -match '^\d+([,-]\d+)*$') { $Promptlar = $a }
+  elseif ($a -match '^\d+([,-]\d+)*$') { $Prompts = $a }
   elseif (Test-Path -LiteralPath $a -PathType Leaf) { $Log = (Resolve-Path -LiteralPath $a).Path }
   else {
-    $k = Get-ChildItem -Path $Durum -Directory -Filter "$a*" | ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'events.jsonl') -ErrorAction SilentlyContinue } |
+    $k = Get-ChildItem -Path $State -Directory -Filter "$a*" | ForEach-Object { Get-Item -LiteralPath (Join-Path $_.FullName 'events.jsonl') -ErrorAction SilentlyContinue } |
       Where-Object { $_ } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $k) { Hata "oturum bulunamadı: $a (--oturumlar ile listeleyin)" }
+    if (-not $k) { Fail "session not found: $a (list them with --oturumlar)" }
     $Log = $k.FullName
   }
 }
 if (-not $Log) {
-  $k = Oturumlar | Select-Object -First 1
-  if (-not $k) { Hata "hiç oturum logu yok: $Durum" }
+  $k = Get-Sessions | Select-Object -First 1
+  if (-not $k) { Fail "no session logs at all: $State" }
   $Log = $k.FullName
 }
 
-$LogKlasoru = Split-Path -Parent $Log
-$Id = if ((Split-Path -Leaf $Log) -eq 'events.jsonl') { Split-Path -Leaf $LogKlasoru } else { [IO.Path]::GetFileNameWithoutExtension($Log) }
-New-Item -ItemType Directory -Force -Path $CiktiKlasoru | Out-Null
-$Cikti = Join-Path $CiktiKlasoru "$Id.html"
+$LogDir = Split-Path -Parent $Log
+$Id = if ((Split-Path -Leaf $Log) -eq 'events.jsonl') { Split-Path -Leaf $LogDir } else { [IO.Path]::GetFileNameWithoutExtension($Log) }
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$Out = Join-Path $OutDir "$Id.html"
 
-# JSON metni: ters bölü, tırnak ve kontrol karakterleri kaçışlı
-function JsonMetin($s) {
+# A JSON string: backslash, quote and control characters escaped
+function ConvertTo-JsonText($s) {
   $b = New-Object System.Text.StringBuilder
   foreach ($c in $s.ToCharArray()) {
     if ($c -eq '\') { [void]$b.Append('\\') }
@@ -86,33 +86,33 @@ function JsonMetin($s) {
   }
   return '"' + $b.ToString() + '"'
 }
-$Ayarlar = '{"home": ' + (JsonMetin $HOME)
-if ($Promptlar) { $Ayarlar += ', "promptlar": ' + (JsonMetin $Promptlar) }
-$Ad = Alan $LogKlasoru 'name'
-if ($Ad) { $Ayarlar += ', "oturum": ' + (JsonMetin $Ad) }
-$Ayarlar += '}'
+$Settings = '{"home": ' + (ConvertTo-JsonText $HOME)
+if ($Prompts) { $Settings += ', "prompts": ' + (ConvertTo-JsonText $Prompts) }
+$Name = Get-Field $LogDir 'name'
+if ($Name) { $Settings += ', "session": ' + (ConvertTo-JsonText $Name) }
+$Settings += '}'
 
-# Dil dosyaları (locales/<dil>.json): {"tr": <tr.json>, "en": <en.json>} olarak gömülür
-$Diller = Get-ChildItem -LiteralPath $DilKlasoru -Filter '*.json' | Sort-Object Name |
-  ForEach-Object { (JsonMetin $_.BaseName) + ': ' + (Oku $_.FullName).TrimEnd() }
-if (-not $Diller) { Hata "dil dosyası yok: $DilKlasoru" }
-$DillerJson = '{' + (@($Diller) -join ', ') + '}'
+# Language files (locales/<lang>.json): embedded as {"en": <en.json>, "tr": <tr.json>}
+$Langs = Get-ChildItem -LiteralPath $LangDir -Filter '*.json' | Sort-Object Name |
+  ForEach-Object { (ConvertTo-JsonText $_.BaseName) + ': ' + (Read-Text $_.FullName).TrimEnd() }
+if (-not $Langs) { Fail "no language files: $LangDir" }
+$LangsJson = '{' + (@($Langs) -join ', ') + '}'
 
-# İşaret satırlarını dosyalarla değiştir. JSON'da "<" yalnızca metin içinde geçebilir; onu \u003c yazmak
-# değeri değiştirmez ama logdaki "</script>" ya da "<!--" sayfayı bozamaz.
-$Kac = '\u003c'
+# Replace the marker lines with the files. In JSON "<" can only occur inside a string; writing it as \u003c
+# doesn't change the value, but a "</script>" or "<!--" in the log can't break the page.
+$Esc = '\u003c'
 $sb = New-Object System.Text.StringBuilder
-foreach ($satir in (Oku $Sablon) -split "`n") {
-  $t = $satir.TrimEnd("`r")
-  if ($t -eq '//__AYRISTIRICI__') { [void]$sb.Append((Oku $Ayristirici)).Append("`n") }
-  elseif ($t -eq '//__OLAYLAR__') { [void]$sb.Append((Oku $Log).Replace('<', $Kac)).Append("`n") }
-  elseif ($t -eq '//__AYARLAR__') { [void]$sb.Append($Ayarlar.Replace('<', $Kac)).Append("`n") }
-  elseif ($t -eq '//__DILLER__') { [void]$sb.Append($DillerJson.Replace('<', $Kac)).Append("`n") }
-  else { [void]$sb.Append($satir).Append("`n") }
+foreach ($line in (Read-Text $Template) -split "`n") {
+  $t = $line.TrimEnd("`r")
+  if ($t -eq '//__PARSER__') { [void]$sb.Append((Read-Text $Parser)).Append("`n") }
+  elseif ($t -eq '//__EVENTS__') { [void]$sb.Append((Read-Text $Log).Replace('<', $Esc)).Append("`n") }
+  elseif ($t -eq '//__SETTINGS__') { [void]$sb.Append($Settings.Replace('<', $Esc)).Append("`n") }
+  elseif ($t -eq '//__LANGS__') { [void]$sb.Append($LangsJson.Replace('<', $Esc)).Append("`n") }
+  else { [void]$sb.Append($line).Append("`n") }
 }
-$metin = $sb.ToString()
-if ($metin.EndsWith("`n`n")) { $metin = $metin.Substring(0, $metin.Length - 1) }
-[IO.File]::WriteAllText($Cikti, $metin, $Utf8)
+$text = $sb.ToString()
+if ($text.EndsWith("`n`n")) { $text = $text.Substring(0, $text.Length - 1) }
+[IO.File]::WriteAllText($Out, $text, $Utf8)
 
-Write-Output $Cikti
-if ($Ac) { Start-Process -FilePath $Cikti }
+Write-Output $Out
+if ($Open) { Start-Process -FilePath $Out }
