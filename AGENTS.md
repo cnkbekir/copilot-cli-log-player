@@ -87,6 +87,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 17. `events.jsonl` biçimi GitHub tarafından belgelenmemiştir. Copilot CLI `1.0.114` ile test edildi; VS Code Agent Host'un yazdığı `1.0.122` logu (11 Aralık 2026) da işlendi.
 18. **VS Code Agent Host da aynı yere yazar:** `~/.copilot/session-state/<id>/events.jsonl`; istemci yalnızca aynı klasördeki `workspace.yaml`'da (`client_name: vscode-agent-host`) yazar, olaylarda yoktur (`session.start.clientName` boş). Oynatıcı yalnızca `events.jsonl` okuduğu için Harness kutusu her zaman "Copilot CLI" der.
 19. **1.0.122'de gelen olaylar:** `session.tool_baseline` (`model`, `surface`, `tools: [{name, deferred}]`: oturum başındaki tool listesi ve hangilerinin ertelendiği; ana agent'ın her çağrısına o çağrının kullanım kaydından önceki son liste `tool_listesi: {yuklu, ertelenen}` olarak bağlanır, şablonda "Tool listesi" açılır kutusu; subagent'larda yok. Demo logda ui-docs MCP tool'ları ertelenir, tool sayısı bu yüzden 24) ve `session.info` (`infoType`, `message`; bilerek gösterilmez). `session.auto_mode_resolved` artık `selectionReason`, `categoryScores`, `candidateModels`, `availableModels` taşır.
+20. **Aynı skill ikinci kez yüklenince** (ör. `/oynat` skill'i yükledikten sonra model `skill` tool'unu yine çağırırsa) log içeriği yeniden yazmaz: `skill.invoked_ref` yalnızca `contentId` (`sha256:…`), `contentLength`, `trigger` (`agent-invoked`) taşır; ardından gelen `skill.context_delivered_ref` içeriğin context'e yine girdiğini gösterir. İçerik, aynı ad ve uzunluktaki önceki `skill.invoked`'dan alınır (hash denetlenmez); bulunamazsa yalnızca uzunluk gösterilir. İlk görüldüğü yer: VS Code Copilot harness'ı, 11 Aralık 2026.
 
 ## Şablon (HTML/JS) kuralları
 
@@ -118,7 +119,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 3. **Tarayıcıda kontrol edin:** konsol hatası yok; ←/→, 1–5, A, H, T, F, G tuşları (harita görünümünde de); Tab ile satıra gelip Enter; seviye 3'te LLM çağrısı adımında token/önbellek/maliyet bölümleri; 1100, 1280 ve 1440 px genişlikte başlık taşması yok; açık ve koyu tema.
    - Uyarı: Yalnızca `#…` kısmı değişen bir adrese gitmek sayfayı yeniden yüklemez. Yeni üretilmiş dosyayı test ederken sayfayı yenileyin ya da adrese `?v=n` ekleyin.
 4. **Gerçek bir logla da deneyin**, ama çıktısını **commit etmeyin**.
-5. README görsellerini değiştirdiyseniz yalnızca demo logdan alın (komutlar README ve üst klasör notlarında).
+5. README görsellerini değiştirdiyseniz yalnızca demo logdan alın (komutlar README ve üst klasör notlarında). PNG'yi aldıktan sonra `python3 docs/svg_sar.py` çalıştırın: README PNG'yi değil, onu saran SVG'yi gösterir (VS Code'un plugin sayfası Markdown görselini gerçek boyutunda çizer ve HTML `<img>`'i siler; genişliği %100 olan SVG alana sığar). README'de görseli tabloya koymayın: tablo hücresinde bu SVG'ler daralır.
 
 ## Gizlilik ve commit kuralları
 

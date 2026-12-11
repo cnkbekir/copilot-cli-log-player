@@ -340,7 +340,7 @@
   const BILINEN_OLAYLAR = new Set([
     "user.message", "assistant.turn_start", "assistant.turn_end", "assistant.message",
     "tool.execution_start", "tool.execution_complete", "external_tool.requested", "external_tool.completed",
-    "hook.start", "hook.end", "skill.invoked", "subagent.started", "subagent.completed", "human_response.recorded",
+    "hook.start", "hook.end", "skill.invoked", "skill.invoked_ref", "subagent.started", "subagent.completed", "human_response.recorded",
     "session.usage_record", "session.usage_checkpoint", "system.message", "session.auto_mode_resolved",
     "subagent.failed", "session.error", "system.notification",
     "session.start", "session.resume", "session.shutdown", "session.permissions_changed",
@@ -508,6 +508,17 @@
     for (const e of events) if (e.type === "tool.execution_start") execName.set(e.data.toolCallId, g(e.data, "toolName"));
     const execAdi = (id) => (execName.has(id) ? execName.get(id) : "tool");
 
+    // Aynı skill ikinci kez yüklenince log içeriği yeniden yazmaz (skill.invoked_ref: yalnızca contentId ve
+    // contentLength). İçerik, aynı ad ve uzunluktaki önceki skill.invoked'dan alınır.
+    const skillIcerik = new Map();
+    for (const e of events) {
+      if (e.type === "skill.invoked") {
+        const c = g(e.data, "content", "") || "";
+        const anahtar = S(g(e.data, "name")) + "\u0000" + L(c);
+        if (!skillIcerik.has(anahtar)) skillIcerik.set(anahtar, c);
+      }
+    }
+
     function konusma(evs_, tk) {
       const conv = [];
       for (const e of evs_) {
@@ -532,6 +543,12 @@
         } else if (t === "skill.invoked") {
           const c = g(d, "content", "") || "";
           conv.push([i, { rol: "skill", baslik: `Skill içeriği: ${S(g(d, "name"))}`, metin: kes(c), token: tk(L(c)), seviye: 4 }]);
+        } else if (t === "skill.invoked_ref") {
+          const n = veya(g(d, "contentLength"), 0);
+          const anahtar = S(g(d, "name")) + "\u0000" + fl(n);
+          const metin = skillIcerik.has(anahtar) ? kes(skillIcerik.get(anahtar))
+            : `(Log içeriği yeniden yazmamış: ${sayi(n)} karakter, ${S(g(d, "contentId", "?"))})`;
+          conv.push([i, { rol: "skill", baslik: `Skill içeriği: ${S(g(d, "name"))} (yeniden yüklendi)`, metin, token: tk(fl(n)), seviye: 4 }]);
         } else if (t === "system.notification") {
           const c = g(d, "content", "") || "";
           conv.push([i, { rol: "user", baslik: "Harness bildirimi (kullanıcı yazmadı)", metin: kes(c), token: tk(L(c)) }]);

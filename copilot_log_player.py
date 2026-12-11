@@ -52,7 +52,7 @@ BILINEN_OLAYLAR = {
     # gösterilenler
     "user.message", "assistant.turn_start", "assistant.turn_end", "assistant.message",
     "tool.execution_start", "tool.execution_complete", "external_tool.requested", "external_tool.completed",
-    "hook.start", "hook.end", "skill.invoked", "subagent.started", "subagent.completed", "human_response.recorded",
+    "hook.start", "hook.end", "skill.invoked", "skill.invoked_ref", "subagent.started", "subagent.completed", "human_response.recorded",
     "session.usage_record", "session.usage_checkpoint", "system.message", "session.auto_mode_resolved",
     # bilerek gösterilmeyenler (oturum yönetimi, telemetri, kopya bilgi)
     "subagent.failed", "session.error", "system.notification",
@@ -235,6 +235,14 @@ def uret(events, aylik_kredi=None):
 
     exec_name = {e["data"]["toolCallId"]: e["data"].get("toolName") for e in events if e["type"] == "tool.execution_start"}
 
+    # Aynı skill ikinci kez yüklenince log içeriği yeniden yazmaz (skill.invoked_ref: yalnızca contentId ve
+    # contentLength). İçerik, aynı ad ve uzunluktaki önceki skill.invoked'dan alınır.
+    skill_icerik = {}
+    for e in events:
+        if e["type"] == "skill.invoked":
+            c = e["data"].get("content", "") or ""
+            skill_icerik.setdefault((e["data"].get("name"), len(c)), c)
+
     def konusma(evs_, tok=tok):
         """Konuşma geçmişi öğeleri (olay sırasına göre), her çağrının girdisini kurmak için."""
         conv = []  # (olay_index, öğe)
@@ -258,6 +266,11 @@ def uret(events, aylik_kredi=None):
             elif t == "skill.invoked":
                 c = d.get("content", "")
                 conv.append((i, {"rol": "skill", "baslik": f"Skill içeriği: {d.get('name')}", "metin": kes(c), "token": tok(len(c)), "seviye": 4}))
+            elif t == "skill.invoked_ref":
+                n = d.get("contentLength") or 0
+                c = skill_icerik.get((d.get("name"), n))
+                metin = kes(c) if c is not None else "(Log içeriği yeniden yazmamış: " + f"{n:,}".replace(",", ".") + f" karakter, {d.get('contentId', '?')})"
+                conv.append((i, {"rol": "skill", "baslik": f"Skill içeriği: {d.get('name')} (yeniden yüklendi)", "metin": metin, "token": tok(n), "seviye": 4}))
             elif t == "system.notification":
                 c = d.get("content", "")
                 conv.append((i, {"rol": "user", "baslik": "Harness bildirimi (kullanıcı yazmadı)", "metin": kes(c), "token": tok(len(c))}))
