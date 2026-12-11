@@ -58,10 +58,21 @@ BILINEN_OLAYLAR = {
     "subagent.failed", "session.error", "system.notification",
     "session.start", "session.resume", "session.shutdown", "session.permissions_changed",
     "instruction.update", "skill.context_delivered_ref", "subagent.deselected",
+    "session.tool_baseline",  # 1.0.122+: LLM çağrısının context bloğunda tool listesi olarak gösterilir
+    "session.info",  # 1.0.122+: ayar bilgisi (ör. "Search-subagent exploration guidance: disabled.")
     # alt agent ayarları: "görev" adımında özetlenir
     "subagent.configured", "subagent.selected", "session.model_change",
 }
 BILINEN_ONEKLER = ("model.",)  # yan model olayları (model.turn_started, model.messages_snapshot, …)
+
+
+def sifreli_dusunce(d):
+    """assistant.message'ta şifreli düşünce var mı? Eski sürümler `encryptedContent`, 1.0.122 ve sonrası
+    `reasoningBlocks.blocks[].encrypted_content` yazar (`reasoningOpaque` yalnızca bloğun kimliğidir)."""
+    if d.get("encryptedContent"):
+        return True
+    rb = d.get("reasoningBlocks")
+    return isinstance(rb, dict) and any(isinstance(b, dict) and b.get("encrypted_content") for b in rb.get("blocks") or [])
 
 
 def olcekle(items, hedef, sifreli=0):
@@ -69,7 +80,7 @@ def olcekle(items, hedef, sifreli=0):
 
     - Tahmin < ölçülen (gerçek loglarda olağan): tahminlere dokunulmaz; aradaki fark ayrı bir
       "görünmeyen kısım" satırı olur. Fark çoğunlukla modele geri gönderilen şifreli düşünce
-      bloklarından (assistant.message.encryptedContent) ve mesaj çerçevelerinden gelir.
+      bloklarından (`sifreli_dusunce()`) ve mesaj çerçevelerinden gelir.
     - Tahmin > ölçülen: tahminler orantılı küçültülür (en büyük kalan yöntemiyle yuvarlanır).
     Dönüş: "fark", "olcek" ya da None (eşitlenemedi)."""
     toplam = sum(it["token"] for it in items)
@@ -179,6 +190,17 @@ def uret(events, aylik_kredi=None):
     idx = {id(e): i for i, e in enumerate(events)}
     ana_tum = [e for e in events if not e.get("agentId")]  # ana agent'ın olayları
     usage_all = [e for e in ana_tum if e["type"] == "session.usage_record"]
+    # 1.0.122+: ana agent'ın tool listesi ve hangilerinin ertelendiği (deferred: context'te yalnızca
+    # tool_search_tool ile bulunur). Her çağrıya, o çağrının kullanım kaydından önceki son liste bağlanır.
+    tool_tabanlari = [(idx[id(e)], e["data"]) for e in ana_tum if e["type"] == "session.tool_baseline"]
+
+    def tool_listesi(konum):
+        d = next((d for i, d in reversed(tool_tabanlari) if i < konum), None)
+        if not d:
+            return None
+        tl = d.get("tools") or []
+        return {"yuklu": [t["name"] for t in tl if not t.get("deferred")],
+                "ertelenen": [t["name"] for t in tl if t.get("deferred")]}
 
     sm = next((e for e in ana_tum if e["type"] == "system.message"), None)
     sm_text = sm["data"]["content"] if sm else ""
@@ -242,7 +264,7 @@ def uret(events, aylik_kredi=None):
         return conv
 
     conv_ana = konusma(ana_tum)
-    sifreli_ana = [idx[id(e)] for e in ana_tum if e["type"] == "assistant.message" and e["data"].get("encryptedContent")]
+    sifreli_ana = [idx[id(e)] for e in ana_tum if e["type"] == "assistant.message" and sifreli_dusunce(e["data"])]
 
     def baglam_kur(u, conv, sifreli_idx, cut, since, sistem_tok, sistem_bol):
         items = [dict(it, yeni=i > since) for i, it in conv if i < cut]
@@ -466,6 +488,9 @@ def uret(events, aylik_kredi=None):
             u = usage[ci]["data"]["usage"] if ci < len(usage) else {}
             since = idx[id(tur_listesi[ci - 1][0])] if ci > 0 else user_i - 1
             baglam = baglam_kur(u, conv_ana, sifreli_ana, idx[id(tsr)], since, sum(s_["token"] for s_ in sys_sections), sys_sections)
+            tl = tool_listesi(idx[id(usage[ci])] if ci < len(usage) else idx[id(tend)] if tend else idx[id(tsr)])
+            if tl:
+                baglam["tool_listesi"] = tl
             n_new = sum(1 for it in baglam["ogeler"] if it["yeni"])
             # Bu çağrıyı gerçekte yapan model (otomatik modda ayardakinden farklı olabilir)
             cagri_modeli = u.get("modelDisplayName") or u.get("model") or (model if model != "LLM" else None)
@@ -525,7 +550,7 @@ def uret(events, aylik_kredi=None):
             a_tok = lambda chars, r_=a_ratio: round(chars / r_)
             a_bol = [{"ad": n, "token": a_tok(c)} for n, c in sorted(sistem_bolumleri(a_sm), key=lambda x: -x[1])] if a_sm else []
             a_conv = konusma(aev, a_tok)
-            a_sifreli = [idx[id(e)] for e in aev if e["type"] == "assistant.message" and e["data"].get("encryptedContent")]
+            a_sifreli = [idx[id(e)] for e in aev if e["type"] == "assistant.message" and sifreli_dusunce(e["data"])]
             if gorev:
                 gercek = next((e["data"]["usage"].get("modelDisplayName") or e["data"]["usage"].get("model") for e in a_usage if e["data"].get("usage")), None)
                 istenen = ayar.get("model") or bd.get("model", "?")

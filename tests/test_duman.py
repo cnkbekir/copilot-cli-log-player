@@ -93,6 +93,17 @@ class DemoVerisi(unittest.TestCase):
             self.assertTrue(b["sinir"] and b["toplam"] <= b["sinir"])
         self.assertGreater(len({b["sinir"] for b in baglamlar}), 1, "subagent'ın sınırı ana modelinkinden ayrı görünmeli")
 
+    def test_tool_listesi(self):
+        # session.tool_baseline yalnızca ana agent'ın çağrılarına bağlanır; demoda ui-docs tool'ları ertelenir
+        baglamlar = [(s, b) for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam"]
+        ana = [b for s, b in baglamlar if not s["etiket"].startswith("subagent")]
+        self.assertTrue(ana and all(b.get("tool_listesi") for b in ana))
+        self.assertFalse(any(b.get("tool_listesi") for s, b in baglamlar if s["etiket"].startswith("subagent")))
+        tl = ana[0]["tool_listesi"]
+        self.assertIn("tool_search_tool", tl["yuklu"])
+        self.assertIn("ui-docs-search-components", tl["ertelenen"])
+        self.assertEqual(len(tl["yuklu"]), ana[0]["arac_sayisi"], "context'teki tool sayısı availableToolCount ile aynı olmalı")
+
     def test_maliyet_satirlari_toplamla_tutarli(self):
         # Token türü satırlarının tutarı logdaki totalNanoAiu'ya eşit olmalı (tamsayıya yuvarlama payı ile)
         baglamlar = [b for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam" and b.get("kredi")]

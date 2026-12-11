@@ -15,7 +15,13 @@ from datetime import datetime, timedelta, timezone
 CWD = "/home/demo/projects/todo-app"
 MODEL = "gpt-demo"
 CHARS_PER_TOKEN = 4.6
-TOOL_TOKENS, TOOL_COUNT = 9120, 104
+# Oturum başındaki tool listesi (session.tool_baseline, Copilot 1.0.122+). ui-docs MCP tool'ları ertelenir:
+# model onları tool_search_tool ile bulur (örnek 3).
+CORE_TOOLS = ["bash", "read_bash", "write_bash", "stop_bash", "list_bash", "view", "edit", "create", "apply_patch",
+              "glob", "rg", "web_fetch", "ask_user", "task", "read_agent", "write_agent", "list_agents", "skill",
+              "tool_search_tool", "sql", "report_intent", "update_todo", "read_resource", "fetch_copilot_cli_documentation"]
+DEFERRED_TOOLS = ["ui-docs-search-components", "ui-docs-get-component", "ui-docs-get-example"]
+TOOL_TOKENS, TOOL_COUNT = 9120, len(CORE_TOOLS)
 
 t = datetime(2026, 1, 15, 9, 30, 0, tzinfo=timezone.utc)
 events = []
@@ -107,6 +113,9 @@ def hook(htype, inp, output=None, dur=3):
 def llm_call(turn, content="", tool_requests=(), reasoning="", out_tokens=60, think_ms=2800, cache=True):
     global conv_chars, prev_tin, total_nano
     emit("assistant.turn_start", {"turnId": str(turn)}, 3)
+    if not any(e["type"] == "session.tool_baseline" for e in events):
+        emit("session.tool_baseline", {"model": MODEL, "surface": "demo", "tools":
+             [{"name": n, "deferred": False} for n in CORE_TOOLS] + [{"name": n, "deferred": True} for n in DEFERRED_TOOLS]}, 0)
     tin = SYS_TOKENS + TOOL_TOKENS + round(conv_chars / CHARS_PER_TOKEN)
     read = min(prev_tin, tin - 3) if cache else 0   # önceki çağrının girdisi önbellekte
     write = tin - read - 3                          # yeni eklenen kısım önbelleğe yazılır

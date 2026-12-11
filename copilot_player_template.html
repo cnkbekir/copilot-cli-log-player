@@ -178,6 +178,9 @@ html.aciklama-gizli .note{display:none}
 .msg pre.kisa::after{display:none}
 .sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 14px;font-size:13px;margin-top:4px}
 .sections span{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line)}
+.toollar{display:flex;flex-wrap:wrap;gap:4px 6px;margin:4px 0 8px;font-size:13px}
+.toollar code{padding:1px 7px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.toollar.ertelenen code{border-style:dashed;color:var(--muted)}
 .hint{font-size:13px;color:var(--muted);margin-left:8px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:var(--soft)}
 </style>
@@ -591,6 +594,16 @@ function contextBlock(b){
     const det=el("details",{},el("summary",{},`System prompt'un içi (her çağrıda aynı, ≈${fmt(b.sistem)} token) ve ${b.arac_sayisi} tool tanımı (${fmt(b.araclar)} token)`),
       el("div",{class:"sections"},...b.sistem_bolumleri.slice(0,14).map(x=>el("span",{},el("em",{},x.ad),`≈${fmt(x.token)}`))));
     wrap.append(det);
+    // 1.0.122+: session.tool_baseline. Ertelenen (deferred) tool tanımları baştan context'te değildir;
+    // tanımı, model tool_search_tool ile arayınca eklenir.
+    const tl=b.tool_listesi;
+    if(tl){
+      const grup=(baslik,adlar,sinif)=>[el("div",{class:"t",style:"font-size:12.5px;color:var(--muted);margin-top:6px"},baslik),
+        adlar.length ? el("div",{class:"toollar"+(sinif?" "+sinif:"")},...adlar.map(a=>el("code",{},a))) : el("p",{class:"note",style:"margin:2px 0 6px"},"Yok.")];
+      wrap.append(el("details",{},el("summary",{},`Tool listesi: ${tl.yuklu.length} tool tanımıyla context'te · ${tl.ertelenen.length} ertelenen (deferred)`),
+        ...grup("Tanımı context'te olanlar",tl.yuklu,""),
+        ...grup("Ertelenenler: context'te değil, model tool_search_tool ile arayınca tanımı eklenir",tl.ertelenen,"ertelenen")));
+    }
   }
   const msgs=el("div",{class:"msgs"});
   msgs.append(el("div",{class:"t",style:"font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em"},"LLM'e giden mesajlar (sırasıyla)"));
