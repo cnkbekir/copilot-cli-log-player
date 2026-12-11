@@ -1,166 +1,182 @@
-# AGENTS.md: bu repoda çalışmak için rehber
+# AGENTS.md: a guide to working in this repo
 
-Kullanıcıya yönelik tanıtım `README.md`'de. Bu dosya, kodu değiştirecek bir geliştirici ya da kodlama agent'ı içindir.
+The user-facing introduction is in `README.md` (`README.tr.md` in Turkish). This file is for a developer or coding agent who will change the code.
 
-## Ne yapıyor
+## What it does
 
-GitHub Copilot CLI'ın oturum logunu (`~/.copilot/session-state/<id>/events.jsonl`, satır başına bir JSON olay) okuyup **tek dosyalık, bağımlılıksız bir HTML eğitim oynatıcısı** üretir. Hedef kullanım: bir eğitmenin projeksiyonda ←/→ ile adım adım anlatması.
+It reads a GitHub Copilot CLI session log (`~/.copilot/session-state/<id>/events.jsonl`, one JSON event per line) and produces a **single-file, dependency-free HTML teaching player**. Intended use: a trainer stepping through it with ←/→ on a projector.
 
-- Node 18+, bağımlılık yok (`package.json` da yok). Üretilen HTML internet gerektirmez (CDN, font, kütüphane yok).
-- **Tek ayrıştırıcı:** `copilot_log_ayristirici.js`. Hem Node üreticisi (`copilot_log_player.mjs`) hem tarayıcıdaki plugin yolu onu kullanır. Aralık 2026'ya kadar bir Python sürümü de vardı (son hâli oynatıcı reposunda `4edec84`'te); JS ondan birebir aynı veriyi üretecek biçimde yazıldığı için Python'u taklit eden yardımcılar hâlâ duruyor: uzunluk kod noktası sayısıdır (`L`, `dilim`), `round` yarımı çifte yuvarlar (`yuvarla`), JSON metni `pyJson`, `x or y` boş liste/sözlüğü de yanlış sayar (`veya`, `dogru`), logda `30000.0` diye yazılmış sayılar `PyFloat` olarak korunur. Bunlar çıktıyı belirler; değiştirmek isterseniz `examples/demo-beklenen.json`'daki farkı bilerek kabul edin.
-- **Plugin (`plugin.json`, `skills/replay/`):** Agent Plugins 1.0 biçimi. `/replay` skill'i (0.2.0'a kadar adı `/oynat`'tı) modele betiği çalıştırtır; `replay.sh` (awk) ve `replay.ps1` (Windows PowerShell 5.1 uyumlu, UTF-8 BOM'lu kaydedilmeli) şablondaki `//__AYRISTIRICI__`, `//__OLAYLAR__`, `//__AYARLAR__`, `//__DILLER__` işaret satırlarını dosyalarla değiştirir (`//__DILLER__` yerine `{"en": <en.json>, "tr": <tr.json>}`, dosya adına göre sıralı); ham logdaki `<` `\u003c` yazılır (JSON değeri değişmez, sayfa bozulamaz). Veri tarayıcıda `olaylardanVeri()` ile kurulur. Betikler kökteki şablona, ayrıştırıcıya ve `locales/` klasörüne `../..` ile ulaşır; bu dosyaları taşırsanız betikleri de güncelleyin.
-- Arayüz **Türkçe ve İngilizce**; kod, yorumlar ve komut seçenekleri Türkçe. Ayrıştırıcı cümle yazmaz, mesaj anahtarı ve parametre yazar (`{"k": "...", "p": {...}}`); metinler `locales/<dil>.json` dosyalarından gelir ve şablonda gösterim anında biçimlenir (aşağıda "Dil ve mesaj biçimi").
+- Node 18+, no dependencies (there is no `package.json` either). The generated HTML needs no internet (no CDN, fonts or libraries).
+- **One parser:** `copilot_log_parser.js`. Both the Node builder (`copilot_log_player.mjs`) and the plugin path in the browser use it. Until December 2026 there was also a Python version (its last state is in the player repo at `4edec84`); because the JS was written to produce exactly the same data, the helpers that imitate Python are still there: a length is a count of code points (`L`, `slice`), `round` rounds half to even, JSON text is `pyJson`, `x or y` also treats an empty list/dict as false (`or_`, `truthy`), numbers written as `30000.0` in the log are kept as `PyFloat`. These decide the output; if you want to change them, accept the difference in `examples/demo-expected.json` knowingly.
+- **Plugin (`plugin.json`, `skills/replay/`):** Agent Plugins 1.0 format. The `/replay` skill (called `/oynat` up to 0.2.0) has the model run a script; `replay.sh` (awk) and `replay.ps1` (compatible with Windows PowerShell 5.1, must be saved as UTF-8 with BOM) replace the marker lines `//__PARSER__`, `//__EVENTS__`, `//__SETTINGS__`, `//__LANGS__` in the template with files (`//__LANGS__` becomes `{"en": <en.json>, "tr": <tr.json>}`, sorted by file name); a `<` in the raw log is written as `\u003c` (the JSON value is unchanged, the page can't break). The data is built in the browser by `dataFromEvents()`. The scripts reach the template, parser and `locales/` folder at the root through `../..`; if you move these files, update the scripts too. Pages go to `~/.copilot/replay/<id>.html` (up to 0.3.0: `~/.copilot/oynatici/`, older pages stay there).
+- The UI is in **English and Turkish**; code, comments and command-line options are in English (old Turkish option and URL names still work as aliases, see "Old names"). The parser writes no sentences; it writes message keys and parameters (`{"k": "...", "p": {...}}`); the text comes from `locales/<lang>.json` and is formatted in the template at display time (see "Language and message format" below).
 
-## Dosyalar ve veri akışı
+## Files and data flow
 
 ```
 events.jsonl
-   │  oku()           satırları JSON olaylara çevirir
-   │  promptlaraBol() olayları kullanıcı prompt'larına böler
+   │  read()          turns lines into JSON events
+   │  splitPrompts()  splits the events into user prompts
    ▼
-uret()               her prompt için "adım" listesi kurar   (hepsi copilot_log_ayristirici.js)
-   │  json → copilot_player_template.html içindeki /*__DATA__*/null yerine
+build()              builds a "step" list for every prompt   (all in copilot_log_parser.js)
+   │  json → in place of /*__DATA__*/null in copilot_player_template.html
    ▼
-tek dosya HTML (veri + CSS + vanilla JS)
+single-file HTML (data + CSS + vanilla JS)
 ```
 
-| Dosya | Görev |
+| File | Role |
 |---|---|
-| `copilot_player_template.html` | Oynatıcının tamamı. Veri `const DATA = /*__DATA__*/null \|\| olaylardanVeri();` satırına gömülür; bu yer tutucuyu ve üstteki dört işaret satırını değiştirmeyin. Dil dosyaları `<script type="application/json" id="diller">` bloğuna, biçimleyici `<script id="bicim">` bloğundadır. |
-| `locales/tr.json`, `locales/en.json` | Arayüzün ve ayrıştırıcı mesajlarının bütün metinleri, iç içe anahtarlarla. İki dosyada anahtarlar ve yer tutucular aynı olmalı (test denetler). |
-| `copilot_log_ayristirici.js` | Ayrıştırıcı: `oku`, `promptlaraBol`, `uret(events)` → `{model, oran, promptlar:[{no, metin, ozet, adimlar:[...]}]}`, `kredi(u)` maliyet tablosu (satır başına `tip`: `input`, `cache_read`…), `temizle` (ev dizini → `~`), `sistemBolumleri` (sistem prompt'unu üst düzey XML bölümlerine ayırır). UMD: Node'da `require`, tarayıcıda `CopilotAyristirici`). İçinde script bitiş etiketi ve HTML yorum başlangıcı geçmemeli (yorumlarda da); test denetler. |
-| `copilot_log_player.mjs` | Ana giriş, Node ile üretici: `--list`, `--promptlar`, `--baslik`, `--aylik-kredi`, `-o`, `--json [--guzel]` (yalnızca veri, mesaj nesneleriyle). `--list` ve `--promptlar` Türkçe düz metin basar. |
-| `plugin.json`, `skills/replay/` | Copilot plugin'i: `SKILL.md` (İngilizce; model kullanıcının dilinde yanıt verir), `replay.sh`, `replay.ps1`. Çıktı `~/.copilot/oynatici/<id>.html`. |
-| `.github/plugin/marketplace.json` | Repoyu bir plugin marketplace'i yapar (`source: "./"`, plugin repo kökünde). Sürümü `plugin.json` ile aynı tutun. Kullanıcıya görünen bir değişiklikte (ör. komut adı) ikisini birlikte yükseltin. |
-| `README.md`, `README.tr.md` | İngilizce ve Türkçe README; birini değiştirirseniz ötekini de. |
-| `examples/make_demo_log.mjs` | Tamamen uydurma demo log üretir (`examples/demo-events.jsonl`). README görselleri bundan. |
-| `examples/demo-beklenen.json` | Demo logdan beklenen ayrıştırıcı çıktısı. Duman testi her seferinde bununla karşılaştırır. |
-| `tests/duman.test.mjs` | Duman testi (`node --test`). |
+| `copilot_player_template.html` | The whole player. Data is embedded in the line `const DATA = /*__DATA__*/null \|\| dataFromEvents();`; do not change this placeholder or the four marker lines above it. The language files go into the `<script type="application/json" id="langs">` block, the formatter is in the `<script id="format">` block. |
+| `locales/tr.json`, `locales/en.json` | All text of the UI and the parser's messages, with nested keys. Keys and placeholders must be the same in both files (the test checks). |
+| `copilot_log_parser.js` | The parser: `read`, `splitPrompts`, `build(events)` → `{model, ratio, prompts:[{no, text, summary, steps:[...]}]}`, `cost(u)` cost table (one `type` per row: `input`, `cache_read`…), `clean` (home folder → `~`), `systemSections` (splits the system prompt into its top-level XML sections). UMD: `require` in Node, `CopilotParser` in the browser. It must not contain a script end tag or an HTML comment start (in comments either); the test checks. |
+| `copilot_log_player.mjs` | Main entry, the Node builder: `--list`, `--prompts`, `--title`, `--monthly-credits`, `-o`, `--json [--pretty]` (data only, with message objects). `--list` and `--prompts` print plain English text. |
+| `plugin.json`, `skills/replay/` | Copilot plugin: `SKILL.md` (English; the model answers in the user's language), `replay.sh`, `replay.ps1`. Output in `~/.copilot/replay/<id>.html`. Script options: `--sessions`, `--no-open`. |
+| `.github/plugin/marketplace.json` | Makes the repo a plugin marketplace (`source: "./"`, the plugin is at the repo root). Keep its version equal to `plugin.json`. For a user-visible change (e.g. the command name) bump both together. |
+| `README.md`, `README.tr.md` | English and Turkish README; if you change one, change the other. |
+| `examples/make_demo_log.mjs` | Generates an entirely made-up demo log (`examples/demo-events.jsonl`) with English prompts. The README images come from it. |
+| `examples/demo-expected.json` | The expected parser output for the demo log. The smoke test compares against it every time. |
+| `tests/smoke.test.mjs` | Smoke test (`node --test`). |
+| `docs/svg_wrap.mjs` | Wraps each README PNG in an SVG (see "Testing", step 5). |
 
-### Adım (step) yapısı
+### Step structure
 
 ```json
-{"from": "cli", "to": "llm", "seviye": 1, "etiket": {"k": "llm.call.label", "p": {"n": 2}},
- "baslik": {"k": "llm.call.title", "p": {"n": 2}}, "aciklama": {"k": "llm.call.text", "p": {...}},
- "tur": "llm|donus|arac|hook|ana|normal", "detay": [ blok, ... ]}
+{"from": "cli", "to": "llm", "level": 1, "label": {"k": "llm.call.label", "p": {"n": 2}},
+ "title": {"k": "llm.call.title", "p": {"n": 2}}, "description": {"k": "llm.call.text", "p": {...}},
+ "kind": "llm|return|tool|hook|main|normal", "details": [ block, ... ]}
 ```
 
-- `etiket`, `baslik`, `aciklama`, detay bloklarının `etiket`'i ve özet tablosu hücreleri gibi çevrilecek her alan bir **mesaj nesnesidir** (`{k, p}`, ayrıntı: "Dil ve mesaj biçimi"). Logdan gelen içerik (prompt metni `promptlar[].metin`, tool çıktısı, dosya yolu, model adı) düz metindir; bir alan ikisinden biri olabilir, şablondaki `tx()` ikisini de çizer.
+- `label`, `title`, `description`, the `label` of detail blocks, summary table cells and every other field to be translated is a **message object** (`{k, p}`, see "Language and message format"). Content from the log (prompt text `prompts[].text`, tool output, file paths, model names) is plain text; a field can be either, and the template's `tx()` draws both.
 
-- Sütunlar (katılımcılar): `user, cli, hooks, llm, side, tools, skill, host, mcp, agent`. `host` = VS Code tarafındaki dış araçlar (`external_tool.*`), `side` = ana modelden ayrı küçük model (`model.*` olayları), `agent` = alt agent.
-- `seviye` (1–5), adımın en erken hangi seviyede görüneceğidir. Şablondaki `lane()`, seviye 4'ün altında `skill/host/mcp/agent` sütunlarını `tools`'a katlar; akış hiçbir seviyede kopmaz.
-- **Sıralama:** her adım üretilirken bir olay sırası anahtarı alır (`_k`) ve prompt'un adımları sonunda buna göre (kararlı) sıralanır. Bir LLM turunda üretilen adımlar o turun `assistant.turn_start` sırasını paylaşır (iç sıraları korunur); alt agent adımları, hata ve kalan hook'lar kendi olay sıralarında yer alır; son "yanıt" adımı her zaman sondadır.
-- `model` (isteğe bağlı): o LLM çağrısını gerçekte yapan model. Ana çağrılarda `session.usage_record.usage.modelDisplayName` (yoksa `model`), subagent çağrılarında kendi kullanım kaydı, yan modelde `model.turn_started`. Kullanım kaydı olmayan başarısız subagent çağrısında istenen model, `{"k": "model.requestedNotRun", "p": {"model": …}}` olarak ("… (istendi, çalışmadı)"). LLM'den dönen adımlar (tool_call, yanıt) modeli kendilerinden önceki son çağrıdan devralır. Şablon bunu alt panelde "Model:" satırı olarak, LLM/Yan LLM kutusunun alt yazısında da o ana kadarki son çağrının modeli olarak gösterir; otomatik modda ve subagent'larda model değiştiği için oturum düzeyindeki `DATA.model` tek başına yetmez.
-- `detay` blokları: düz metin `{etiket, metin, vurgu?, seviye?}`, LLM girdisi `{tur:"baglam", ...}`, özet tablo `{tur:"ozet", etiket, satirlar:[[k,v]], seviye}`. `metin` logdan geliyorsa düz metin, kısaltılmışsa `content.truncated` / `content.moreLines` mesajıdır (`text` parametresi asıl içerik).
+- Columns (participants): `user, cli, hooks, llm, side, tools, skill, host, mcp, agent`. `host` = external tools on the VS Code side (`external_tool.*`), `side` = a small model separate from the main model (`model.*` events), `agent` = subagent.
+- `level` (1–5) is the earliest level at which the step is shown. In the template, `lane()` folds the `skill/host/mcp/agent` columns into `tools` below level 4; the flow never breaks at any level.
+- **Ordering:** every step gets an event order key (`_k`) when it is built, and at the end the prompt's steps are (stably) sorted by it. Steps produced in one LLM turn share the order of that turn's `assistant.turn_start` (keeping their inner order); subagent steps, errors and remaining hooks take their own event order; the final "reply" step is always last.
+- `model` (optional): the model that really made that LLM call. For main calls `session.usage_record.usage.modelDisplayName` (else `model`), for subagent calls its own usage record, for the side model `model.turn_started`. For a failed subagent call with no usage record, the requested model as `{"k": "model.requestedNotRun", "p": {"model": …}}` ("… (requested, didn't run)"). Steps coming back from the LLM (tool_call, reply) inherit the model of the last call before them. The template shows it as a "Model:" line in the bottom panel, and in the caption of the LLM/Side LLM box as the model of the latest call so far; because the model changes in auto mode and in subagents, the session-level `DATA.model` alone is not enough.
+- `details` blocks: plain text `{label, text, highlight?, level?}`, LLM input `{kind:"context", ...}`, summary table `{kind:"summary", label, rows:[[k,v]], level}`. `text` is plain text if it comes from the log, or a `content.truncated` / `content.moreLines` message if shortened (the `text` parameter is the actual content).
+- The context block: `{kind:"context", total, cache_read, cache_written, cache_ttl, tools, tool_count, system, system_sections:[{name, token}], history, items, scaling, limit, cost, tool_list?:{loaded, deferred}}`; items `{role (user|assistant|tool|skill|hidden), title, text, full?, token, new, level?, estimate?}`; cost `{total, rows:[{type, label, token, unit, amount}]}`.
 
-### Dil ve mesaj biçimi
+### Language and message format
 
-**Mesaj nesnesi:** `{"k": "tool.run.title", "p": {"name": "bash"}}` (en.json: `"Tool runs: {name}"`). `k`, `locales/<dil>.json` içindeki noktalı yoldur; `p` isteğe bağlıdır. Parametre değeri sayı, metin, mantıksal değer, dizi (" · " ile birleşir) ya da yine bir mesaj nesnesi olabilir. Ayrıştırıcıda `M(k, p)` ile kurulur. **Sayılar biçimlenmeden** yazılır; biçimi dil dosyası seçer. Logda `1.0` diye yazılmış sayılar `S(v)` ile metin olarak gelir ve `{x, number}` ile basamakları korunarak dilin ondalık ayracıyla yazılır.
+**Message object:** `{"k": "tool.run.title", "p": {"name": "bash"}}` (en.json: `"Tool runs: {name}"`). `k` is a dotted path in `locales/<lang>.json`; `p` is optional. A parameter value can be a number, text, boolean, array (joined with " · ") or again a message object. In the parser it is built with `M(k, p)`. **Numbers are written unformatted**; the language file picks the format. Numbers written as `1.0` in the log come as text through `S(v)` and are written with `{x, number}`, keeping their digits, with the language's decimal separator.
 
-**Dil dosyası biçimi** (ICU MessageFormat'ın küçük bir alt kümesi, şablondaki `<script id="bicim">`, `CopilotBicim`):
+**Language file format** (a small subset of ICU MessageFormat, in the template's `<script id="format">`, `CopilotFormat`):
 
-| Yazım | Anlamı |
+| Syntax | Meaning |
 |---|---|
-| `{ad}` | Parametre. Mesaj nesnesiyse o dilde çizilir; sayıysa `String(n)`; `<geçici dosya>` işareti `content.tempFile` ile değiştirilir. |
-| `{n, number}` | Dilin sayı biçimi (gruplu). |
-| `{n, number, integer\|credits\|usd\|usdmin2\|seconds\|percent}` | Tamsayı; 3 ondalık (AI kredisi); en çok 2 anlamlı basamaklı dolar; en az 2 ondalıklı dolar; 1 ondalık saniye; en çok 3 ondalıklı yüzde. Hepsi yarımı çifte yuvarlar (`halfEven`), eski Python çıktısıyla aynı. |
-| `{n, number, ::.00##}` | En az 2, en çok 4 ondalık. |
-| `{n, plural, =0 {…} one {# öğe} other {# öğe}}` | `Intl.PluralRules`; `#` sayının kendisi (gruplu). |
-| `{x, select, true {…} harness {…} other {…}}` | Metin ya da mantıksal değere göre seçim. |
+| `{name}` | Parameter. A message object is drawn in that language; a number is `String(n)`; the `<temp file>` marker is replaced with `content.tempFile`. |
+| `{n, number}` | The language's number format (grouped). |
+| `{n, number, integer\|credits\|usd\|usdmin2\|seconds\|percent}` | Integer; 3 decimals (AI credits); dollars with at most 2 significant digits; dollars with at least 2 decimals; seconds with 1 decimal; percent with at most 3 decimals. All round half to even (`halfEven`), the same as the old Python output. |
+| `{n, number, ::.00##}` | At least 2, at most 4 decimals. |
+| `{n, plural, =0 {…} one {# item} other {# items}}` | `Intl.PluralRules`; `#` is the number itself (grouped). |
+| `{x, select, true {…} harness {…} other {…}}` | Choice by text or boolean. |
 
-Kesme işareti (`'`) düz karakterdir, ICU'daki gibi kaçış başlatmaz. Dil dosyasının kendi bilgileri `lang.name`, `lang.short` (düğme), `lang.intl` (`Intl` yerel kodu), `lang.switchTo` (düğmenin ipucu), `lang.current` (dil değişince `#live`). Arayüzün sabit metinleri `ui.*`, `level.*`, `lane.<sütun>.name|sub`, `role.*`, `theme.*` altındadır.
+The apostrophe (`'`) is a plain character; unlike ICU it doesn't start an escape. A language file's own information: `lang.name`, `lang.short` (button), `lang.intl` (`Intl` locale code), `lang.switchTo` (the button's tooltip), `lang.current` (`#live` when the language changes). Fixed UI text lives under `ui.*`, `level.*`, `lane.<column>.name|sub`, `role.*`, `theme.*`.
 
-**Yeni bir dil eklemek:** `locales/en.json`'u `locales/<kod>.json` olarak kopyalayın, değerleri çevirin (anahtarları ve `{…}` içindeki parametre adlarını değil; `plural` dallarını dilin kurallarına göre `one`/`few`/`many`… ile değiştirebilirsiniz), `lang.*` alanlarını doldurun. Başka bir şey gerekmez: Node üreticisi ve iki betik klasördeki bütün `*.json` dosyalarını gömer, şablon dili tarayıcının diline göre seçer, `L` ve dil düğmesi diller arasında sırayla dolaşır. `node --test` anahtarların ve yer tutucuların her dilde aynı olduğunu denetler. Başlığın sığdığını (aşağıda) o dilde de kontrol edin.
+**Adding a new language:** copy `locales/en.json` to `locales/<code>.json`, translate the values (not the keys or the parameter names inside `{…}`; you can replace the `plural` branches with `one`/`few`/`many`… according to the language's rules), fill in the `lang.*` fields. Nothing else is needed: the Node builder and both scripts embed every `*.json` file in the folder, the template picks the language from the browser's language, and `L` and the language button cycle through the languages. `node --test` checks that keys and placeholders are the same in every language. Check that the header fits (below) in that language too.
 
 
-### LLM'e giden mesaj listesi nasıl kuruluyor
+### How the message list sent to the LLM is built
 
-Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_start` için, ondan önceki tüm `user.message` (`transformedContent`), `assistant.message` (metin + `toolRequests`), `tool.execution_complete`, `skill.invoked` ve `system.notification` olayları sırayla toplanır. Alt agent'a ait olaylar (`agentId` taşıyanlar) ana konuşmaya girmez; alt agent'ın çağrıları kendi olaylarından ayrıca kurulur. Bir önceki çağrıdan sonra eklenenler `yeni: true` olur.
+The "request sent to the LLM" **does not exist** in the log as one event. For every `assistant.turn_start`, all `user.message` (`transformedContent`), `assistant.message` (text + `toolRequests`), `tool.execution_complete`, `skill.invoked` and `system.notification` events before it are collected in order. Events belonging to a subagent (those carrying `agentId`) don't enter the main conversation; the subagent's calls are built separately from its own events. Whatever was added after the previous call gets `new: true`.
 
-### Token sayıları: ölçülen ve tahmin edilen
+### Token counts: measured and estimated
 
-| Değer | Kaynak |
+| Value | Source |
 |---|---|
-| Çağrı girdisi/çıktısı, önbellekten okunan/yazılan | `session.usage_record.usage` (ölçülmüş) |
-| Araç tanımları | `toolTokenCount`, `availableToolCount` (ölçülmüş) |
-| Context window sınırı | `maxPromptTokens` (çağrı başına; ana model ve subagent farklı olabilir, ör. gpt-6-luna 272 bin, MAI Code 2 Flash 922 bin). Şablonda özet satırında "Context window: %N dolu". Eski loglarda yok → gösterilmez. |
-| Sistem prompt'u | İlk çağrıdaki `inputTokens − toolTokenCount` (o anda geçmiş yok) |
-| Karakter/token oranı | `(len(system) + len(ilk transformedContent)) / sistem_token` |
-| Bölüm ve mesaj token'ları | Karakter ÷ oran (**tahmin**; arayüzde `≈` ile gösterilir) |
-| Skill listesi | `<available_skills>` bloğu, her skill'in `<location>` etiketine göre (sdk, project, plugin, user, mcp) ayrı satır (`skill_gruplari`). Plugin adı ve tool şemaları logda yok: plugin ve MCP sunucusu başına token çıkarılamaz. Şablon en büyük 14 bölümü ve skill satırlarını gösterir, kalanları tek satırda toplar. |
-| Konuşmanın görünmeyen kısmı | Ölçülen konuşma (`girdi − araç tanımları − sistem`) − görünen mesajların tahmini. `olcekle()` bunu ayrı bir `rol:"gizli"` satırı yapar; tahmin ölçülenden büyükse tahminleri orantılı küçültür. Böylece mesajların toplamı her çağrıda ölçülen değere eşittir. |
-| Maliyet | `copilotUsage.tokenDetails`: `tokenCount × costPerBatch / batchSize` = nanoAIU. `totalNanoAiu` ile tutarlı olduğu doğrulandı. |
-| AI kredisi / dolar | nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesindeki örnek; belge "faturayla doğrulayın" der), 1 kredi = 0,01 $ (fatura belgesi). `--aylik-kredi` verilirse aylık hakka oran. Bu dönüşümleri değiştirirseniz kaynağı arayüzdeki nota da yazın. |
+| Call input/output, read from / written to the cache | `session.usage_record.usage` (measured) |
+| Tool definitions | `toolTokenCount`, `availableToolCount` (measured) |
+| Context window limit | `maxPromptTokens` (per call; the main model and a subagent may differ, e.g. gpt-6-luna 272 k, MAI Code 2 Flash 922 k). In the template, "Context window: N% full" on the summary line. Missing in older logs → not shown. |
+| System prompt | `inputTokens − toolTokenCount` of the first call (there is no history yet) |
+| Characters-per-token ratio | `(len(system) + len(first transformedContent)) / system_token` |
+| Section and message tokens | Characters ÷ ratio (**estimate**; shown with `≈` in the UI) |
+| Skill list | The `<available_skills>` block, one row per `<location>` tag of each skill (sdk, project, plugin, user, mcp) (`skillGroups`). Plugin names and tool schemas are not in the log: tokens per plugin and MCP server can't be derived. The template shows the 14 largest sections and the skill rows, and sums the rest in one row. |
+| The invisible part of the conversation | Measured conversation (`input − tool definitions − system`) − estimate of the visible messages. `scaleTo()` makes this a separate `role:"hidden"` row; if the estimate is bigger than the measured value it shrinks the estimates proportionally. So the messages always add up to the measured value in every call. |
+| Cost | `copilotUsage.tokenDetails`: `tokenCount × costPerBatch / batchSize` = nanoAIU. Verified to be consistent with `totalNanoAiu`. |
+| AI credits / dollars | nanoAIU ÷ 10⁹ = AI credits (the example in the GitHub Copilot SDK docs; the docs say "verify against your bill"), 1 credit = $0.01 (billing docs). With `--monthly-credits`, the share of the monthly allowance. If you change these conversions, write the source into the note in the UI too. |
 
-## Logdaki tuzaklar (bunlar daha önce hata çıkardı)
+## Pitfalls in the log (these caused bugs before)
 
-1. **Prompt'u başlatan hook'lar `user.message`'tan önce gelir** (`userPromptSubmitted`, `userPromptTransformed`). `promptlara_bol` bu yüzden bir prompt'u `agentStop` hook'unun `hook.end` olayında kapatır ve aradaki olayları bir sonraki prompt'a ekler.
-2. **`session.usage_checkpoint`, prompt'u kapatan `agentStop`'tan SONRA yazılır.** Bu yüzden bölme kuralı onu bir sonraki prompt'a atar. Premium istek farkı için prompt'un son olayından sonraki **ilk** checkpoint ile kullanıcı mesajından önceki **son** checkpoint karşılaştırılır.
-3. **Oturum yeniden açılabilir** (`session.shutdown` → `session.resume`). Bir prompt'un olaylarında `session.resume` varsa öncesi (ör. `sessionEnd` hook'u) o prompt'a ait değildir.
-4. **`preMcpToolCall` hook'unun girdisinde `toolCallId` yoktur.** Zamanca en yakın MCP `tool.execution_start` olayına bağlanır. Paralel MCP çağrılarında yanlış eşleşebilir (henüz örnekle test edilmedi).
-5. **MCP araçları** `tool.execution_start` içinde `mcpServerName`, `mcpToolName`, `mcpTransport` ile tanınır. VS Code tarafı araçları ise aynı `toolCallId` ile bir `external_tool.requested` olayı olmasından tanınır.
-6. **Büyük araç sonuçları** logda yalnızca "Output too large… Saved to: /var/folders/…" olarak durur. `temizle()` bu yolu `<geçici dosya>` yapar.
-7. **Eski CLI sürümlerinde** (2026 baharı öncesi) hook, skill, MCP ve `cacheWriteTokens`/`copilotUsage` alanları yoktur. Kod bu alanlar yoksa ilgili bölümleri göstermez; **çökmemelidir**.
-8. **Şifreli düşünce blokları:** `assistant.message.encryptedContent` (yanıt başına 6–18 bin karakter; 1.0.122 ve sonrasında `reasoningBlocks.blocks[].encrypted_content`, ≈9 bin karakter; `reasoningOpaque` yalnızca bloğun 488 karakterlik kimliği; ikisini de `sifreli_dusunce()` tanır) sonraki çağrılara geri gönderilir ama okunamaz. Ölçülen konuşma token'ı ile görünen mesajlar arasındaki büyük farkın (gerçek logda ~%60) ana kaynağı budur.
-9. **`ask_user` aracı:** LLM kullanıcıya soru sorar; cevap `human_response.recorded` olayı olarak gelir (aynı `toolCallId`). Oynatıcı bunu Geliştirici sütununa giden "soru" ve geri dönen "cevap" okları olarak gösterir.
-10. **Başlamayan / bitmeyen araçlar:** `toolRequests`'te olup `tool.execution_start` olmayan çağrılar "(çalışmadı)" (reddedilmiş, hook engellemiş ya da iptal), başlayıp `tool.execution_complete` olmayanlar "sonuç yok", `success: false` olanlar "hata" olarak gösterilir.
-11. **Bir LLM turu birden fazla `assistant.message` içerebilir** (ör. önce boş içerikli düşünce parçaları, sonra metin). Turlar `assistant.turn_start`/`turn_end` arasındaki mesajlar toplanarak kurulur (`turlar()`, `birlesik()`); mesajları turlarla sırayla eşlemek yanlış sonuç verir.
-12. **Alt agent olayları üst düzeyde `agentId` taşır.** Alt agent'ın görevi de bir `user.message`'tır (`source: "agent-…"`); yeni prompt açmamalıdır. `promptlara_bol` bu olayları, `subagent.started` olayının geldiği prompt'a ekler (ana agent'ın turu kapandıktan sonra gelseler bile).
-13. **Alt agent arka planda çalışabilir.** `task` aracı hemen "Agent started in background" sonucuyla döner; ana agent turunu bitirir (`agentStop`). Alt agent bitince CLI `system.notification` (`kind.agentId`) gönderir, sonra **LLM çağrısı olmadan** kendisi bir `read_agent` çağrısı ekler (turn dışında yazılan `assistant.message`, `toolCallId` UUID biçiminde) ve ana agent için yeni bir tur açar. Bildirim, alt agent'ı başlatan prompt'u yeniden açar.
-14. **Alt agent başka bir modelde çalışabilir** (`session.usage_record.usage.model`, otomatik modda ayarlardaki modelden farklı olabilir). Karakter/token oranı bu yüzden alt agent'ın kendi ilk çağrısından ayrıca hesaplanır.
-15. **Hatalar:** `session.error` (ör. `400 model_not_supported`) ve `subagent.failed`. Başarısız alt agent'ın turu için `session.usage_record` yoktur.
-16. **Cache'e yazma ücreti 0 olan modeller** (ör. MAI Code 2 Flash): `tokenDetails` içinde `cache_write` satırının `costPerBatch` değeri 0'dır ve `cacheWriteTokens` da 0 yazılır; cache'e giren kısım `input` satırında normal fiyattan ödenir, sonraki çağrı onu `cache_read` olarak okur. Şablondaki `yazmaUcretsiz()` bunu birim fiyattan anlar; cache çubuğunda "Cache'siz" yerine "Normal girdi" der ve "yazma fiyatı ödenir" notunu göstermez. Demo logda subagent'ın modeli (`SUB_PRICE`) böyledir.
-17. `events.jsonl` biçimi GitHub tarafından belgelenmemiştir. Copilot CLI `1.0.114` ile test edildi; VS Code Agent Host'un yazdığı `1.0.122` logu (11 Aralık 2026) da işlendi.
-18. **VS Code Agent Host da aynı yere yazar:** `~/.copilot/session-state/<id>/events.jsonl`; istemci yalnızca aynı klasördeki `workspace.yaml`'da (`client_name: vscode-agent-host`) yazar, olaylarda yoktur (`session.start.clientName` boş). Oynatıcı yalnızca `events.jsonl` okuduğu için Harness kutusu her zaman "Copilot CLI" der.
-19. **1.0.122'de gelen olaylar:** `session.tool_baseline` (`model`, `surface`, `tools: [{name, deferred}]`: oturum başındaki tool listesi ve hangilerinin ertelendiği; ana agent'ın her çağrısına o çağrının kullanım kaydından önceki son liste `tool_listesi: {yuklu, ertelenen}` olarak bağlanır, şablonda "Tool listesi" açılır kutusu; subagent'larda yok. Demo logda ui-docs MCP tool'ları ertelenir, tool sayısı bu yüzden 24) ve `session.info` (`infoType`, `message`; bilerek gösterilmez). `session.auto_mode_resolved` artık `selectionReason`, `categoryScores`, `candidateModels`, `availableModels` taşır.
-20. **Aynı skill ikinci kez yüklenince** (ör. `/replay` skill'i yükledikten sonra model `skill` tool'unu yine çağırırsa) log içeriği yeniden yazmaz: `skill.invoked_ref` yalnızca `contentId` (`sha256:…`), `contentLength`, `trigger` (`agent-invoked`) taşır; ardından gelen `skill.context_delivered_ref` içeriğin context'e yine girdiğini gösterir. İçerik, aynı ad ve uzunluktaki önceki `skill.invoked`'dan alınır (hash denetlenmez); bulunamazsa yalnızca uzunluk gösterilir. İlk görüldüğü yer: VS Code Copilot harness'ı, 11 Aralık 2026.
+1. **The hooks that start a prompt come before `user.message`** (`userPromptSubmitted`, `userPromptTransformed`). So `splitPrompts` closes a prompt at the `hook.end` event of the `agentStop` hook and adds the events in between to the next prompt.
+2. **`session.usage_checkpoint` is written AFTER the `agentStop` that closes the prompt.** So the split rule gives it to the next prompt. For the premium request difference, the **first** checkpoint after the prompt's last event is compared with the **last** checkpoint before the user message.
+3. **A session can be reopened** (`session.shutdown` → `session.resume`). If a prompt's events contain `session.resume`, what comes before it (e.g. the `sessionEnd` hook) doesn't belong to that prompt.
+4. **The input of the `preMcpToolCall` hook has no `toolCallId`.** It is tied to the MCP `tool.execution_start` event closest in time. With parallel MCP calls it may pair wrongly (not yet tested with an example).
+5. **MCP tools** are recognized by `mcpServerName`, `mcpToolName`, `mcpTransport` in `tool.execution_start`. VS Code side tools are recognized by an `external_tool.requested` event with the same `toolCallId`.
+6. **Large tool results** stand in the log only as "Output too large… Saved to: /var/folders/…". `clean()` makes this path `<temp file>`.
+7. **Older CLI versions** (before spring 2026) have no hook, skill, MCP or `cacheWriteTokens`/`copilotUsage` fields. Without these fields the code doesn't show the related sections; it **must not crash**.
+8. **Encrypted reasoning blocks:** `assistant.message.encryptedContent` (6–18 k characters per reply; in 1.0.122 and later `reasoningBlocks.blocks[].encrypted_content`, ≈9 k characters; `reasoningOpaque` is only the block's 488-character id; `encryptedReasoning()` recognizes both) are sent back to later calls but can't be read. They are the main source (~60% in a real log) of the large gap between measured conversation tokens and the visible messages.
+9. **The `ask_user` tool:** the LLM asks the user a question; the answer comes as a `human_response.recorded` event (same `toolCallId`). The player shows this as a "question" arrow to the Developer column and an "answer" arrow back.
+10. **Tools that didn't start / didn't finish:** calls that are in `toolRequests` but have no `tool.execution_start` are shown as "(didn't run)" (rejected, blocked by a hook or cancelled), those that started but have no `tool.execution_complete` as "no result", those with `success: false` as "error".
+11. **One LLM turn can contain more than one `assistant.message`** (e.g. first reasoning parts with empty content, then text). Turns are built by collecting the messages between `assistant.turn_start`/`turn_end` (`turns()`, `merged()`); pairing messages with turns in order gives wrong results.
+12. **Subagent events carry `agentId` at the top level.** The subagent's task is also a `user.message` (`source: "agent-…"`); it must not open a new prompt. `splitPrompts` adds these events to the prompt in which the `subagent.started` event came (even if they come after the main agent's turn has closed).
+13. **A subagent can run in the background.** The `task` tool returns at once with "Agent started in background"; the main agent ends its turn (`agentStop`). When the subagent finishes, the CLI sends `system.notification` (`kind.agentId`), then adds a `read_agent` call itself **without an LLM call** (an `assistant.message` written outside a turn, `toolCallId` in UUID form) and opens a new turn for the main agent. The notification reopens the prompt that started the subagent.
+14. **A subagent can run on another model** (`session.usage_record.usage.model`; in auto mode it may differ from the model in the settings). That's why the characters-per-token ratio is computed separately from the subagent's own first call.
+15. **Errors:** `session.error` (e.g. `400 model_not_supported`) and `subagent.failed`. A failed subagent's turn has no `session.usage_record`.
+16. **Models whose cache-write price is 0** (e.g. MAI Code 2 Flash): in `tokenDetails` the `costPerBatch` of the `cache_write` row is 0 and `cacheWriteTokens` is written as 0 too; the part that enters the cache is paid at the normal price in the `input` row, and the next call reads it as `cache_read`. The template's `freeCacheWrite()` tells this from the unit price; the cache bar says "Regular input" instead of "Uncached input" and leaves out the note that cache writes pay the write price. In the demo log the subagent's model (`SUB_PRICE`) is like this.
+17. The `events.jsonl` format is not documented by GitHub. Tested with Copilot CLI `1.0.114`; a `1.0.122` log written by the VS Code Agent Host (11 December 2026) was processed too.
+18. **The VS Code Agent Host writes to the same place:** `~/.copilot/session-state/<id>/events.jsonl`; the client is written only in `workspace.yaml` in the same folder (`client_name: vscode-agent-host`), not in the events (`session.start.clientName` is empty). Because the player reads only `events.jsonl`, the Harness box always says "Copilot CLI".
+19. **Events new in 1.0.122:** `session.tool_baseline` (`model`, `surface`, `tools: [{name, deferred}]`: the tool list at the start of the session and which tools are deferred; every call of the main agent gets the last list before that call's usage record as `tool_list: {loaded, deferred}`, shown in the template as the "Tool list" expandable box; not for subagents. In the demo log the ui-docs MCP tools are deferred, which is why the tool count is 24) and `session.info` (`infoType`, `message`; deliberately not shown). `session.auto_mode_resolved` now carries `selectionReason`, `categoryScores`, `candidateModels`, `availableModels`.
+20. **When the same skill is loaded a second time** (e.g. the model calls the `skill` tool again after the `/replay` skill was loaded) the log doesn't write the content again: `skill.invoked_ref` carries only `contentId` (`sha256:…`), `contentLength`, `trigger` (`agent-invoked`); the `skill.context_delivered_ref` after it shows that the content entered the context again. The content is taken from the earlier `skill.invoked` with the same name and length (the hash isn't checked); if none is found only the length is shown. First seen: the VS Code Copilot harness, 11 December 2026.
 
-## Şablon (HTML/JS) kuralları
+## Template (HTML/JS) rules
 
-- **Durum:** `st = {p, lvl, i}` (örnek, seviye, adım), `ui = {theme, zoom, panelGizli, panelH, tumuAcik, notGizli, gorunum, dil}`.
-- **Dil (`ui.dil`: dil dosyasının adı, ör. `tr`, `en`):** varsayılanı `navigator.languages` sırasıyla, ilk eki dil dosyalarından birine uyan (`tr-TR` → `tr`; hiçbiri uymazsa `en`), sonra localStorage, en son `#dil=` (yalnızca var olan bir dil kabul edilir). `L` tuşu ve `btn-dil` düğmesi diller arasında sırayla dolaşır; düğme sıradaki dilin `lang.short`'unu gösterir, tek dil varsa gizlenir. `applyDil()` sabit metinleri (ve `<html lang>`), `render()` geri kalanı yeniden yazar. Veri dile bağlı değildir: beklenen çıktı tek, çizim anında biçimlenir. Yardımcılar: `t(k, p)` arayüz metni, `tx(v)` veriden gelen değer (mesaj nesnesi ya da logdan gelen düz metin), `nf(n, stil)` ve `fmt(n)` sayı. **Arayüze ya da ayrıştırıcıya yeni bir metin eklerseniz anahtarını bütün dil dosyalarına ekleyin**; duman testi şablonda ve demo verisinde kullanılan her anahtarın her dilde olduğunu, İngilizcede Türkçe harf kalmadığını denetler (şablondaki anahtarları düzenli ifadeyle bulur: `t("…")` biçiminde yazın). Kullanıcının “tırnak içindeki” sözleri ve logdan gelen içerik çevrilmez. `diller` ve `bicim` bloklarında script bitiş etiketi ve HTML yorum başlangıcı geçmemeli.
-- **İki görünüm:** `ui.gorunum` `"sira"` (sequence diagram, varsayılan) ya da `"harita"` (2D). `render()` harita modunda `renderHarita()`'yı çağırır; sayaç, `#live` ve alt panel iki görünümde ortak `renderOrtak()`'tan geçer. Harita yerleşimi `HARITA` tablosundaki sabit merkezlerdir (Excalidraw sahneleriyle aynı düzen); yeni bir sütun eklerseniz oraya da konum verin. Oklar kutu merkezinden değil, hedefe bakan kenardaki portlardan çıkar (`portlar`, `kenarYolu`): farklı sıralar arasında alt/üst kenardan S eğrisi, yan yana kutular arasında düz çizgi, aynı sırada arada kutu varsa altından U. Bir kenardaki portlar komşuların soldan sağa sırasına göre eşit dağıtılır; bu yüzden aynı kenardan çıkan oklar kesişmez. Karşı yönde de ok varsa gidiş ve dönüş sabit bir kaymayla paralel ilerler; etiket okun kendi tarafına itilir. Geçmiş oklarda `×N` rozeti o okun o adıma kadar kaç kez kullanıldığını gösterir (rozet de okun kendi tarafında; şimdiki okta rozet yok, etiketi var). Seviye 3+ LLM çağrısı etiketine `baglam.toplam` "· N bin token" olarak eklenir. Kutular `lane()` ile hesaplandığından seviye katlaması iki görünümde aynıdır. Şimdiki oku izleyen nokta SMIL `animateMotion`'dır; CSS'teki hareket azaltma kuralı SMIL'i durdurmadığı için `REDUCED` doluysa hiç eklenmez. SVG'de renkler `fill="var(..)"` özniteliğiyle değil `style` ile verilmeli. localStorage anahtarları `copilot-player`, `copilot-player-ui`; her erişim `try/catch` içinde.
-- **URL ile açılış** (`#ornek=&seviye=&adim=&panel=&aciklama=&tema=&sunum=&gorunum=&dil=`) localStorage'dan sonra uygulanır ve onu ezer. README görselleri bununla alınır.
-- `render()` her adımda satırları **yeniden oluşturur**. Odak bilgisi satırlar silinmeden **önce** okunmalı (`hadRowFocus`), yoksa klavye odağı kaybolur.
-- **Erişilebilirlik (ui-ux-pro-max incelemesiyle oturtuldu, bozmayın):**
-  - Renk token'ları (`--c-*`) metin olarak da kullanılır; her iki temada zemine karşı en az 5:1. Yeni renk eklerken kontrastı hesaplayın.
-  - Seçili düğmelerde yazı rengi `--on-accent`, renkli hap ve çubuklarda `--on-c` (koyu temada koyu yazı).
-  - Satırlarda roving tabindex: yalnızca geçerli satır `tabindex=0`, `aria-current="step"`. Enter/Space ile seçilir.
-  - Global Space/Enter işleyicisi, odak bir düğme/özet/`[role=button]`/`[role=separator]` üzerindeyken devreye girmez.
-  - Ekran okuyucuya yalnızca `#live` bölgesi bildirir ("Adım n / m: başlık"); paneli `aria-live` yapmayın.
-  - `prefers-reduced-motion` desteklenir; animasyon eklerseniz ona uyun.
-  - İkonlar satır içi SVG, tek ikon ailesi (Phosphor çizgi stili), emoji yok. İkon düğmelerinde `aria-label` ve gerekiyorsa `aria-pressed` zorunlu.
-- **Terimler:** Arayüz (iki dilde de), VS Code'un kendi terimlerini kullanır: harness, tool, tool call, subagent, context, cache, system prompt, agent loop. Genel kelimeler Türkçe kalır (çağrı, maliyet, düşünce). Yeni metin eklerken bu terimleri kullanın.
-- **Türkçe metin:** Sayıya göre değişen eklerden kaçının (`%99'i` / `%99'u` yerine "%99 kadarı"). Sayıları kendiniz biçimlemeyin: mesaja ham sayıyı verin, dil dosyasında `{n, number}` ya da `plural` kullanın.
-- Başlık 1100 px üzerinde tek satıra sığmalı; **sunum modunda da** (1,3 kat büyütmeyle etkin genişlik 1440 px'te ≈1108, 1100 px'te ≈846). Sığmadığında önce örnek listesi daralır (`header>label.group`, en az 110 px). Başlığa düğme eklerseniz 1100/1280/1440 px'te sunum modunda `header.scrollWidth === header.clientWidth` olduğunu kontrol edin. `body` ızgarasındaki `grid-template-columns: minmax(0,1fr)` bunun için gerekli; kaldırırsanız sayfa yatay taşar.
+- **State:** `st = {p, lvl, i}` (example, level, step), `ui = {theme, zoom, panelHidden, panelHeight, expandAll, notesHidden, view, lang}`.
+- **Language (`ui.lang`: the language file's name, e.g. `tr`, `en`):** the default follows `navigator.languages` in order, the first whose prefix matches a language file (`tr-TR` → `tr`; if none matches, `en`), then localStorage, last `#lang=` (only an existing language is accepted). The `L` key and the `btn-lang` button cycle through the languages; the button shows the next language's `lang.short` and is hidden if there's only one language. `applyLang()` rewrites the fixed text (and `<html lang>`), `render()` the rest. The data doesn't depend on the language: there is one expected output, formatted at draw time. Helpers: `t(k, p)` UI text, `tx(v)` a value from the data (a message object or plain text from the log), `nf(n, style)` and `fmt(n)` numbers. **If you add new text to the UI or the parser, add its key to every language file**; the smoke test checks that every key used in the template and the demo data exists in every language and that no Turkish letters remain in English (it finds the template's keys with a regular expression: write them as `t("…")`). The user's own words in “quotes” and content from the log are not translated. The `langs` and `format` blocks must not contain a script end tag or an HTML comment start.
+- **Two views:** `ui.view` is `"sequence"` (sequence diagram, default) or `"map"` (2D). In map mode `render()` calls `renderMap()`; the counter, `#live` and the bottom panel go through `renderCommon()`, shared by both views. The map layout is the fixed centers in the `MAP` table (the same layout as the Excalidraw scenes); if you add a column, give it a position there too. Arrows leave not from the box center but from ports on the edge facing the target (`ports`, `edgePath`): an S curve from the bottom/top edge between different rows, a straight line between side-by-side boxes, a U underneath if there's a box in between on the same row. The ports on one edge are spread evenly in the left-to-right order of the neighbours; so arrows leaving the same edge don't cross. If there is also an arrow the other way, out and back run parallel with a fixed offset; the label is pushed to the arrow's own side. On past arrows the `×N` badge shows how many times that arrow was used up to that step (the badge is on the arrow's own side too; the current arrow has no badge, it has its label). At level 3+ the LLM call label gets `context.total` as "· N k tokens". Because the boxes are computed with `lane()`, level folding is the same in both views. The dot following the current arrow is SMIL `animateMotion`; since the CSS reduced-motion rule doesn't stop SMIL, it isn't added at all if `REDUCED` matches. In SVG, colors must be given with `style`, not with the `fill="var(..)"` attribute. localStorage keys are `copilot-player`, `copilot-player-ui`; every access is inside `try/catch`.
+- **Opening with a URL** (`#example=&level=&step=&panel=&notes=&theme=&present=&view=&lang=`, `view` is `sequence` or `map`) is applied after localStorage and overrides it. The README images are taken with it.
+- `render()` **recreates** the rows at every step. The focus must be read **before** the rows are removed (`hadRowFocus`), otherwise keyboard focus is lost.
+- **Accessibility (settled with a ui-ux-pro-max review, don't break it):**
+  - The color tokens (`--c-*`) are also used as text; at least 5:1 against the background in both themes. When adding a color, compute the contrast.
+  - On selected buttons the text color is `--on-accent`, on colored pills and bars `--on-c` (dark text in the dark theme).
+  - Roving tabindex on rows: only the current row has `tabindex=0`, `aria-current="step"`. Enter/Space selects.
+  - The global Space/Enter handler doesn't act while focus is on a button/summary/`[role=button]`/`[role=separator]`.
+  - Only the `#live` region announces to screen readers ("Step n / m: title"); don't make the panel `aria-live`.
+  - `prefers-reduced-motion` is supported; if you add animation, follow it.
+  - Icons are inline SVG, one icon family (Phosphor line style), no emoji. `aria-label`, and `aria-pressed` where needed, are mandatory on icon buttons.
+- **Terms:** the UI (in both languages) uses VS Code's own terms: harness, tool, tool call, subagent, context, cache, system prompt, agent loop. In Turkish, general words stay Turkish (çağrı, maliyet, düşünce). Use these terms when adding text.
+- **Turkish text (`locales/tr.json`):** avoid suffixes that change with the number (instead of `%99'i` / `%99'u` write "%99 kadarı"). Don't format numbers yourself: give the message the raw number and use `{n, number}` or `plural` in the language file.
+- The header must fit on one line above 1100 px; **in presentation mode too** (with 1.3× zoom the effective width is ≈1108 at 1440 px, ≈846 at 1100 px). When it doesn't fit, the example list shrinks first (`header>label.group`, at least 110 px). If you add a button to the header, check `header.scrollWidth === header.clientWidth` in presentation mode at 1100/1280/1440 px. `grid-template-columns: minmax(0,1fr)` on the `body` grid is needed for this; without it the page overflows sideways.
 
-## Test yöntemi
+## Old names
 
-0. **Duman testi** (bağımlılık yok, saniyenin altında): `node --test`. Demo logu uçtan uca işler; ayrıştırıcının çıktısını kayıtlı beklenen çıktıyla (`examples/demo-beklenen.json`) karşılaştırır; adım alanlarını, LLM adımlarında modeli, context toplamının ölçülenle tutarlılığını, şablondaki `ORDER`/`LANES`/`HARITA` uyumunu, HTML'e veri ve dil dosyalarının gömülmesini, dil dosyalarında anahtar ve yer tutucu eşliğini, kullanılan her anahtarın varlığını ve biçimleyiciyi denetler. `~/.copilot/session-state/*/events.jsonl` varsa gerçek logları da işler (çökme yok, İngilizcede Türkçe yok); yoksa o test atlanır. Tarayıcıda çizilenleri (harita okları, başlık taşması) denetlemez; onlar için 3. adım. Demo logu yeniden üretmez; `make_demo_log.mjs` çalıştırırsanız olay kimlikleri (id, toolCallId…) yeniden rastgele üretilir, bu değişikliği gerekmedikçe commit etmeyin.
-   - **Beklenen çıktıyı güncellemek:** ayrıştırıcıda ya da demo logda bilerek bir şey değiştirdiyseniz `node copilot_log_player.mjs examples/demo-events.jsonl --json --guzel > examples/demo-beklenen.json`, ardından `git diff examples/demo-beklenen.json` ile farkın yalnızca beklediğiniz yerde olduğuna bakın.
-1. **Demo logu yeniden üretin ve oynatıcıyı oluşturun:**
+Up to 0.3.0 the code, options and URL parameters were Turkish. The old names are still accepted; don't remove these aliases:
+
+| Where | New | Old (still works) |
+|---|---|---|
+| `copilot_log_player.mjs` (`ALIASES`) | `--prompts`, `--title`, `--monthly-credits`, `--pretty` | `--promptlar`, `--baslik`, `--aylik-kredi`, `--guzel` |
+| `replay.sh`, `replay.ps1` | `--sessions`, `--no-open` | `--oturumlar`, `--acma` |
+| URL hash (`HASH_OLD` in the template) | `example, level, step, notes, theme, present, view, lang`; `view=map\|sequence` | `ornek, seviye, adim, aciklama, tema, sunum, gorunum, dil`; `harita\|sira` (`VIEW_OLD`) |
+| localStorage `copilot-player-ui` (`UI_OLD`, `migrateUi`) | `panelHidden, panelHeight, expandAll, notesHidden, view, lang` | `panelGizli, panelH, tumuAcik, notGizli, gorunum, dil`; read once and saved again with the new names |
+| Output folder | `~/.copilot/replay/` | `~/.copilot/oynatici/` (old pages stay there; not read) |
+
+The smoke test checks the options, the URL parameters and the migration.
+
+## Testing
+
+0. **Smoke test** (no dependencies, under a second): `node --test`. It processes the demo log end to end; compares the parser's output with the saved expected output (`examples/demo-expected.json`); checks the step fields, the model on LLM steps, that the context total matches the measured value, that `ORDER`/`LANES`/`MAP` in the template agree, that data and language files are embedded in the HTML, that keys and placeholders match across language files, that every key used exists, the formatter, and the old option and URL names. If `~/.copilot/session-state/*/events.jsonl` exists it processes the real logs too (no crash, no Turkish in English); otherwise that test is skipped. It doesn't check what the browser draws (map arrows, header overflow); step 3 is for that. It doesn't regenerate the demo log; if you run `make_demo_log.mjs`, the event ids (id, toolCallId…) are regenerated randomly, don't commit that change unless needed.
+   - **Updating the expected output:** if you changed something in the parser or the demo log on purpose, `node copilot_log_player.mjs examples/demo-events.jsonl --json --pretty > examples/demo-expected.json`, then check with `git diff examples/demo-expected.json` that the difference is only where you expect it.
+1. **Regenerate the demo log and build the player:**
    ```bash
    node examples/make_demo_log.mjs
    node copilot_log_player.mjs examples/demo-events.jsonl -o /tmp/demo.html
    ```
-2. **Yeniden düzenleme yaptıysanız çıktıyı karşılaştırın:** değişiklikten önce ve sonra aynı logla üretilen HTML'ler `cmp` ile birebir aynı olmalı.
-3. **Tarayıcıda kontrol edin:** konsol hatası yok; ←/→, 1–5, A, H, T, F, G tuşları (harita görünümünde de); Tab ile satıra gelip Enter; seviye 3'te LLM çağrısı adımında token/önbellek/maliyet bölümleri; 1100, 1280 ve 1440 px genişlikte başlık taşması yok; açık ve koyu tema.
-   - Uyarı: Yalnızca `#…` kısmı değişen bir adrese gitmek sayfayı yeniden yüklemez. Yeni üretilmiş dosyayı test ederken sayfayı yenileyin ya da adrese `?v=n` ekleyin.
-4. **Gerçek bir logla da deneyin**, ama çıktısını **commit etmeyin**.
-5. README görsellerini değiştirdiyseniz yalnızca demo logdan alın (komutlar README ve üst klasör notlarında). Her görselin iki sürümü var: `docs/<ad>.png` (`#dil=tr`, `README.tr.md`) ve `docs/<ad>-en.png` (`#dil=en`, `README.md`); adrese `dil=` yazın, yoksa headless tarayıcının diline göre seçilir. `docs/demo.gif` (İngilizce) ve `docs/demo-tr.gif`: 1440×860 kareler, `#ornek=2&seviye=3&adim=1…12`, ardından harita görünümünde 8–10; ffmpeg ile 1000 px, kare başına ≈1,7 sn. PNG'yi aldıktan sonra `node docs/svg_sar.mjs` çalıştırın: README PNG'yi değil, onu saran SVG'yi gösterir (VS Code'un plugin sayfası Markdown görselini gerçek boyutunda çizer ve HTML `<img>`'i siler; genişliği %100 olan SVG alana sığar). README'de görseli tabloya koymayın: tablo hücresinde bu SVG'ler daralır.
+2. **If you refactored, compare the output:** the HTML built from the same log before and after the change must be byte-identical with `cmp`.
+3. **Check in the browser:** no console errors; the ←/→, 1–5, A, H, T, F, G, N, L keys (in the map view too); Tab to a row and Enter; at level 3 on an LLM call step the token/cache/cost sections; no header overflow at 1100, 1280 and 1440 px width; light and dark theme.
+   - Warning: going to an address where only the `#…` part changes doesn't reload the page. When testing a freshly built file, reload the page or add `?v=n` to the address.
+4. **Try it with a real log too**, but **don't commit** its output.
+5. If you changed the README images, take them only from the demo log (the prompts are English; the Turkish images keep the Turkish UI). Every image has two versions: `docs/<name>.png` (`#lang=tr`, `README.tr.md`) and `docs/<name>-en.png` (`#lang=en`, `README.md`); write `lang=` in the address, otherwise it is chosen by the headless browser's language. Screenshots: 1440×900 at 1.5× scale, `theme=light`, reduced motion on (Edge/Chrome `--force-prefers-reduced-motion`, otherwise the dot following the arrow is caught halfway): `baglam` `#example=3&level=4&step=8`, `akis` `#example=2&level=2&step=9&panel=0`, `hooks` `#example=2&level=5&step=9`, `harita` `#example=2&level=3&step=10&view=map&panel=0`. `docs/demo.gif` (English) and `docs/demo-tr.gif`: 1440×860 frames, `#example=2&level=3&step=1…12`, then in the map view 8–10; with ffmpeg at 1000 px, ≈1.7 s per frame. After taking the PNGs run `node docs/svg_wrap.mjs`: the README doesn't show the PNG but the SVG wrapping it (VS Code's plugin page draws a Markdown image at its real size and strips HTML `<img>`; an SVG with 100% width fits the area). Don't put images in a table in the README: these SVGs shrink in a table cell.
 
-## Gizlilik ve commit kuralları
+## Privacy and commit rules
 
-- **Gerçek oturum loglarını ve onlardan üretilen HTML'leri asla commit etmeyin.** `.gitignore`, `*.jsonl` ve `*.html` dosyalarını dışarıda tutar; istisnalar yalnızca `examples/demo-events.jsonl` ve `copilot_player_template.html`.
-- Demo veride gerçek kullanıcı, repo, şirket veya yol adı kullanmayın (`/home/demo/projects/todo-app` gibi uydurma değerler kullanın).
-- Commit yazarı `cnkbekir` ve GitHub noreply e-postası olmalı. Kişisel e-posta adresi hiçbir commit'te görünmemeli. Yeni klonda: `git config user.email 8302235+cnkbekir@users.noreply.github.com`. Push'tan önce `git log --format='%an <%ae>'` ile kontrol edin.
-- Commit mesajları Türkçe, özellik başına ayrı commit.
+- **Never commit real session logs or HTML built from them.** `.gitignore` keeps out `*.jsonl` and `*.html` files; the only exceptions are `examples/demo-events.jsonl` and `copilot_player_template.html`.
+- Don't use real user, repo, company or path names in the demo data (use made-up values like `/home/demo/projects/todo-app`).
+- The commit author must be `cnkbekir` with the GitHub noreply e-mail. No personal e-mail address may appear in any commit. In a new clone: `git config user.email 8302235+cnkbekir@users.noreply.github.com`. Before pushing, check with `git log --format='%an <%ae>'`.
+- Commit messages in English (Turkish up to 0.3.0), one commit per feature.
 
-## Yeni bir olay türü eklemek
+## Adding a new event type
 
-`copilot_log_ayristirici.js`'deki `BILINEN_OLAYLAR` (ve `BILINEN_ONEKLER`) dışında kalan her olay türü, üretim sırasında terminale **uyarı** olarak basılır ve prompt'un son adımında (Seviye 5) "Oynatıcının göstermediği olaylar" tablosunda listelenir. Yeni bir türle karşılaşınca:
+Every event type outside `KNOWN_EVENTS` (and `KNOWN_PREFIXES`) in `copilot_log_parser.js` is printed to the terminal as a **warning** during the build and listed in the prompt's last step (Level 5) in the "Events the player doesn't show" table. When you meet a new type:
 
-1. Gerçek bir logda olayın yapısına bakın; içeriği değil, anahtarları ve türleri yazdırın. Gösterilmeye değmeyen bir olaysa (oturum yönetimi, telemetri) yalnızca `BILINEN_OLAYLAR`'a ekleyin.
-2. `uret()` içinde uygun yerde `add(from, to, seviye, etiket, baslik, aciklama, detay, tur)` çağırın; metinleri `M("anahtar", {parametreler})` ile verin ve anahtarları bütün `locales/*.json` dosyalarına ekleyin. Seviyesini öğretim sırasına göre seçin (hook ve yan model 5, skill ve MCP 4, bağlam ayrıntısı 3).
-3. Yeni bir sütun gerekiyorsa şablondaki `LANES` ve `ORDER`'a ekleyin; düşük seviyelerde nereye katlanacağını `lane()` içinde belirleyin.
-4. `examples/make_demo_log.mjs`'ye aynı olayı ekleyip demo logu yeniden üretin, beklenen çıktıyı güncelleyin ve testi çalıştırın.
+1. Look at the event's structure in a real log; print the keys and types, not the content. If it's not worth showing (session management, telemetry), only add it to `KNOWN_EVENTS`.
+2. Call `add(from, to, level, label, title, description, details, kind)` at the right place in `build()`; give the text with `M("key", {parameters})` and add the keys to every `locales/*.json` file. Pick its level by teaching order (hooks and the side model 5, skills and MCP 4, context detail 3).
+3. If a new column is needed, add it to `LANES` and `ORDER` in the template; decide in `lane()` where it folds at lower levels, and give it a position in `MAP`.
+4. Add the same event to `examples/make_demo_log.mjs`, regenerate the demo log, update the expected output and run the test.

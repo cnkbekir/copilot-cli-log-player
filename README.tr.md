@@ -8,7 +8,7 @@ GitHub Copilot CLI'ın kendi oturum logundan (`events.jsonl`) **adım adım gezi
 
 ![Bir LLM çağrısı: üstte akış, altta modele giden token dökümü ve mesajlar](docs/baglam.svg)
 
-*Seviye 4 · skill yüklendikten sonraki LLM çağrısı. Üstte kim kime ne gönderdi; altta bu çağrıda LLM'e giden 21.092 token'ın dökümü ve mesajların kendisi. Sarı olanlar bu çağrıda yeni eklenenler.*
+*Seviye 4 · skill yüklendikten sonraki LLM çağrısı. Üstte kim kime ne gönderdi; altta bu çağrıda LLM'e giden 22.394 token'ın dökümü ve mesajların kendisi. Sarı olanlar bu çağrıda yeni eklenenler.*
 
 ![Agent loop: LLM çağrısı, tool_call, tool, sonuç](docs/akis.svg)
 
@@ -18,7 +18,7 @@ GitHub Copilot CLI'ın kendi oturum logundan (`events.jsonl`) **adım adım gezi
 
 *Seviye 5 · hook'lar ve yan model.*
 
-<sub>Görseller tamamen uydurma bir demo oturumdan üretildi: [`examples/demo-events.jsonl`](examples/demo-events.jsonl).</sub>
+<sub>Görseller tamamen uydurma bir demo oturumdan üretildi: [`examples/demo-events.jsonl`](examples/demo-events.jsonl). Demo oturumun prompt'ları İngilizcedir.</sub>
 
 ## Neden?
 
@@ -63,7 +63,7 @@ Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kuru
 | `/replay be13ddda` | Kimliği böyle başlayan oturum |
 | `/replay önceki oturumlar` | Son 10 oturumu listeler, hangisini istediğinizi sorar |
 
-VS Code'da komut plugin adıyla birlikte `/copilot-log-player:replay` olarak listelenir; `/rep` yazınca önerilir. 0.1.1'e kadar komutun adı `/oynat`'tı. Sayfa `~/.copilot/oynatici/<oturum-id>.html` olarak kaydedilir. `/replay` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/replay/replay.sh --help`.
+VS Code'da komut plugin adıyla birlikte `/copilot-log-player:replay` olarak listelenir; `/rep` yazınca önerilir. 0.1.1'e kadar komutun adı `/oynat`'tı. Sayfa `~/.copilot/replay/<oturum-id>.html` olarak kaydedilir (0.3.0'a kadar `~/.copilot/oynatici/` idi; daha önce üretilen sayfalar orada kalır). `/replay` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/replay/replay.sh --help`.
 
 ## Kurulum ve kullanım
 
@@ -85,7 +85,7 @@ cd copilot-cli-log-player
    node copilot_log_player.mjs ~/.copilot/session-state/<oturum-id>/events.jsonl -o egitim.html
    ```
 
-   İsteğe bağlı başlık: `--baslik "Ekibimizin eğitimi"`.
+   İsteğe bağlı başlık: `--title "Ekibimizin eğitimi"`.
 
 **Hemen denemek için** (Copilot CLI gerekmez):
 
@@ -98,7 +98,7 @@ node copilot_log_player.mjs examples/demo-events.jsonl -o demo.html
 Planınızın aylık AI kredisi hakkını verirseniz, maliyetler bu hakkın ne kadarı olduğuyla birlikte gösterilir. Belgeye göre Pro 1.500, Pro+ 7.000 kredi; Business ve Enterprise için hak kuruluşa göre değişir.
 
 ```bash
-node copilot_log_player.mjs <events.jsonl> --aylik-kredi 1500 -o egitim.html
+node copilot_log_player.mjs <events.jsonl> --monthly-credits 1500 -o egitim.html
 ```
 
 ### Uzun oturumlar
@@ -107,16 +107,20 @@ Bir oturumda onlarca prompt olabilir. Hepsi sayfadaki **Örnek** listesinde yer 
 
 ```bash
 node copilot_log_player.mjs <events.jsonl> --list                # numaralarıyla listele
-node copilot_log_player.mjs <events.jsonl> --promptlar 2,5,9-11 -o egitim.html
+node copilot_log_player.mjs <events.jsonl> --prompts 2,5,9-11 -o egitim.html
 ```
+
+0.3.0'a kadar seçeneklerin adları Türkçeydi (`--promptlar`, `--baslik`, `--aylik-kredi`, `--guzel`; betiklerde `--oturumlar`, `--acma`); bu adlar hâlâ çalışır.
 
 ### Belirli bir adıma link
 
 Sayfa adresine eklenen parametrelerle doğrudan bir örnek, seviye ve adım açılır (hepsi isteğe bağlı):
 
 ```
-egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=tr
+egitim.html#example=3&level=4&step=8&panel=0&notes=0&theme=light&present=1&view=map&lang=tr
 ```
+
+Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum modu, görünüm (`sequence` ya da `map`), dil. 0.3.0'a kadar adları Türkçeydi (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` ile `harita`/`sira`, `dil`); eski linkler hâlâ çalışır.
 
 ## İki görünüm
 
@@ -127,7 +131,7 @@ egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunu
 
 ![Harita görünümü: üçüncü LLM çağrısı, geçmiş oklarda ×2 rozetleri](docs/harita.svg)
 
-<sub>Görseli yeniden almak için: `#ornek=2&seviye=3&adim=10&gorunum=harita&panel=0&tema=light`, tarayıcıda hareket azaltma açıkken (Edge/Chrome: `--force-prefers-reduced-motion`), yoksa oku izleyen nokta yarı yolda yakalanır.</sub>
+<sub>Görseli yeniden almak için: `#example=2&level=3&step=10&view=map&panel=0&theme=light&lang=tr`, tarayıcıda hareket azaltma açıkken (Edge/Chrome: `--force-prefers-reduced-motion`), yoksa oku izleyen nokta yarı yolda yakalanır.</sub>
 
 ## Seviyeler
 
@@ -192,16 +196,16 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 ```
 copilot_log_player.mjs        Oynatıcıyı üretir (ana giriş noktası)
-copilot_log_ayristirici.js    Ayrıştırıcı (Node'da ve tarayıcıda çalışır)
+copilot_log_parser.js         Ayrıştırıcı (Node'da ve tarayıcıda çalışır)
 copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu
 locales/tr.json, en.json      Arayüzün bütün metinleri, dil başına bir dosya
 plugin.json, skills/replay/   Copilot plugin'i: /replay skill'i ve betikleri
 .github/plugin/               marketplace.json: bu repo bir plugin marketplace'i olarak
 examples/make_demo_log.mjs    Uydurma demo logu üretir
 examples/demo-events.jsonl    Demo log (README görselleri bundan)
-examples/demo-beklenen.json   Demo logdan beklenen ayrıştırıcı çıktısı (duman testi karşılaştırır)
-tests/duman.test.mjs          Duman testi: node --test
-docs/                         README görselleri
+examples/demo-expected.json   Demo logdan beklenen ayrıştırıcı çıktısı (duman testi karşılaştırır)
+tests/smoke.test.mjs          Duman testi: node --test
+docs/                         README görselleri ve svg_wrap.mjs
 ```
 
 ## Lisans

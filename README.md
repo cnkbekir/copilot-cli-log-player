@@ -8,7 +8,7 @@ Turns a GitHub Copilot session log (`events.jsonl`) into a **step-by-step teachi
 
 ![One LLM call: the flow on top, the tokens and messages sent to the model below](docs/baglam-en.svg)
 
-*Level 4 · the LLM call right after a skill is loaded. Top: who sent what to whom. Bottom: the breakdown of the 21,092 tokens sent to the LLM in this call, and the messages themselves. Yellow ones were added in this call.*
+*Level 4 · the LLM call right after a skill is loaded. Top: who sent what to whom. Bottom: the breakdown of the 22,394 tokens sent to the LLM in this call, and the messages themselves. Yellow ones were added in this call.*
 
 ![Agent loop: LLM call, tool_call, tool, result](docs/akis-en.svg)
 
@@ -18,7 +18,7 @@ Turns a GitHub Copilot session log (`events.jsonl`) into a **step-by-step teachi
 
 *Level 5 · hooks and the side model.*
 
-<sub>All images come from an entirely made-up demo session: [`examples/demo-events.jsonl`](examples/demo-events.jsonl). Its prompts are in Turkish.</sub>
+<sub>All images come from an entirely made-up demo session: [`examples/demo-events.jsonl`](examples/demo-events.jsonl). Its prompts are in English.</sub>
 
 ## Why?
 
@@ -70,7 +70,7 @@ Later, `copilot plugin update copilot-log-player` gets new versions. The direct 
 | `/replay be13ddda` | The session whose ID starts like this |
 | `/replay previous sessions` | Lists the last 10 sessions and asks which one you want |
 
-In VS Code the command is listed with the plugin name, as `/copilot-log-player:replay`; typing `/rep` suggests it. Up to 0.1.1 the command was `/oynat`. The page is saved as `~/.copilot/oynatici/<session-id>.html`. `/replay` runs through one LLM call (the model runs the script), so it spends a few AI credits, and VS Code may ask you to approve the terminal command. You can also run the scripts directly: `sh skills/replay/replay.sh --help`.
+In VS Code the command is listed with the plugin name, as `/copilot-log-player:replay`; typing `/rep` suggests it. Up to 0.1.1 the command was `/oynat`. The page is saved as `~/.copilot/replay/<session-id>.html` (up to 0.3.0 it was `~/.copilot/oynatici/`; pages made before stay there). `/replay` runs through one LLM call (the model runs the script), so it spends a few AI credits, and VS Code may ask you to approve the terminal command. You can also run the scripts directly: `sh skills/replay/replay.sh --help`.
 
 ## Install and use without the plugin
 
@@ -92,7 +92,7 @@ cd copilot-cli-log-player
    node copilot_log_player.mjs ~/.copilot/session-state/<session-id>/events.jsonl -o training.html
    ```
 
-   Optional title: `--baslik "Our team training"`.
+   Optional title: `--title "Our team training"`.
 
 **To try it right away** (no Copilot CLI needed):
 
@@ -105,7 +105,7 @@ node copilot_log_player.mjs examples/demo-events.jsonl -o demo.html
 If you pass your plan's monthly AI-credit allowance, costs are also shown as a share of it. According to the docs, Pro has 1,500 and Pro+ 7,000 credits; for Business and Enterprise it depends on the organization.
 
 ```bash
-node copilot_log_player.mjs <events.jsonl> --aylik-kredi 1500 -o training.html
+node copilot_log_player.mjs <events.jsonl> --monthly-credits 1500 -o training.html
 ```
 
 ### Long sessions
@@ -114,16 +114,20 @@ A session can hold dozens of prompts. All of them are in the page's **Example** 
 
 ```bash
 node copilot_log_player.mjs <events.jsonl> --list                  # list them with numbers
-node copilot_log_player.mjs <events.jsonl> --promptlar 2,5,9-11 -o training.html
+node copilot_log_player.mjs <events.jsonl> --prompts 2,5,9-11 -o training.html
 ```
+
+Up to 0.3.0 the options had Turkish names (`--promptlar`, `--baslik`, `--aylik-kredi`, `--guzel`; for the scripts `--oturumlar`, `--acma`); they still work.
 
 ### Link to a specific step
 
-Parameters added to the page address open an example, level and step directly (all optional; the names are Turkish: example, level, step, panel, notes, theme, presentation, view, language):
+Parameters added to the page address open an example, level and step directly (all optional):
 
 ```
-training.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=en
+training.html#example=3&level=4&step=8&panel=0&notes=0&theme=light&present=1&view=map&lang=en
 ```
+
+`view` is `sequence` or `map`. Up to 0.3.0 these names were Turkish (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` with `harita`/`sira`, `dil`); old links still work.
 
 ## Two views
 
@@ -192,22 +196,21 @@ The generated HTML carries the **real content** of the log: tool output (e.g. `l
 - The `events.jsonl` format is not documented by GitHub and may change between versions. Tested with Copilot CLI `1.0.114` and a `1.0.122` log written by VS Code; older versions may lack hook, skill and MCP events.
 - Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Parallel and rejected tool calls have only been tried with a made-up log.
 - The `/replay` scripts have been tested on macOS and Windows (`replay.ps1`, Windows PowerShell 5.1). On machines where IT enforces a PowerShell execution policy through Group Policy, the script may not run.
-- Code, comments, command-line options and file names are in Turkish.
 
 ## Files
 
 ```
 copilot_log_player.mjs        Builds the player (main entry point)
-copilot_log_ayristirici.js    The parser (runs in Node and the browser)
+copilot_log_parser.js         The parser (runs in Node and the browser)
 copilot_player_template.html  The player's HTML/CSS/JS template
 locales/tr.json, en.json      All UI text, one file per language
 plugin.json, skills/replay/   Copilot plugin: the /replay skill and its scripts
 .github/plugin/               marketplace.json: this repo as a plugin marketplace
 examples/make_demo_log.mjs    Generates the made-up demo log
 examples/demo-events.jsonl    Demo log (README images come from it)
-examples/demo-beklenen.json   Expected parser output for the demo log (the smoke test compares)
-tests/duman.test.mjs          Smoke test: node --test
-docs/                         README images
+examples/demo-expected.json   Expected parser output for the demo log (the smoke test compares)
+tests/smoke.test.mjs          Smoke test: node --test
+docs/                         README images and svg_wrap.mjs
 ```
 
 ## License
