@@ -4,13 +4,17 @@ GitHub Copilot CLI'ın kendi oturum logundan (`events.jsonl`) **adım adım gezi
 
 > *English:* Turns a GitHub Copilot CLI session log (`events.jsonl`) into a single-file, step-by-step HTML player for teaching how an agent request really flows: user → CLI → LLM → tool → LLM, the exact messages sent on every LLM call, token breakdown, skills, MCP and hooks. Five difficulty levels reveal detail gradually. No dependencies; everything runs locally. The UI is in Turkish.
 
-![Bir LLM çağrısı: üstte akış, altta modele giden token dökümü ve mesajlar](docs/baglam.png)
+![Bir LLM çağrısı: üstte akış, altta modele giden token dökümü ve mesajlar](docs/baglam.svg)
 
 *Seviye 4 · skill yüklendikten sonraki LLM çağrısı. Üstte kim kime ne gönderdi; altta bu çağrıda LLM'e giden 21.045 token'ın dökümü ve mesajların kendisi. Sarı olanlar bu çağrıda yeni eklenenler.*
 
-| Seviye 2 · agent loop (panel gizli) | Seviye 5 · hook'lar ve yan model |
-|---|---|
-| ![Agent loop: LLM çağrısı, tool_call, tool, sonuç](docs/akis.png) | ![Hook'lar, yan LLM ve bir tool'un gerçek çıktısı](docs/hooks.png) |
+![Agent loop: LLM çağrısı, tool_call, tool, sonuç](docs/akis.svg)
+
+*Seviye 2 · agent loop (panel gizli).*
+
+![Hook'lar, yan LLM ve bir tool'un gerçek çıktısı](docs/hooks.svg)
+
+*Seviye 5 · hook'lar ve yan model.*
 
 <sub>Görseller tamamen uydurma bir demo oturumdan üretildi: [`examples/demo-events.jsonl`](examples/demo-events.jsonl).</sub>
 
@@ -104,7 +108,7 @@ egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunu
 
 İkisi arasında `G` tuşuyla ya da üstteki düğmeyle geçilir; seçilen adım ve alt panel aynı kalır.
 
-![Harita görünümü: üçüncü LLM çağrısı, geçmiş oklarda ×2 rozetleri](docs/harita.png)
+![Harita görünümü: üçüncü LLM çağrısı, geçmiş oklarda ×2 rozetleri](docs/harita.svg)
 
 <sub>Görseli yeniden almak için: `#ornek=2&seviye=3&adim=10&gorunum=harita&panel=0&tema=light`, tarayıcıda hareket azaltma açıkken (Edge/Chrome: `--force-prefers-reduced-motion`), yoksa oku izleyen nokta yarı yolda yakalanır.</sub>
 
