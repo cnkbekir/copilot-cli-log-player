@@ -1,4 +1,4 @@
-# Copilot CLI logları ve üretilen çıktılar gerçek oturum içeriği taşır
+# Copilot CLI logs and the pages built from them carry real session content
 *.jsonl
 !examples/demo-events.jsonl
 *.html
