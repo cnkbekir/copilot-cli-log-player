@@ -41,11 +41,17 @@ Installed as a Copilot plugin (the Copilot harness in VS Code, or Copilot CLI), 
 
 **Copilot CLI**
 
+The repo is also a plugin marketplace (`.github/plugin/marketplace.json`). Add it once, then install the plugin from it:
+
 ```bash
-copilot plugin install cnkbekir/copilot-cli-log-player
+copilot plugin marketplace add cnkbekir/copilot-cli-log-player
 ```
 
-The repo is also a plugin marketplace (`.github/plugin/marketplace.json`), so you can add it as one: `copilot plugin marketplace add cnkbekir/copilot-cli-log-player`.
+```bash
+copilot plugin install copilot-log-player@copilot-log-player
+```
+
+Later, `copilot plugin update copilot-log-player` gets new versions. The direct form, `copilot plugin install cnkbekir/copilot-cli-log-player`, still works but Copilot CLI warns that direct installs are deprecated and only `plugin@marketplace` installs will be supported in the future.
 
 **VS Code** (Copilot Chat)
 

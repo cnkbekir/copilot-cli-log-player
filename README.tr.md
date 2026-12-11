@@ -39,7 +39,17 @@ Copilot'ın "nasıl çalıştığını" anlatan şemalar genelde temsilîdir. Oy
 
 Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kurulduğunda, sohbete `/oynat` yazmak o oturumun oynatıcısını üretip tarayıcıda açar. Python ya da Node gerekmez: skill'in betiği (`oynat.ps1` Windows'ta, `oynat.sh` macOS/Linux'ta) yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
 
-- **Copilot CLI:** `copilot plugin install cnkbekir/copilot-cli-log-player`. Repo aynı zamanda bir plugin marketplace'i (`.github/plugin/marketplace.json`): `copilot plugin marketplace add cnkbekir/copilot-cli-log-player`.
+- **Copilot CLI:** repo aynı zamanda bir plugin marketplace'i (`.github/plugin/marketplace.json`). Önce bir kez marketplace olarak ekleyin, sonra plugin'i oradan kurun:
+
+  ```bash
+  copilot plugin marketplace add cnkbekir/copilot-cli-log-player
+  ```
+
+  ```bash
+  copilot plugin install copilot-log-player@copilot-log-player
+  ```
+
+  Yeni sürümler için: `copilot plugin update copilot-log-player`. Doğrudan kurulum (`copilot plugin install cnkbekir/copilot-cli-log-player`) hâlâ çalışıyor ama Copilot CLI bunun kullanımdan kalkacağını, ileride yalnızca `plugin@marketplace` biçiminin destekleneceğini söyleyen bir uyarı veriyor.
 - **VS Code:** Command Palette → **Chat: Install Plugin from Source** → `https://github.com/cnkbekir/copilot-cli-log-player` (ya da klonladığınız klasörün yolu). Ya da repoyu marketplace olarak ekleyin (**Chat: Manage Plugin Marketplaces** → `cnkbekir/copilot-cli-log-player`) ve **copilot-log-player**'ı Extensions görünümünden kurun. Ya da şu bağlantıyı tarayıcının adres çubuğuna yapıştırın (GitHub `vscode://` bağlantılarını tıklanabilir yapmaz):
 
   ```
