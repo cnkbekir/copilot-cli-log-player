@@ -277,6 +277,36 @@
     "GitHub Copilot Instructions": "copilot-instructions.md",
   };
 
+  const KONUM = { project: "proje", user: "kullanıcı", plugin: "plugin", sdk: "sdk" };
+
+  /** copilot_log_core.skill_gruplari: skill listesini `<location>` etiketine göre böler. */
+  function skillGruplari(blok) {
+    const skiller = blok.match(/<skill>[\s\S]*?<\/skill>/g) || [];
+    if (!skiller.length || !skiller.some((x) => x.includes("<location>")))
+      return [[`Skill listesi (${skiller.length} skill: ad + açıklama)`, L(blok)]];
+    const gruplar = new Map();
+    for (const x of skiller) {
+      const m = /<location>\s*([\s\S]*?)\s*<\/location>/.exec(x);
+      const k = m ? m[1] : "";
+      const [n, c] = gruplar.get(k) || [0, 0];
+      gruplar.set(k, [n + 1, c + L(x)]);
+    }
+    let kalan = L(blok);
+    for (const [, c] of gruplar.values()) kalan -= c;
+    const diger = blok.replace(/<skill>[\s\S]*?<\/skill>|<\/?available_skills>/g, "");
+    const ek = [];
+    if (strip(diger)) ek.push(["Skill listesi: diğer metin", kalan]);
+    else {
+      let buyuk = null;
+      for (const [k, [, c]] of gruplar) if (buyuk === null || c > gruplar.get(buyuk)[1]) buyuk = k;
+      const [n, c] = gruplar.get(buyuk);
+      gruplar.set(buyuk, [n, c + kalan]);
+    }
+    const sonuc = [];
+    for (const [k, [n, c]] of gruplar) sonuc.push([`Skill listesi: ${(own(KONUM, k) ? KONUM[k] : k) || "konumu yok"} (${n} skill)`, c]);
+    return sonuc.concat(ek);
+  }
+
   /** Sistem prompt'unu üst düzey XML bölümlerine ayırır: [[ad, karakter], ...] */
   function sistemBolumleri(content) {
     const parts = [];
@@ -299,8 +329,7 @@
       let size = L(content.slice(m.index, end));
       const sk = /<available_skills>[\s\S]*?<\/available_skills>/.exec(body);
       if (sk) {
-        const n = sk[0].split("<skill>").length - 1;
-        parts.push([`Skill listesi (${n} skill: ad + açıklama)`, L(sk[0])]);
+        parts.push(...skillGruplari(sk[0]));
         size -= L(sk[0]);
       }
       parts.push([own(TR, name) ? TR[name] : name, size]);

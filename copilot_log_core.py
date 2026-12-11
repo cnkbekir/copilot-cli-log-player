@@ -100,6 +100,33 @@ TR = {
 }
 
 
+KONUM = {"project": "proje", "user": "kullanıcı", "plugin": "plugin", "sdk": "sdk"}
+
+
+def skill_gruplari(blok):
+    """`<available_skills>` bloğunu skill'lerin `<location>` etiketine göre böler: [(ad, karakter), ...].
+    Konum yazmayan eski loglarda tek satır döner. Skill'ler dışındaki metin boşluksa en büyük gruba
+    eklenir, değilse ayrı satır olur; toplam her zaman bloğun uzunluğudur."""
+    skiller = re.findall(r"<skill>.*?</skill>", blok, re.S)
+    if not skiller or not any("<location>" in x for x in skiller):
+        return [(f"Skill listesi ({len(skiller)} skill: ad + açıklama)", len(blok))]
+    gruplar = {}
+    for x in skiller:
+        m = re.search(r"<location>\s*(.*?)\s*</location>", x, re.S)
+        k = m.group(1) if m else ""
+        n, c = gruplar.get(k, (0, 0))
+        gruplar[k] = (n + 1, c + len(x))
+    kalan = len(blok) - sum(c for _, c in gruplar.values())
+    diger = re.sub(r"<skill>.*?</skill>|</?available_skills>", "", blok, flags=re.S)
+    if diger.strip():
+        ek = [("Skill listesi: diğer metin", kalan)]
+    else:
+        ek = []
+        buyuk = max(gruplar, key=lambda k: gruplar[k][1])
+        gruplar[buyuk] = (gruplar[buyuk][0], gruplar[buyuk][1] + kalan)
+    return [(f"Skill listesi: {KONUM.get(k, k) or 'konumu yok'} ({n} skill)", c) for k, (n, c) in gruplar.items()] + ek
+
+
 def sistem_bolumleri(content):
     """Sistem prompt'unu üst düzey XML bölümlerine ayırır (iç içe olanları saymadan)."""
     parts, pos = [], 0
@@ -119,8 +146,7 @@ def sistem_bolumleri(content):
         size = end - m.start()
         sk = re.search(r"<available_skills>.*?</available_skills>", body, re.S)
         if sk:
-            n = len(re.findall(r"<skill>", sk.group(0)))
-            parts.append((f"Skill listesi ({n} skill: ad + açıklama)", len(sk.group(0))))
+            parts.extend(skill_gruplari(sk.group(0)))
             size -= len(sk.group(0))
         parts.append((TR.get(name, name), size))
         pos = end

@@ -105,6 +105,21 @@ class DemoVerisi(unittest.TestCase):
         self.assertIn("ui-docs-search-components", tl["ertelenen"])
         self.assertEqual(len(tl["yuklu"]), ana[0]["arac_sayisi"], "context'teki tool sayısı availableToolCount ile aynı olmalı")
 
+    def test_skill_listesi_kaynaga_gore(self):
+        # <location> varsa skill listesi kaynağa göre bölünür; satırların toplamı bloğun uzunluğudur
+        sk = lambda ad, konum="": f"<skill>\n<name>{ad}</name>\n<description>d</description>\n{konum}</skill>"
+        blok = "<available_skills>\n" + "\n".join([sk("a", "<location>project</location>\n"), sk("b", "<location>plugin</location>\n"),
+                                                    sk("c", "<location>project</location>\n")]) + "\n</available_skills>"
+        g = core.skill_gruplari(blok)
+        self.assertEqual([ad for ad, _ in g], ["Skill listesi: proje (2 skill)", "Skill listesi: plugin (1 skill)"])
+        self.assertEqual(sum(c for _, c in g), len(blok))
+        eski = "<available_skills>\n" + sk("a") + "\n</available_skills>"
+        self.assertEqual(core.skill_gruplari(eski), [("Skill listesi (1 skill: ad + açıklama)", len(eski))])
+        ilk = next(b for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam")
+        adlar = [x["ad"] for x in ilk["sistem_bolumleri"]]
+        self.assertIn("Skill listesi: proje (4 skill)", adlar)
+        self.assertIn("Skill listesi: plugin (1 skill)", adlar)
+
     def test_maliyet_satirlari_toplamla_tutarli(self):
         # Token türü satırlarının tutarı logdaki totalNanoAiu'ya eşit olmalı (tamsayıya yuvarlama payı ile)
         baglamlar = [b for s in self.adimlar for b in s["detay"] if b.get("tur") == "baglam" and b.get("kredi")]

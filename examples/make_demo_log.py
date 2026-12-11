@@ -55,7 +55,10 @@ skills = {
     "git-workflow": "Dal, commit mesajı ve PR açma kuralları.",
     "i18n": "Çeviri anahtarları ekleme ve dil dosyalarını güncelleme.",
 }
-skill_list = "\n".join(f"<skill>\n<name>{k}</name>\n<description>{v}</description>\n</skill>" for k, v in skills.items())
+# Skill'in nereden geldiği (Copilot 1.0.114+ `<location>` yazar: sdk, project, plugin, user)
+SKILL_KONUM = {"git-workflow": "plugin"}
+skill_list = "\n".join(f"<skill>\n<name>{k}</name>\n<description>{v}</description>\n<location>{SKILL_KONUM.get(k, 'project')}</location>\n</skill>"
+                       for k, v in skills.items())
 SYSTEM = f"""You are an AI assistant using Copilot CLI. You help users with software engineering tasks.
 
 <code_change_instructions>

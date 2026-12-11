@@ -62,6 +62,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 | Sistem prompt'u | İlk çağrıdaki `inputTokens − toolTokenCount` (o anda geçmiş yok) |
 | Karakter/token oranı | `(len(system) + len(ilk transformedContent)) / sistem_token` |
 | Bölüm ve mesaj token'ları | Karakter ÷ oran (**tahmin**; arayüzde `≈` ile gösterilir) |
+| Skill listesi | `<available_skills>` bloğu, her skill'in `<location>` etiketine göre (sdk, project, plugin, user, mcp) ayrı satır (`skill_gruplari`). Plugin adı ve tool şemaları logda yok: plugin ve MCP sunucusu başına token çıkarılamaz. Şablon en büyük 14 bölümü ve skill satırlarını gösterir, kalanları tek satırda toplar. |
 | Konuşmanın görünmeyen kısmı | Ölçülen konuşma (`girdi − araç tanımları − sistem`) − görünen mesajların tahmini. `olcekle()` bunu ayrı bir `rol:"gizli"` satırı yapar; tahmin ölçülenden büyükse tahminleri orantılı küçültür. Böylece mesajların toplamı her çağrıda ölçülen değere eşittir. |
 | Maliyet | `copilotUsage.tokenDetails`: `tokenCount × costPerBatch / batchSize` = nanoAIU. `totalNanoAiu` ile tutarlı olduğu doğrulandı. |
 | AI kredisi / dolar | nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesindeki örnek; belge "faturayla doğrulayın" der), 1 kredi = 0,01 $ (fatura belgesi). `--aylik-kredi` verilirse aylık hakka oran. Bu dönüşümleri değiştirirseniz kaynağı arayüzdeki nota da yazın. |

@@ -622,7 +622,7 @@ function contextBlock(b){
       el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} token (${yuzde(v,b.toplam,1)})`))),
       ozetSatir(b)));
     const det=el("details",{},el("summary",{},`System prompt'un içi (her çağrıda aynı, ≈${fmt(b.sistem)} token) ve ${b.arac_sayisi} tool tanımı (${fmt(b.araclar)} token)`),
-      el("div",{class:"sections"},...b.sistem_bolumleri.slice(0,14).map(x=>el("span",{},el("em",{},x.ad),`≈${fmt(x.token)}`))));
+      el("div",{class:"sections"},...sistemBolumSatirlari(b.sistem_bolumleri)));
     wrap.append(det);
     // 1.0.122+: session.tool_baseline. Ertelenen (deferred) tool tanımları baştan context'te değildir;
     // tanımı, model tool_search_tool ile arayınca eklenir.
@@ -662,6 +662,15 @@ function contextBlock(b){
   return wrap;
 }
 // Yapışık başlıkta tek satır: önbellek oranı ve bu çağrının maliyeti (hep görünür)
+// En büyük 14 bölüm; skill listesinin kaynak satırları küçük olsa da hep görünür, kalanlar tek satırda toplanır
+function sistemBolumSatirlari(bl){
+  const goster=bl.filter((x,i)=>i<14||x.ad.startsWith("Skill listesi"));
+  const kalan=bl.filter(x=>!goster.includes(x));
+  const satir=(ad,t)=>el("span",{},el("em",{},ad),`≈${fmt(t)}`);
+  const r=goster.map(x=>satir(x.ad,x.token));
+  if(kalan.length) r.push(satir(`${kalan.length} küçük bölüm daha`,kalan.reduce((t,x)=>t+x.token,0)));
+  return r;
+}
 function ozetSatir(b){
   const parcalar=[];
   // Context window: logdaki maxPromptTokens (modelin girdi sınırı); eski loglarda yok
