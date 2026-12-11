@@ -1,0 +1,4381 @@
+{
+ "model": "gpt-demo",
+ "oran": 4.6,
+ "promptlar": [
+  {
+   "no": 1,
+   "metin": "merhaba",
+   "adimlar": [
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "sessionStart",
+     "baslik": "Hook: sessionStart",
+     "aciklama": "Oturum açılırken çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"source\": \"new\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "user",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "prompt",
+     "baslik": "Geliştirici bir istek yazar",
+     "aciklama": "“merhaba” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
+     "detay": [
+      {
+       "etiket": "Yazdığınız",
+       "metin": "merhaba",
+       "vurgu": true
+      },
+      {
+       "etiket": "Harness'ın eklediği (LLM bunları da görecek)",
+       "metin": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>",
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptSubmitted",
+     "baslik": "Hook: userPromptSubmitted",
+     "aciklama": "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"merhaba\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptTransformed",
+     "baslik": "Hook: userPromptTransformed",
+     "aciklama": "Prompt'un LLM'e gidecek hali hazırlandığında çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"merhaba\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\\n\\nmerhaba\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 1",
+     "baslik": "LLM çağrısı 1: harness context'i LLM'e gönderir",
+     "aciklama": "Aşağıda LLM'e giden mesajlar var.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 20060,
+       "onbellek": 0,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 16,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": true
+        },
+        {
+         "rol": "gizli",
+         "baslik": "Logda içeriği görünmeyen kısım",
+         "metin": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.",
+         "token": 1,
+         "yeni": false
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 20057,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 251842500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 0,
+          "birim": 1000,
+          "tutar": 0
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 20057,
+          "birim": 12500,
+          "tutar": 250712500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 22,
+          "birim": 50000,
+          "tutar": 1100000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "yanıt metni",
+     "baslik": "LLM metinle yanıt verir",
+     "aciklama": "Tool istemeden düz metin döndürdü (22 token). Bu, agent loop'un bittiği anlamına gelir.",
+     "detay": [
+      {
+       "etiket": "LLM'in yanıtı",
+       "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "agentStop",
+     "baslik": "Hook: agentStop",
+     "aciklama": "Agent turu bittiğinde çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "seviye": 1,
+     "etiket": "yanıt",
+     "baslik": "Yanıt geliştiriciye gösterilir",
+     "aciklama": "Bu istek için 1 LLM çağrısı yapıldı.",
+     "detay": [
+      {
+       "etiket": "Ekranda görünen yanıt",
+       "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?"
+      },
+      {
+       "tur": "ozet",
+       "etiket": "Bu prompt'un maliyeti",
+       "satirlar": [
+        [
+         "LLM çağrısı",
+         "1"
+        ],
+        [
+         "Toplam maliyet",
+         "0,252 AI kredisi (≈ 0,0025 $)"
+        ],
+        [
+         "Çağrı başına",
+         "0,252 AI kredisi"
+        ],
+        [
+         "Premium istek",
+         "1 (LLM çağrısı başına değil, prompt başına sayılır)"
+        ]
+       ],
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    }
+   ],
+   "ozet": {
+    "llm": 1,
+    "arac": 0
+   }
+  },
+  {
+   "no": 2,
+   "metin": "testleri çalıştır ve sonucu özetle",
+   "adimlar": [
+    {
+     "from": "user",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "prompt",
+     "baslik": "Geliştirici bir istek yazar",
+     "aciklama": "“testleri çalıştır ve sonucu özetle” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
+     "detay": [
+      {
+       "etiket": "Yazdığınız",
+       "metin": "testleri çalıştır ve sonucu özetle",
+       "vurgu": true
+      },
+      {
+       "etiket": "Harness'ın eklediği (LLM bunları da görecek)",
+       "metin": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>",
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptSubmitted",
+     "baslik": "Hook: userPromptSubmitted",
+     "aciklama": "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"testleri çalıştır ve sonucu özetle\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptTransformed",
+     "baslik": "Hook: userPromptTransformed",
+     "aciklama": "Prompt'un LLM'e gidecek hali hazırlandığında çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"testleri çalıştır ve sonucu özetle\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\\n\\ntestleri çalıştır ve sonucu özetle\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "side",
+     "seviye": 5,
+     "etiket": "yan çağrı: mini-classifier",
+     "baslik": "Yan LLM: mini-classifier",
+     "aciklama": "Ana modelden ayrı, küçük bir model başka bir görev için çağrılır. Copilot'ta birden fazla LLM çalışır.",
+     "detay": [
+      {
+       "etiket": "Yan modele verilen görev",
+       "metin": "Task: Detect whether the CURRENT MESSAGE expresses frustration with an AI coding assistant. Answer yes or no."
+      },
+      {
+       "etiket": "Yanıt",
+       "metin": "no"
+      }
+     ],
+     "tur": "llm",
+     "model": "mini-classifier"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 1",
+     "baslik": "LLM çağrısı 1: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Aşağıda LLM'e giden mesajlar var.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 20094,
+       "onbellek": 20060,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 50,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": true
+        },
+        {
+         "rol": "gizli",
+         "baslik": "Logda içeriği görünmeyen kısım",
+         "metin": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.",
+         "token": 2,
+         "yeni": false
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 31,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 23977500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 20060,
+          "birim": 1000,
+          "tutar": 20060000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 31,
+          "birim": 12500,
+          "tutar": 387500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 70,
+          "birim": 50000,
+          "tutar": 3500000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: bash",
+     "baslik": "LLM bir tool istiyor: bash",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Kullanıcı testleri istiyor. package.json'daki test betiğini tek seferlik modda çalıştırmalıyım.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"bash\",\n  \"arguments\": {\n    \"command\": \"npm test -- --run\",\n    \"description\": \"Run unit tests\"\n  }\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_18d79b7e32634001beb6b98c\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"npm test -- --run\",\n        \"description\": \"Run unit tests\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "tools",
+     "seviye": 2,
+     "etiket": "bash",
+     "baslik": "Tool çalışıyor: bash",
+     "aciklama": "Yerleşik tool: harness bunu kendi içinde, sizin makinenizde çalıştırır.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "tools",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_18d79b7e32634001beb6b98c\",\n  \"toolName\": \"bash\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 2",
+     "baslik": "LLM çağrısı 2: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 2 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 20185,
+       "onbellek": 20094,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 141,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 88,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 23474000,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 20094,
+          "birim": 1000,
+          "tutar": 20094000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 88,
+          "birim": 12500,
+          "tutar": 1100000
+         },
+         {
+          "tur": "Çıktı",
+          "token": 45,
+          "birim": 50000,
+          "tutar": 2250000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: view",
+     "baslik": "LLM bir tool istiyor: view",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Başarısız test sil butonuyla ilgili. Bileşene bakıp nedenini bulmalıyım.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"view\",\n  \"arguments\": {\n    \"path\": \"src/components/TodoItem.tsx\"\n  }\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_1be7039f5c8547d5945c4a9b\",\n      \"name\": \"view\",\n      \"args\": {\n        \"path\": \"src/components/TodoItem.tsx\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "tools",
+     "seviye": 2,
+     "etiket": "view",
+     "baslik": "Tool çalışıyor: view",
+     "aciklama": "Yerleşik tool: harness bunu kendi içinde, sizin makinenizde çalıştırır.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "tools",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_1be7039f5c8547d5945c4a9b\",\n  \"toolName\": \"view\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 3",
+     "baslik": "LLM çağrısı 3: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 2 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 20255,
+       "onbellek": 20185,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 211,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 67,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 30552500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 20185,
+          "birim": 1000,
+          "tutar": 20185000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 67,
+          "birim": 12500,
+          "tutar": 837500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 190,
+          "birim": 50000,
+          "tutar": 9500000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "yanıt metni",
+     "baslik": "LLM metinle yanıt verir",
+     "aciklama": "Tool istemeden düz metin döndürdü (190 token). Bu, agent loop'un bittiği anlamına gelir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Nedeni buldum: butonda onClick eksik. Özetleyip düzeltme önermeliyim.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in yanıtı",
+       "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "agentStop",
+     "baslik": "Hook: agentStop",
+     "aciklama": "Agent turu bittiğinde çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "seviye": 1,
+     "etiket": "yanıt",
+     "baslik": "Yanıt geliştiriciye gösterilir",
+     "aciklama": "Bu istek için 3 LLM çağrısı ve 2 tool çağrısı yapıldı.",
+     "detay": [
+      {
+       "etiket": "Ekranda görünen yanıt",
+       "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım."
+      },
+      {
+       "tur": "ozet",
+       "etiket": "Bu prompt'un maliyeti",
+       "satirlar": [
+        [
+         "LLM çağrısı",
+         "3"
+        ],
+        [
+         "Toplam maliyet",
+         "0,078 AI kredisi (≈ 0,00078 $)"
+        ],
+        [
+         "Çağrı başına",
+         "0,024 · 0,023 · 0,031 AI kredisi"
+        ],
+        [
+         "Premium istek",
+         "1 (LLM çağrısı başına değil, prompt başına sayılır)"
+        ]
+       ],
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    }
+   ],
+   "ozet": {
+    "llm": 3,
+    "arac": 2
+   }
+  },
+  {
+   "no": 3,
+   "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir…",
+   "adimlar": [
+    {
+     "from": "user",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "prompt",
+     "baslik": "Geliştirici bir istek yazar",
+     "aciklama": "“react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
+     "detay": [
+      {
+       "etiket": "Yazdığınız",
+       "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+       "vurgu": true
+      },
+      {
+       "etiket": "Harness'ın eklediği (LLM bunları da görecek)",
+       "metin": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>",
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptSubmitted",
+     "baslik": "Hook: userPromptSubmitted",
+     "aciklama": "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptTransformed",
+     "baslik": "Hook: userPromptTransformed",
+     "aciklama": "Prompt'un LLM'e gidecek hali hazırlandığında çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\\n\\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 1",
+     "baslik": "LLM çağrısı 1: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Aşağıda LLM'e giden mesajlar var.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 20361,
+       "onbellek": 20255,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 317,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 103,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 22472500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 20255,
+          "birim": 1000,
+          "tutar": 20255000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 103,
+          "birim": 12500,
+          "tutar": 1287500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 18,
+          "birim": 50000,
+          "tutar": 900000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: skill",
+     "baslik": "LLM bir tool istiyor: skill",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"skill\",\n  \"arguments\": {\n    \"skill\": \"react-ui\"\n  }\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_1a0d012ffada4643b63562c6\",\n      \"name\": \"skill\",\n      \"args\": {\n        \"skill\": \"react-ui\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "tools",
+     "seviye": 2,
+     "etiket": "skill",
+     "baslik": "Tool çalışıyor: skill",
+     "aciklama": "Skill de bir tool gibi çağrılır: harness skill dosyasını bulup içeriğini context'e ekleyecek.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"skill\": \"react-ui\"\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "tools",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "skill",
+     "seviye": 4,
+     "etiket": "SKILL.md oku",
+     "baslik": "Skill dosyası okunur: .github/skills/react-ui/SKILL.md",
+     "aciklama": "Şimdiye kadar context'te bu skill'in sadece adı ve açıklaması vardı. Model seçince tam içeriği yüklenir (kademeli yükleme).",
+     "detay": [
+      {
+       "etiket": "Dosya",
+       "metin": ".github/skills/react-ui/SKILL.md"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "skill",
+     "to": "cli",
+     "seviye": 4,
+     "etiket": "içerik → context'e",
+     "baslik": "Skill içeriği context'e eklenir",
+     "aciklama": "3.259 karakter (≈708 token) bir sonraki LLM çağrısına eklenecek.",
+     "detay": [
+      {
+       "etiket": "SKILL.md içeriği",
+       "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekle\n… (+759 karakter kesildi)"
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_1a0d012ffada4643b63562c6\",\n  \"toolName\": \"skill\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 2",
+     "baslik": "LLM çağrısı 2: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 3 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21092,
+       "onbellek": 20361,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1048,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": true
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 708,
+         "seviye": 4,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 728,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 32491000,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 20361,
+          "birim": 1000,
+          "tutar": 20361000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 728,
+          "birim": 12500,
+          "tutar": 9100000
+         },
+         {
+          "tur": "Çıktı",
+          "token": 60,
+          "birim": 50000,
+          "tutar": 3000000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: tool_search_tool",
+     "baslik": "LLM bir tool istiyor: tool_search_tool",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Skill, ui-docs MCP'sindeki search-components tool'unu öneriyor. Önce tool'u bulmalıyım; henüz context'imde yok.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"tool_search_tool\",\n  \"arguments\": {\n    \"query\": \"ui-docs MCP search components\"\n  }\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_2016a52315a642aea671cd18\",\n      \"name\": \"tool_search_tool\",\n      \"args\": {\n        \"query\": \"ui-docs MCP search components\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "host",
+     "seviye": 2,
+     "etiket": "tool_search_tool",
+     "baslik": "Tool çalışıyor: tool_search_tool",
+     "aciklama": "Bu tool harness'ın içinde değil, onu çalıştıran VS Code tarafında tanımlı (external_tool). tool_search_tool, baştan context'te olmayan tool'ları (ör. MCP tool'ları) bulmak için kullanılır.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "host",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_2016a52315a642aea671cd18\",\n  \"toolName\": \"tool_search_tool\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 3",
+     "baslik": "LLM çağrısı 3: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 2 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21118,
+       "onbellek": 21092,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1074,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": false
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 708,
+         "seviye": 4,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → tool_search_tool",
+         "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}",
+         "token": 10,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: tool_search_tool",
+         "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+         "token": 16,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 23,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 22909500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 21092,
+          "birim": 1000,
+          "tutar": 21092000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 23,
+          "birim": 12500,
+          "tutar": 287500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 30,
+          "birim": 50000,
+          "tutar": 1500000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: ui-docs-search-components",
+     "baslik": "LLM bir tool istiyor: ui-docs-search-components",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Aracı buldum. Önce tüm bileşenleri listeleyeyim.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"ui-docs-search-components\",\n  \"arguments\": {}\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_fe8343b6074740b8a9ada893\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {}\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preMcpToolCall",
+     "baslik": "Hook: preMcpToolCall",
+     "aciklama": "MCP çağrısından hemen önce çalışan ek kapı. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"serverName\": \"ui-docs\",\n  \"toolName\": \"search-components\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "mcp",
+     "seviye": 2,
+     "etiket": "search-components",
+     "baslik": "Tool çalışıyor: search-components",
+     "aciklama": "Tool bir MCP sunucusunda (ui-docs, http). Harness isteği JSON-RPC ile oraya iletir; sunucu Copilot'tan ayrı bir programdır.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "mcp",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "Output too large to read at once (48.2 KB). Saved to: /tmp/copilot-tool-output-demo.txt\nConsider narrowing the request with the `search` parameter.",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_fe8343b6074740b8a9ada893\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 4",
+     "baslik": "LLM çağrısı 4: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 2 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21150,
+       "onbellek": 21118,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1106,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": false
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 708,
+         "seviye": 4,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → tool_search_tool",
+         "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}",
+         "token": 10,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: tool_search_tool",
+         "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+         "token": 16,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{}",
+         "token": 0,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "Output too large to read at once (48.2 KB). Saved to: /tmp/copilot-tool-output-demo.txt\nConsider narrowing the request with the `search` parameter.",
+         "token": 32,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 29,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 23510500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 21118,
+          "birim": 1000,
+          "tutar": 21118000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 29,
+          "birim": 12500,
+          "tutar": 362500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 40,
+          "birim": 50000,
+          "tutar": 2000000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: ui-docs-search-components",
+     "baslik": "LLM bir tool istiyor: ui-docs-search-components",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Sonuç çok büyük döndü. Skill'in dediği gibi search parametresiyle daraltmalıyım.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"ui-docs-search-components\",\n  \"arguments\": {\n    \"search\": \"confirm dialog\"\n  }\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_9c184eb8b0214afe8255b710\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {\n        \"search\": \"confirm dialog\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preMcpToolCall",
+     "baslik": "Hook: preMcpToolCall",
+     "aciklama": "MCP çağrısından hemen önce çalışan ek kapı. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"serverName\": \"ui-docs\",\n  \"toolName\": \"search-components\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "mcp",
+     "seviye": 2,
+     "etiket": "search-components",
+     "baslik": "Tool çalışıyor: search-components",
+     "aciklama": "Tool bir MCP sunucusunda (ui-docs, http). Harness isteği JSON-RPC ile oraya iletir; sunucu Copilot'tan ayrı bir programdır.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"search\": \"confirm dialog\"\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "mcp",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "{\n  \"components\": [\n    {\n      \"name\": \"ConfirmDialog\",\n      \"description\": \"Onay/iptal butonlu modal diyalog.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onConfirm\",\n        \"onCancel\",\n        \"danger\"\n      ]\n    },\n    {\n      \"name\": \"AlertDialog\",\n      \"description\": \"Tek butonlu bilgilendirme diyaloğu.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onClose\"\n      ]\n    }\n  ]\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_9c184eb8b0214afe8255b710\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 5",
+     "baslik": "LLM çağrısı 5: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 2 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21249,
+       "onbellek": 21150,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1205,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false,
+         "tahmin": 15
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false,
+         "tahmin": 12
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false,
+         "tahmin": 21
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false,
+         "tahmin": 15
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false,
+         "tahmin": 78
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false,
+         "tahmin": 9
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false,
+         "tahmin": 61
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false,
+         "tahmin": 74
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false,
+         "tahmin": 32
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": false,
+         "tahmin": 5
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": false,
+         "tahmin": 18
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 707,
+         "seviye": 4,
+         "yeni": false,
+         "tahmin": 708
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → tool_search_tool",
+         "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}",
+         "token": 10,
+         "yeni": false,
+         "tahmin": 10
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: tool_search_tool",
+         "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+         "token": 16,
+         "yeni": false,
+         "tahmin": 16
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{}",
+         "token": 0,
+         "yeni": false,
+         "tahmin": 0
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "Output too large to read at once (48.2 KB). Saved to: /tmp/copilot-tool-output-demo.txt\nConsider narrowing the request with the `search` parameter.",
+         "token": 32,
+         "yeni": false,
+         "tahmin": 32
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{\n  \"search\": \"confirm dialog\"\n}",
+         "token": 7,
+         "yeni": true,
+         "tahmin": 7
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "{\n  \"components\": [\n    {\n      \"name\": \"ConfirmDialog\",\n      \"description\": \"Onay/iptal butonlu modal diyalog.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onConfirm\",\n        \"onCancel\",\n        \"danger\"\n      ]\n    },\n    {\n      \"name\": \"AlertDialog\",\n      \"description\": \"Tek butonlu bilgilendirme diyaloğu.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onClose\"\n      ]\n    }\n  ]\n}",
+         "token": 93,
+         "yeni": true,
+         "tahmin": 93
+        }
+       ],
+       "olcekli": "olcek",
+       "yazilan": 96,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 29880000,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 21150,
+          "birim": 1000,
+          "tutar": 21150000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 96,
+          "birim": 12500,
+          "tutar": 1200000
+         },
+         {
+          "tur": "Çıktı",
+          "token": 150,
+          "birim": 50000,
+          "tutar": 7500000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "yanıt metni",
+     "baslik": "LLM metinle yanıt verir",
+     "aciklama": "Tool istemeden düz metin döndürdü (150 token). Bu, agent loop'un bittiği anlamına gelir.",
+     "detay": [
+      {
+       "etiket": "LLM'in yanıtı",
+       "metin": "`ui-docs` MCP'sinde aradım ve **`ConfirmDialog`** bileşenini buldum: onay/iptal butonlu modal, silme gibi işlemler için `danger` özelliği var.\n\n```tsx\n<ConfirmDialog title=\"Silinsin mi?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "agentStop",
+     "baslik": "Hook: agentStop",
+     "aciklama": "Agent turu bittiğinde çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "seviye": 1,
+     "etiket": "yanıt",
+     "baslik": "Yanıt geliştiriciye gösterilir",
+     "aciklama": "Bu istek için 5 LLM çağrısı ve 4 tool çağrısı yapıldı.",
+     "detay": [
+      {
+       "etiket": "Ekranda görünen yanıt",
+       "metin": "`ui-docs` MCP'sinde aradım ve **`ConfirmDialog`** bileşenini buldum: onay/iptal butonlu modal, silme gibi işlemler için `danger` özelliği var.\n\n```tsx\n<ConfirmDialog title=\"Silinsin mi?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```"
+      },
+      {
+       "tur": "ozet",
+       "etiket": "Bu prompt'un maliyeti",
+       "satirlar": [
+        [
+         "LLM çağrısı",
+         "5"
+        ],
+        [
+         "Toplam maliyet",
+         "0,131 AI kredisi (≈ 0,0013 $)"
+        ],
+        [
+         "Çağrı başına",
+         "0,022 · 0,032 · 0,023 · 0,024 · 0,030 AI kredisi"
+        ],
+        [
+         "Premium istek",
+         "1 (LLM çağrısı başına değil, prompt başına sayılır)"
+        ]
+       ],
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    }
+   ],
+   "ozet": {
+    "llm": 5,
+    "arac": 4
+   }
+  },
+  {
+   "no": 4,
+   "metin": "TODO yorumlarını tarayıp bir rapor hazırlaması için bir sub…",
+   "adimlar": [
+    {
+     "from": "user",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "prompt",
+     "baslik": "Geliştirici bir istek yazar",
+     "aciklama": "“TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
+     "detay": [
+      {
+       "etiket": "Yazdığınız",
+       "metin": "TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+       "vurgu": true
+      },
+      {
+       "etiket": "Harness'ın eklediği (LLM bunları da görecek)",
+       "metin": "<current_datetime>2026-01-15T09:31:12+00:00</current_datetime>",
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptSubmitted",
+     "baslik": "Hook: userPromptSubmitted",
+     "aciklama": "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptTransformed",
+     "baslik": "Hook: userPromptTransformed",
+     "aciklama": "Prompt'un LLM'e gidecek hali hazırlandığında çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:31:12+00:00</current_datetime>\\n\\nTODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 1",
+     "baslik": "LLM çağrısı 1: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Aşağıda LLM'e giden mesajlar var.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21338,
+       "onbellek": 21249,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1294,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false,
+         "tahmin": 15
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false,
+         "tahmin": 12
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false,
+         "tahmin": 21
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false,
+         "tahmin": 15
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false,
+         "tahmin": 78
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false,
+         "tahmin": 9
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false,
+         "tahmin": 61
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false,
+         "tahmin": 74
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false,
+         "tahmin": 32
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": false,
+         "tahmin": 5
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": false,
+         "tahmin": 18
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 707,
+         "seviye": 4,
+         "yeni": false,
+         "tahmin": 708
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → tool_search_tool",
+         "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}",
+         "token": 10,
+         "yeni": false,
+         "tahmin": 10
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: tool_search_tool",
+         "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+         "token": 16,
+         "yeni": false,
+         "tahmin": 16
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{}",
+         "token": 0,
+         "yeni": false,
+         "tahmin": 0
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "Output too large to read at once (48.2 KB). Saved to: /tmp/copilot-tool-output-demo.txt\nConsider narrowing the request with the `search` parameter.",
+         "token": 32,
+         "yeni": false,
+         "tahmin": 32
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{\n  \"search\": \"confirm dialog\"\n}",
+         "token": 7,
+         "yeni": false,
+         "tahmin": 7
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "{\n  \"components\": [\n    {\n      \"name\": \"ConfirmDialog\",\n      \"description\": \"Onay/iptal butonlu modal diyalog.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onConfirm\",\n        \"onCancel\",\n        \"danger\"\n      ]\n    },\n    {\n      \"name\": \"AlertDialog\",\n      \"description\": \"Tek butonlu bilgilendirme diyaloğu.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onClose\"\n      ]\n    }\n  ]\n}",
+         "token": 93,
+         "yeni": false,
+         "tahmin": 93
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "`ui-docs` MCP'sinde aradım ve **`ConfirmDialog`** bileşenini buldum: onay/iptal butonlu modal, silme gibi işlemler için `danger` özelliği var.\n\n```tsx\n<ConfirmDialog title=\"Silinsin mi?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```",
+         "token": 60,
+         "yeni": false,
+         "tahmin": 60
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+         "tam": "<current_datetime>2026-01-15T09:31:12+00:00</current_datetime>\n\nTODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+         "token": 29,
+         "yeni": true,
+         "tahmin": 29
+        }
+       ],
+       "olcekli": "olcek",
+       "yazilan": 86,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 28354000,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 21249,
+          "birim": 1000,
+          "tutar": 21249000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 86,
+          "birim": 12500,
+          "tutar": 1075000
+         },
+         {
+          "tur": "Çıktı",
+          "token": 120,
+          "birim": 50000,
+          "tutar": 6000000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "tool_call: task",
+     "baslik": "LLM bir tool istiyor: task",
+     "aciklama": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+     "detay": [
+      {
+       "etiket": "Modelin düşünce özeti",
+       "metin": "Kullanıcı işi bir subagent'a vermemi istiyor. Görevi tek başına anlaşılır yazmalıyım; subagent bu konuşmayı görmeyecek.",
+       "seviye": 3
+      },
+      {
+       "etiket": "LLM'in döndürdüğü istek",
+       "metin": "{\n  \"tool\": \"task\",\n  \"arguments\": {\n    \"description\": \"TODO raporu\",\n    \"prompt\": \"src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.\",\n    \"agent_type\": \"general-purpose\",\n    \"name\": \"todo-audit\",\n    \"mode\": \"background\"\n  }\n}",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse",
+     "baslik": "Hook: preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_2d6b1466b517489f97a2eb98\",\n      \"name\": \"task\",\n      \"args\": {\n        \"description\": \"TODO raporu\",\n        \"prompt\": \"src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.\",\n        \"agent_type\": \"general-purpose\",\n        \"name\": \"todo-audit\",\n        \"mode\": \"background\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "agent",
+     "seviye": 2,
+     "etiket": "todo-audit",
+     "baslik": "Tool çalışıyor: todo-audit",
+     "aciklama": "Harness işi ayrı bir subagent'a (todo-audit, tür: general-purpose) devreder. Subagent ayrı bir LLM oturumudur: ana konuşmayı görmez, yalnızca ana LLM'in yazdığı görev metnini alır. Kendi agent loop'unu çalıştırır; ana LLM onun ara adımlarını değil, yalnızca sonucunu görür. Görevi: TODO raporu",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"description\": \"TODO raporu\",\n  \"prompt\": \"src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.\",\n  \"agent_type\": \"general-purpose\",\n  \"name\": \"todo-audit\",\n  \"mode\": \"background\"\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "agent",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "arka planda başladı",
+     "baslik": "Subagent arka planda başladı",
+     "aciklama": "task tool'u subagent'ı başlatıp hemen döner; dönen şey sonuç değil, subagent'ın kimliği. Ana LLM beklemez: kullanıcıya bekleneceğini söyleyip turunu bitirir. Subagent bitince harness haber verir.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "Agent started in background with agent_id: todo-audit. You will be notified when it completes.",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse",
+     "baslik": "Hook: postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_2d6b1466b517489f97a2eb98\",\n  \"toolName\": \"task\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 2",
+     "baslik": "LLM çağrısı 2: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 2 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21437,
+       "onbellek": 21338,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1393,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": false
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 708,
+         "seviye": 4,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → tool_search_tool",
+         "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}",
+         "token": 10,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: tool_search_tool",
+         "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+         "token": 16,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{}",
+         "token": 0,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "Output too large to read at once (48.2 KB). Saved to: /tmp/copilot-tool-output-demo.txt\nConsider narrowing the request with the `search` parameter.",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{\n  \"search\": \"confirm dialog\"\n}",
+         "token": 7,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "{\n  \"components\": [\n    {\n      \"name\": \"ConfirmDialog\",\n      \"description\": \"Onay/iptal butonlu modal diyalog.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onConfirm\",\n        \"onCancel\",\n        \"danger\"\n      ]\n    },\n    {\n      \"name\": \"AlertDialog\",\n      \"description\": \"Tek butonlu bilgilendirme diyaloğu.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onClose\"\n      ]\n    }\n  ]\n}",
+         "token": 93,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "`ui-docs` MCP'sinde aradım ve **`ConfirmDialog`** bileşenini buldum: onay/iptal butonlu modal, silme gibi işlemler için `danger` özelliği var.\n\n```tsx\n<ConfirmDialog title=\"Silinsin mi?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```",
+         "token": 60,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+         "tam": "<current_datetime>2026-01-15T09:31:12+00:00</current_datetime>\n\nTODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+         "token": 29,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → task",
+         "metin": "{\n  \"description\": \"TODO raporu\",\n  \"prompt\": \"src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.\",\n  \"agent_type\": \"general-purpose\",\n  \"name\": \"todo-audit\",\n  \"mode\": \"background\"\n}",
+         "token": 64,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: task",
+         "metin": "Agent started in background with agent_id: todo-audit. You will be notified when it completes.",
+         "token": 20,
+         "yeni": true
+        },
+        {
+         "rol": "gizli",
+         "baslik": "Logda içeriği görünmeyen kısım",
+         "metin": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.",
+         "token": 14,
+         "yeni": false
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 96,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 24318000,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 21338,
+          "birim": 1000,
+          "tutar": 21338000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 96,
+          "birim": 12500,
+          "tutar": 1200000
+         },
+         {
+          "tur": "Çıktı",
+          "token": 35,
+          "birim": 50000,
+          "tutar": 1750000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "yanıt metni",
+     "baslik": "LLM metinle yanıt verir",
+     "aciklama": "Tool istemeden düz metin döndürdü (35 token). Bu, agent loop'un bittiği anlamına gelir.",
+     "detay": [
+      {
+       "etiket": "LLM'in yanıtı",
+       "metin": "`todo-audit` subagent'ını arka planda başlattım. Bitince sonucu özetleyeceğim.",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "seviye": 1,
+     "etiket": "ara yanıt",
+     "baslik": "Ara yanıt geliştiriciye gösterilir",
+     "aciklama": "Ana agent turunu bitirdi; ekrandaki yanıt bu. Ama iş bitmedi: arka plandaki subagent bitince harness, siz bir şey yazmadan ana agent'ı yeniden çalıştıracak.",
+     "detay": [
+      {
+       "etiket": "Ekranda görünen yanıt",
+       "metin": "`todo-audit` subagent'ını arka planda başlattım. Bitince sonucu özetleyeceğim."
+      }
+     ],
+     "tur": "ana"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "subagentStart",
+     "baslik": "Hook: subagentStart",
+     "aciklama": "Subagent başlarken çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"agentId\": \"todo-audit\",\n  \"agentType\": \"general-purpose\",\n  \"agentName\": \"general-purpose\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "agent",
+     "seviye": 4,
+     "etiket": "görev",
+     "baslik": "Subagent görevini alır: todo-audit",
+     "aciklama": "Subagent sıfırdan başlar: kendi system prompt'u ve bu görev metni dışında hiçbir şey bilmez. Ana konuşmayı, sizin yazdıklarınızı görmez; ana LLM gereken her şeyi görev metnine yazmak zorundadır.",
+     "detay": [
+      {
+       "etiket": "Görev metni (ana LLM yazdı)",
+       "metin": "src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.",
+       "vurgu": true
+      },
+      {
+       "tur": "ozet",
+       "etiket": "Subagent ayarları",
+       "satirlar": [
+        [
+         "Tür",
+         "general-purpose"
+        ],
+        [
+         "Model (istenen)",
+         "demo-flash"
+        ]
+       ]
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "agentStop",
+     "baslik": "Hook: agentStop",
+     "aciklama": "Agent turu bittiğinde çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "agent",
+     "to": "llm",
+     "seviye": 4,
+     "etiket": "subagent LLM çağrısı 1",
+     "baslik": "Subagent kendi LLM çağrısını yapar (1)",
+     "aciklama": "Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi. Model: demo-flash (ana agent'ınkinden farklı olabilir). Aşağıda bu çağrıda LLM'e giden mesajlar var.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 10741,
+       "onbellek": 0,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 1572,
+       "sistem_bolumleri": [
+        {
+         "ad": "diğer metin",
+         "token": 1572
+        }
+       ],
+       "gecmis": 49,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Görev (ana LLM'in yazdığı)",
+         "metin": "src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.",
+         "tam": "<current_datetime>2026-01-15T09:31:15+00:00</current_datetime>\n\nsrc/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.",
+         "token": 49,
+         "yeni": true
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 0,
+       "onbellek_ttl": 1800,
+       "sinir": 256000,
+       "kredi": {
+        "toplam": 27602500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 10741,
+          "birim": 2500,
+          "tutar": 26852500
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 0,
+          "birim": 250,
+          "tutar": 0
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 0,
+          "birim": 0,
+          "tutar": 0
+         },
+         {
+          "tur": "Çıktı",
+          "token": 60,
+          "birim": 12500,
+          "tutar": 750000
+         }
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "demo-flash"
+    },
+    {
+     "from": "llm",
+     "to": "agent",
+     "seviye": 4,
+     "etiket": "tool_call: bash",
+     "baslik": "Subagent'ın LLM'i bir tool istiyor: bash",
+     "aciklama": "Subagent da aynı agent loop'uyla çalışır: LLM tool ister, subagent çalıştırır, sonuç bir sonraki çağrıya eklenir.",
+     "detay": [
+      {
+       "etiket": "İstek",
+       "metin": "{\n  \"tool\": \"bash\",\n  \"arguments\": {\n    \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n    \"description\": \"Find TODO comments\"\n  }\n}"
+      }
+     ],
+     "tur": "donus",
+     "model": "demo-flash"
+    },
+    {
+     "from": "agent",
+     "to": "tools",
+     "seviye": 4,
+     "etiket": "bash",
+     "baslik": "Subagent tool'u çalıştırır: bash",
+     "aciklama": "Subagent'ın tool sonuçları yalnızca onun context'ine girer, ana konuşmaya girmez.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "src/store.ts:41:  // TODO: localStorage hatasını kullanıcıya göster\nsrc/api/client.ts:17:  // FIXME: zaman aşımı sabit 30 sn, ayarlanabilir olmalı\nsrc/components/TodoList.tsx:88:  // TODO: boş liste için ayrı bir görünüm\nsrc/utils/date.ts:9:  // TODO: saat dilimi testleri eksik"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "preToolUse (subagent)",
+     "baslik": "Hook (subagent): preToolUse",
+     "aciklama": "Tool çalışmadan önce çalışır; tool'u engelleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_0c28b7658eb544ea9ec88634\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n        \"description\": \"Find TODO comments\"\n      }\n    }\n  ]\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "postToolUse (subagent)",
+     "baslik": "Hook (subagent): postToolUse",
+     "aciklama": "Tool bittikten sonra çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"toolCallId\": \"call_0c28b7658eb544ea9ec88634\",\n  \"toolName\": \"bash\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "agent",
+     "to": "llm",
+     "seviye": 4,
+     "etiket": "subagent LLM çağrısı 2",
+     "baslik": "Subagent kendi LLM çağrısını yapar (2)",
+     "aciklama": "Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi. Model: demo-flash (ana agent'ınkinden farklı olabilir). Aşağıda bu çağrıda LLM'e giden mesajlar var.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 10819,
+       "onbellek": 10624,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 1572,
+       "sistem_bolumleri": [
+        {
+         "ad": "diğer metin",
+         "token": 1572
+        }
+       ],
+       "gecmis": 127,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Görev (ana LLM'in yazdığı)",
+         "metin": "src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.",
+         "tam": "<current_datetime>2026-01-15T09:31:15+00:00</current_datetime>\n\nsrc/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.",
+         "token": 49,
+         "yeni": false,
+         "tahmin": 49
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n  \"description\": \"Find TODO comments\"\n}",
+         "token": 19,
+         "yeni": true,
+         "tahmin": 19
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "src/store.ts:41:  // TODO: localStorage hatasını kullanıcıya göster\nsrc/api/client.ts:17:  // FIXME: zaman aşımı sabit 30 sn, ayarlanabilir olmalı\nsrc/components/TodoList.tsx:88:  // TODO: boş liste için ayrı bir görünüm\nsrc/utils/date.ts:9:  // TODO: saat dilimi testleri eksik",
+         "token": 59,
+         "yeni": true,
+         "tahmin": 60
+        }
+       ],
+       "olcekli": "olcek",
+       "yazilan": 0,
+       "onbellek_ttl": 1800,
+       "sinir": 256000,
+       "kredi": {
+        "toplam": 5143500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 195,
+          "birim": 2500,
+          "tutar": 487500
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 10624,
+          "birim": 250,
+          "tutar": 2656000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 0,
+          "birim": 0,
+          "tutar": 0
+         },
+         {
+          "tur": "Çıktı",
+          "token": 160,
+          "birim": 12500,
+          "tutar": 2000000
+         }
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "demo-flash"
+    },
+    {
+     "from": "llm",
+     "to": "agent",
+     "seviye": 4,
+     "etiket": "yanıt metni",
+     "baslik": "Subagent'ın LLM'i metinle yanıt verir",
+     "aciklama": "Subagent'ın son yanıtı onun sonucudur. Ana LLM bunu doğrudan görmez; sonuç ana context'e ayrıca aktarılır.",
+     "detay": [
+      {
+       "etiket": "Yanıt",
+       "metin": "## TODO raporu (4 kayıt)\n\n**Önemli**\n- `src/api/client.ts:17`: zaman aşımı sabit (FIXME)\n- `src/store.ts:41`: localStorage hatası kullanıcıya gösterilmiyor\n\n**Sonra**\n- `src/utils/date.ts:9`: saat dilimi testleri eksik\n- `src/components/TodoList.tsx:88`: boş liste görünümü",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "demo-flash"
+    },
+    {
+     "from": "agent",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "bitti",
+     "baslik": "Subagent bitti: todo-audit",
+     "aciklama": "Subagent işini bitirdi. Sonucu ana LLM'e kendiliğinden gitmez. harness ana agent'a bir bildirim gönderir ve siz bir şey yazmadan ana agent'ı yeniden çalıştırır; bu bildirim bir sonraki ana LLM çağrısına mesaj olarak eklenir.",
+     "detay": [
+      {
+       "tur": "ozet",
+       "etiket": "Subagent özeti",
+       "satirlar": [
+        [
+         "Süre",
+         "6,5 sn"
+        ],
+        [
+         "Toplam token",
+         "0"
+        ],
+        [
+         "Tool çağrısı",
+         "1"
+        ]
+       ]
+      },
+      {
+       "etiket": "Harness'ın ana agent'a gönderdiği bildirim",
+       "metin": "<system_notification>Agent \"todo-audit\" (general-purpose) has completed. Use read_agent to get the result.</system_notification>",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "subagentStop",
+     "baslik": "Hook: subagentStop",
+     "aciklama": "Subagent bittiğinde çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"agentId\": \"todo-audit\",\n  \"agentName\": \"general-purpose\",\n  \"agentType\": \"general-purpose\",\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "userPromptSubmitted",
+     "baslik": "Hook: userPromptSubmitted",
+     "aciklama": "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"prompt\": \"\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "agent",
+     "seviye": 2,
+     "etiket": "read_agent (harness)",
+     "baslik": "Harness kendisi bir tool çağırır: read_agent (harness)",
+     "aciklama": "Bu çağrıyı LLM istemedi; öncesinde LLM çağrısı yok. Subagent bitince harness sonucunu kendisi okur, çağrıyı ve sonucunu konuşmaya ekler. Ana LLM bir sonraki çağrıda ikisini de görür.",
+     "detay": [
+      {
+       "etiket": "Argümanlar",
+       "metin": "{\n  \"agent_id\": \"todo-audit\",\n  \"since_turn\": 0\n}"
+      }
+     ],
+     "tur": "arac"
+    },
+    {
+     "from": "agent",
+     "to": "cli",
+     "seviye": 2,
+     "etiket": "sonuç",
+     "baslik": "Tool sonucu harness'a döner",
+     "aciklama": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
+     "detay": [
+      {
+       "etiket": "Aracın döndürdüğü",
+       "metin": "## TODO raporu (4 kayıt)\n\n**Önemli**\n- `src/api/client.ts:17`: zaman aşımı sabit (FIXME)\n- `src/store.ts:41`: localStorage hatası kullanıcıya gösterilmiyor\n\n**Sonra**\n- `src/utils/date.ts:9`: saat dilimi testleri eksik\n- `src/components/TodoList.tsx:88`: boş liste görünümü",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "seviye": 1,
+     "etiket": "LLM çağrısı 3",
+     "baslik": "LLM çağrısı 3: harness context'i LLM'e gönderir",
+     "aciklama": "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. Bu çağrıda yeni olan 4 öğe sarıyla işaretli.",
+     "detay": [
+      {
+       "tur": "baglam",
+       "toplam": 21541,
+       "onbellek": 21437,
+       "araclar": 9120,
+       "arac_sayisi": 24,
+       "sistem": 10924,
+       "sistem_bolumleri": [
+        {
+         "ad": "Tool kullanım kuralları",
+         "token": 4346
+        },
+        {
+         "ad": "copilot-instructions.md",
+         "token": 3267
+        },
+        {
+         "ad": "AGENTS.md",
+         "token": 978
+        },
+        {
+         "ad": "Kod değiştirme kuralları",
+         "token": 958
+        },
+        {
+         "ad": "Skill listesi: diğer metin",
+         "token": 583
+        },
+        {
+         "ad": "Düzenleme kısıtları",
+         "token": 343
+        },
+        {
+         "ad": "Ortam kısıtları",
+         "token": 268
+        },
+        {
+         "ad": "Skill listesi: proje (4 skill)",
+         "token": 129
+        },
+        {
+         "ad": "Skill listesi: plugin (1 skill)",
+         "token": 30
+        },
+        {
+         "ad": "diğer metin",
+         "token": 22
+        }
+       ],
+       "gecmis": 1497,
+       "ogeler": [
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "merhaba",
+         "tam": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>\n\nmerhaba",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Merhaba! todo-app projesinde nasıl yardımcı olabilirim?",
+         "token": 12,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "testleri çalıştır ve sonucu özetle",
+         "tam": "<current_datetime>2026-01-15T09:30:10+00:00</current_datetime>\n\ntestleri çalıştır ve sonucu özetle",
+         "token": 21,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → bash",
+         "metin": "{\n  \"command\": \"npm test -- --run\",\n  \"description\": \"Run unit tests\"\n}",
+         "token": 15,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: bash",
+         "metin": "> todo-app@1.0.0 test\n> vitest --run\n\n ✓ src/store.test.ts (6 tests) 12ms\n ✓ src/utils/date.test.ts (4 tests) 5ms\n ✗ src/components/TodoItem.test.tsx (3 tests | 1 failed)\n   × siler butonuna basınca onDelete çağrılır\n     → expected \"onDelete\" to be called 1 time, but got 0 times\n\n Test Files  1 failed | 2 passed (3)\n      Tests  1 failed | 12 passed (13)",
+         "token": 78,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → view",
+         "metin": "{\n  \"path\": \"src/components/TodoItem.tsx\"\n}",
+         "token": 9,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: view",
+         "metin": "1 export function TodoItem({ todo, onToggle, onDelete }: Props) {\n2   return (\n3     <li>\n4       <input type=\"checkbox\" checked={todo.done} onChange={() => onToggle(todo.id)} />\n5       <span>{todo.title}</span>\n6       <button aria-label=\"Sil\">×</button>\n7     </li>\n8   );\n9 }",
+         "token": 61,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "Testler çalıştı: **13 testten 12'si geçti, 1'i başarısız.**\n\nBaşarısız olan: `TodoItem` → \"siler butonuna basınca onDelete çağrılır\". Nedeni: `TodoItem.tsx` satır 6'daki sil butonunda `onClick` yok, bu yüzden `onDelete` hiç çağrılmıyor.\n\nDüzeltme: `<button aria-label=\"Sil\" onClick={() => onDelete(todo.id)}>×</button>`. İstersen uygulayayım.",
+         "token": 74,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "react-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "tam": "<current_datetime>2026-01-15T09:30:37+00:00</current_datetime>\n\nreact-ui skill'ini kullanarak ui-docs MCP'sinden uygun bir onay diyaloğu bileşeni bul",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → skill",
+         "metin": "{\n  \"skill\": \"react-ui\"\n}",
+         "token": 5,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: skill",
+         "metin": "Skill \"react-ui\" loaded successfully. Follow the instructions in the skill context.",
+         "token": 18,
+         "yeni": false
+        },
+        {
+         "rol": "skill",
+         "baslik": "Skill içeriği: react-ui",
+         "metin": "# React UI\n\nBu projede arayüz bileşenleri `@demo/ui` kütüphanesinden gelir.\n\n## Kurallar\n- Bileşen kuralı 1: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 2: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 3: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 4: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 5: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 6: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 7: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 8: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 9: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 10: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 11: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 12: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 13: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 14: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 15: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 16: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 17: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 18: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 19: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 20: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 21: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 22: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 23: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 24: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 25: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 26: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 27: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 28: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 29: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n- Bileşen kuralı 30: değişiklikleri küçük tut, mevcut stile uy, gerekmedikçe yeni bağımlılık ekleme.\n\n## Bileşen arama\nBileşen belgelerini `ui-docs` MCP sunucusundaki `search-components` aracıyla ara. Sonuç çok büyükse `search` parametresiyle daralt.",
+         "token": 708,
+         "seviye": 4,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → tool_search_tool",
+         "metin": "{\n  \"query\": \"ui-docs MCP search components\"\n}",
+         "token": 10,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: tool_search_tool",
+         "metin": "[\"ui-docs-search-components\",\"ui-docs-get-component\",\"ui-docs-get-example\"]",
+         "token": 16,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{}",
+         "token": 0,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "Output too large to read at once (48.2 KB). Saved to: /tmp/copilot-tool-output-demo.txt\nConsider narrowing the request with the `search` parameter.",
+         "token": 32,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → ui-docs-search-components",
+         "metin": "{\n  \"search\": \"confirm dialog\"\n}",
+         "token": 7,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: ui-docs-search-components",
+         "metin": "{\n  \"components\": [\n    {\n      \"name\": \"ConfirmDialog\",\n      \"description\": \"Onay/iptal butonlu modal diyalog.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onConfirm\",\n        \"onCancel\",\n        \"danger\"\n      ]\n    },\n    {\n      \"name\": \"AlertDialog\",\n      \"description\": \"Tek butonlu bilgilendirme diyaloğu.\",\n      \"props\": [\n        \"title\",\n        \"message\",\n        \"onClose\"\n      ]\n    }\n  ]\n}",
+         "token": 93,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "`ui-docs` MCP'sinde aradım ve **`ConfirmDialog`** bileşenini buldum: onay/iptal butonlu modal, silme gibi işlemler için `danger` özelliği var.\n\n```tsx\n<ConfirmDialog title=\"Silinsin mi?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```",
+         "token": 60,
+         "yeni": false
+        },
+        {
+         "rol": "user",
+         "baslik": "Kullanıcı mesajı",
+         "metin": "TODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+         "tam": "<current_datetime>2026-01-15T09:31:12+00:00</current_datetime>\n\nTODO yorumlarını tarayıp bir rapor hazırlaması için bir subagent başlat",
+         "token": 29,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM: tool_call → task",
+         "metin": "{\n  \"description\": \"TODO raporu\",\n  \"prompt\": \"src/ altındaki tüm TODO ve FIXME yorumlarını bul. Her biri için dosya, satır ve kısa açıklama ver; önem sırasına göre grupla. Kod değiştirme, yalnızca rapor yaz.\",\n  \"agent_type\": \"general-purpose\",\n  \"name\": \"todo-audit\",\n  \"mode\": \"background\"\n}",
+         "token": 64,
+         "yeni": false
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: task",
+         "metin": "Agent started in background with agent_id: todo-audit. You will be notified when it completes.",
+         "token": 20,
+         "yeni": false
+        },
+        {
+         "rol": "assistant",
+         "baslik": "LLM yanıtı",
+         "metin": "`todo-audit` subagent'ını arka planda başlattım. Bitince sonucu özetleyeceğim.",
+         "token": 17,
+         "yeni": true
+        },
+        {
+         "rol": "user",
+         "baslik": "Harness bildirimi (kullanıcı yazmadı)",
+         "metin": "<system_notification>Agent \"todo-audit\" (general-purpose) has completed. Use read_agent to get the result.</system_notification>",
+         "token": 28,
+         "yeni": true
+        },
+        {
+         "rol": "assistant",
+         "baslik": "Harness (otomatik): tool_call → read_agent",
+         "metin": "{\n  \"agent_id\": \"todo-audit\",\n  \"since_turn\": 0\n}",
+         "token": 11,
+         "yeni": true
+        },
+        {
+         "rol": "tool",
+         "baslik": "Tool sonucu: read_agent",
+         "metin": "## TODO raporu (4 kayıt)\n\n**Önemli**\n- `src/api/client.ts:17`: zaman aşımı sabit (FIXME)\n- `src/store.ts:41`: localStorage hatası kullanıcıya gösterilmiyor\n\n**Sonra**\n- `src/utils/date.ts:9`: saat dilimi testleri eksik\n- `src/components/TodoList.tsx:88`: boş liste görünümü",
+         "token": 59,
+         "yeni": true
+        },
+        {
+         "rol": "gizli",
+         "baslik": "Logda içeriği görünmeyen kısım",
+         "metin": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.",
+         "token": 3,
+         "yeni": false
+        }
+       ],
+       "olcekli": "fark",
+       "yazilan": 101,
+       "onbellek_ttl": 1800,
+       "sinir": 128000,
+       "kredi": {
+        "toplam": 26229500,
+        "satirlar": [
+         {
+          "tur": "Cache'siz girdi",
+          "token": 3,
+          "birim": 10000,
+          "tutar": 30000
+         },
+         {
+          "tur": "Cache'ten okuma",
+          "token": 21437,
+          "birim": 1000,
+          "tutar": 21437000
+         },
+         {
+          "tur": "Cache'e yazma",
+          "token": 101,
+          "birim": 12500,
+          "tutar": 1262500
+         },
+         {
+          "tur": "Çıktı",
+          "token": 70,
+          "birim": 50000,
+          "tutar": 3500000
+         }
+        ]
+       },
+       "tool_listesi": {
+        "yuklu": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation"
+        ],
+        "ertelenen": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "tur": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "seviye": 1,
+     "etiket": "yanıt metni",
+     "baslik": "LLM metinle yanıt verir",
+     "aciklama": "Tool istemeden düz metin döndürdü (70 token). Bu, agent loop'un bittiği anlamına gelir.",
+     "detay": [
+      {
+       "etiket": "LLM'in yanıtı",
+       "metin": "Subagent raporu bitirdi: **4 TODO/FIXME** var. En önemlisi `src/api/client.ts:17`'deki sabit zaman aşımı. İstersen önce onu düzelteyim.",
+       "vurgu": true
+      }
+     ],
+     "tur": "donus",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "seviye": 5,
+     "etiket": "agentStop",
+     "baslik": "Hook: agentStop",
+     "aciklama": "Agent turu bittiğinde çalışır. Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.",
+     "detay": [
+      {
+       "etiket": "Hook'a giden girdi",
+       "metin": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "tur": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "seviye": 1,
+     "etiket": "yanıt",
+     "baslik": "Yanıt geliştiriciye gösterilir",
+     "aciklama": "Bu istek için 3 LLM çağrısı (subagent'larda 2 tane daha) ve 2 tool çağrısı yapıldı.",
+     "detay": [
+      {
+       "etiket": "Ekranda görünen yanıt",
+       "metin": "Subagent raporu bitirdi: **4 TODO/FIXME** var. En önemlisi `src/api/client.ts:17`'deki sabit zaman aşımı. İstersen önce onu düzelteyim."
+      },
+      {
+       "tur": "ozet",
+       "etiket": "Bu prompt'un maliyeti",
+       "satirlar": [
+        [
+         "LLM çağrısı",
+         "3 (+2 subagent)"
+        ],
+        [
+         "Toplam maliyet",
+         "0,112 AI kredisi (≈ 0,0011 $) · subagent dahil"
+        ],
+        [
+         "Çağrı başına",
+         "0,028 · 0,024 · 0,028 (alt) · 0,005 (alt) · 0,026 AI kredisi"
+        ],
+        [
+         "Premium istek",
+         "1 (LLM çağrısı başına değil, prompt başına sayılır)"
+        ]
+       ],
+       "seviye": 3
+      }
+     ],
+     "tur": "ana"
+    }
+   ],
+   "ozet": {
+    "llm": 3,
+    "arac": 2
+   }
+  }
+ ],
+ "uyarilar": [],
+ "aylik_kredi": null,
+ "kredi_usd": 0.01
+}

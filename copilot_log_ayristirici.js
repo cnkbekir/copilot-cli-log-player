@@ -1,13 +1,14 @@
-/* Copilot oturum logu (events.jsonl) ayrıştırıcısı: copilot_log_core.py ve copilot_log_player.py'deki
-   uret()'in JavaScript karşılığı. Hem tarayıcıda (oynatıcı şablonunun içine gömülür) hem Node'da çalışır;
-   bağımlılığı yoktur.
+/* Copilot oturum logu (events.jsonl) ayrıştırıcısı: uret() olayları oynatıcının adım listesine çevirir.
+   Hem tarayıcıda (oynatıcı şablonunun içine gömülür) hem Node'da çalışır; bağımlılığı yoktur.
 
-   Python sürümüyle birebir aynı veriyi üretmesi hedeflenir (tests/esitlik.test.mjs denetler). Bu yüzden
-   Python'un davranışı taklit edilir: uzunluklar kod noktası sayısıdır, round() yarımı çifte yuvarlar,
-   json.dumps ", " ve ": " ayırıcılarını kullanır, `x or y` boş liste/sözlüğü de yanlış sayar.
+   Aralık 2026'ya kadar bir Python sürümü de vardı ve bu dosya onunla birebir aynı veriyi üretiyordu.
+   Python davranışını taklit eden yardımcılar o günlerden kalma ve çıktıyı belirlediği için duruyor:
+   uzunluklar kod noktası sayısıdır, yuvarlama yarımı çifte yuvarlar, JSON metni ", " ve ": " ayırıcılarını
+   kullanır, `veya`/`dogru` boş liste/sözlüğü de yanlış sayar. Bunları değiştirirseniz sayılar ve metinler
+   değişir; tests/duman.test.mjs bunu kayıtlı beklenen çıktıyla (examples/demo-beklenen.json) yakalar.
 
    Dikkat: bu dosya HTML'e <script> içine olduğu gibi gömülür; script bitiş etiketi ve HTML yorum
-   başlangıcı hiçbir yerde (yorumlarda da) geçmemeli. tests/test_duman.py bunu denetler. */
+   başlangıcı hiçbir yerde (yorumlarda da) geçmemeli. tests/duman.test.mjs bunu denetler. */
 (function (kok) {
   "use strict";
 
@@ -180,7 +181,7 @@
     return out.length ? out.join(ters ? "\\" : "/") : ".";
   }
 
-  // ---------- copilot_log_core.py ----------
+  // ---------- Olayları okuma ve prompt'lara bölme ----------
 
   /** Ev dizinini ~ ile değiştir, geçici dosya yollarını gizle. */
   function temizle(text) {
@@ -227,7 +228,7 @@
     return events;
   }
 
-  /** copilot_log_core.promptlara_bol: olayları kullanıcı prompt'larına böler. */
+  /** promptlaraBol: olayları kullanıcı prompt'larına böler. */
   function promptlaraBol(events) {
     const prompts = [];
     let current = null, pending = [];
@@ -279,7 +280,7 @@
 
   const KONUM = { project: "proje", user: "kullanıcı", plugin: "plugin", sdk: "sdk" };
 
-  /** copilot_log_core.skill_gruplari: skill listesini `<location>` etiketine göre böler. */
+  /** skillGruplari: skill listesini `<location>` etiketine göre böler. */
   function skillGruplari(blok) {
     const skiller = blok.match(/<skill>[\s\S]*?<\/skill>/g) || [];
     if (!skiller.length || !skiller.some((x) => x.includes("<location>")))
@@ -341,7 +342,7 @@
     return parts;
   }
 
-  // ---------- copilot_log_player.py ----------
+  // ---------- Adımları kurma (uret) ----------
 
   function kes(text, n = MAX_TEXT) {
     text = temizle(veya(text, ""));
@@ -1123,7 +1124,7 @@
     return m ? m[1].split("\\\\").join("\\") : "";
   }
 
-  const API = { oku, promptlaraBol, uret, kisalt, temizle, sistemBolumleri, promptSec, listele, evDiziniBul, KREDI_TUR, BILINEN_OLAYLAR };
+  const API = { oku, promptlaraBol, uret, kisalt, temizle, sistemBolumleri, skillGruplari, promptSec, listele, evDiziniBul, KREDI_TUR, BILINEN_OLAYLAR };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else kok.CopilotAyristirici = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

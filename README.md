@@ -33,11 +33,11 @@ Diagrams that explain "how Copilot works" are usually illustrative. Yet Copilot 
 - **5 levels, simple to advanced.** Changing the level keeps you on the same step; detail opens or closes.
 - **Presentation mode.** Full screen, large text, light/dark theme, hideable bottom panel.
 - **English and Turkish.** The page follows the browser language; switch with the TR/EN button or the `L` key. Log content (prompts, tool output) stays as it was written.
-- **No dependencies.** Python 3.9+ standard library or Node; installed as a plugin, neither is needed. The output is one HTML file that works offline.
+- **No dependencies.** Node 18+ for the command line; installed as a plugin, not even that. The output is one HTML file that works offline.
 
 ## As a plugin: `/replay`
 
-Installed as a Copilot plugin (the Copilot harness in VS Code, or Copilot CLI), typing `/replay` in the chat builds the player for that session and opens it in the browser. No Python or Node needed: the skill's script (`replay.ps1` on Windows, `replay.sh` on macOS/Linux) only puts the files together; the log is parsed in the browser.
+Installed as a Copilot plugin (the Copilot harness in VS Code, or Copilot CLI), typing `/replay` in the chat builds the player for that session and opens it in the browser. No Node needed: the skill's script (`replay.ps1` on Windows, `replay.sh` on macOS/Linux) only puts the files together; the log is parsed in the browser.
 
 **Copilot CLI**
 
@@ -89,15 +89,15 @@ cd copilot-cli-log-player
 3. Build the player and open it in a browser:
 
    ```bash
-   python3 copilot_log_player.py ~/.copilot/session-state/<session-id>/events.jsonl -o training.html
+   node copilot_log_player.mjs ~/.copilot/session-state/<session-id>/events.jsonl -o training.html
    ```
 
-   Optional title: `--baslik "Our team training"`. With Node instead of Python: `node copilot_log_player.mjs …` with the same options.
+   Optional title: `--baslik "Our team training"`.
 
 **To try it right away** (no Copilot CLI needed):
 
 ```bash
-python3 copilot_log_player.py examples/demo-events.jsonl -o demo.html
+node copilot_log_player.mjs examples/demo-events.jsonl -o demo.html
 ```
 
 ### Monthly credit allowance
@@ -105,7 +105,7 @@ python3 copilot_log_player.py examples/demo-events.jsonl -o demo.html
 If you pass your plan's monthly AI-credit allowance, costs are also shown as a share of it. According to the docs, Pro has 1,500 and Pro+ 7,000 credits; for Business and Enterprise it depends on the organization.
 
 ```bash
-python3 copilot_log_player.py <events.jsonl> --aylik-kredi 1500 -o training.html
+node copilot_log_player.mjs <events.jsonl> --aylik-kredi 1500 -o training.html
 ```
 
 ### Long sessions
@@ -113,8 +113,8 @@ python3 copilot_log_player.py <events.jsonl> --aylik-kredi 1500 -o training.html
 A session can hold dozens of prompts. All of them are in the page's **Example** list; to keep only the ones you will use:
 
 ```bash
-python3 copilot_log_player.py <events.jsonl> --list                  # list them with numbers
-python3 copilot_log_player.py <events.jsonl> --promptlar 2,5,9-11 -o training.html
+node copilot_log_player.mjs <events.jsonl> --list                  # list them with numbers
+node copilot_log_player.mjs <events.jsonl> --promptlar 2,5,9-11 -o training.html
 ```
 
 ### Link to a specific step
@@ -185,7 +185,7 @@ The list of messages sent to the LLM is not a single event in the log; it is reb
 
 The generated HTML carries the **real content** of the log: tool output (e.g. `ls -la` → user name, file names), skill and MCP replies, the model's reasoning summary. The home directory path is replaced with `~`; everything else stays as it is. For the system prompt (copilot-instructions.md, AGENTS.md) only section names and sizes are shown, not the text. Check the content before sharing files made in a company setting.
 
-**A page made with `/replay` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Python or Node generator.
+**A page made with `/replay` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Node generator (`node copilot_log_player.mjs`).
 
 ## Limits
 
@@ -197,16 +197,15 @@ The generated HTML carries the **real content** of the log: tool output (e.g. `l
 ## Files
 
 ```
-copilot_log_player.py         Builds the player (main entry point)
-copilot_log_player.mjs        The same, with Node (node copilot_log_player.mjs … instead of python)
-copilot_log_ayristirici.js    JavaScript version of the parser (runs in Node and the browser)
+copilot_log_player.mjs        Builds the player (main entry point)
+copilot_log_ayristirici.js    The parser (runs in Node and the browser)
 copilot_player_template.html  The player's HTML/CSS/JS template, including the English translation
-copilot_log_core.py           Shared log reading and summary functions
 plugin.json, skills/replay/   Copilot plugin: the /replay skill and its scripts
 .github/plugin/               marketplace.json: this repo as a plugin marketplace
-examples/make_demo_log.py     Generates the made-up demo log
+examples/make_demo_log.mjs    Generates the made-up demo log
 examples/demo-events.jsonl    Demo log (README images come from it)
-tests/test_duman.py           Smoke test: python3 -m unittest discover -s tests
+examples/demo-beklenen.json   Expected parser output for the demo log (the smoke test compares)
+tests/duman.test.mjs          Smoke test: node --test
 docs/                         README images
 ```
 

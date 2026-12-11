@@ -6,8 +6,8 @@ Kullanıcıya yönelik tanıtım `README.md`'de. Bu dosya, kodu değiştirecek b
 
 GitHub Copilot CLI'ın oturum logunu (`~/.copilot/session-state/<id>/events.jsonl`, satır başına bir JSON olay) okuyup **tek dosyalık, bağımlılıksız bir HTML eğitim oynatıcısı** üretir. Hedef kullanım: bir eğitmenin projeksiyonda ←/→ ile adım adım anlatması.
 
-- Python 3.9+, yalnızca standart kütüphane. Üretilen HTML internet gerektirmez (CDN, font, kütüphane yok).
-- **İki ayrıştırıcı:** Python (`copilot_log_core.py` + `uret()`) ve onun JavaScript karşılığı `copilot_log_ayristirici.js`. İkisi **birebir aynı veriyi** üretmeli: `uret()`'te bir şey değiştirirseniz aynısını JS'e de yapın. Duman testi demo logda eşitliği denetler; geniş kontrol için yerel bütün loglarla `node copilot_log_player.mjs <log> --json` çıktısını Python'unkiyle karşılaştırın (Aralık 2026'da 50 gerçek logda aynıydı). JS, Python'u taklit eder: uzunluk kod noktası sayısıdır (`L`, `dilim`), `round` yarımı çifte yuvarlar (`yuvarla`), `json.dumps` biçimi `pyJson`, `x or y` boş liste/sözlüğü de yanlış sayar (`veya`, `dogru`), logda `30000.0` diye yazılmış sayılar `PyFloat` olarak korunur.
+- Node 18+, bağımlılık yok (`package.json` da yok). Üretilen HTML internet gerektirmez (CDN, font, kütüphane yok).
+- **Tek ayrıştırıcı:** `copilot_log_ayristirici.js`. Hem Node üreticisi (`copilot_log_player.mjs`) hem tarayıcıdaki plugin yolu onu kullanır. Aralık 2026'ya kadar bir Python sürümü de vardı (son hâli oynatıcı reposunda `4edec84`'te); JS ondan birebir aynı veriyi üretecek biçimde yazıldığı için Python'u taklit eden yardımcılar hâlâ duruyor: uzunluk kod noktası sayısıdır (`L`, `dilim`), `round` yarımı çifte yuvarlar (`yuvarla`), JSON metni `pyJson`, `x or y` boş liste/sözlüğü de yanlış sayar (`veya`, `dogru`), logda `30000.0` diye yazılmış sayılar `PyFloat` olarak korunur. Bunlar çıktıyı belirler; değiştirmek isterseniz `examples/demo-beklenen.json`'daki farkı bilerek kabul edin.
 - **Plugin (`plugin.json`, `skills/replay/`):** Agent Plugins 1.0 biçimi. `/replay` skill'i (0.2.0'a kadar adı `/oynat`'tı) modele betiği çalıştırtır; `replay.sh` (awk) ve `replay.ps1` (Windows PowerShell 5.1 uyumlu, UTF-8 BOM'lu kaydedilmeli) şablondaki `//__AYRISTIRICI__`, `//__OLAYLAR__`, `//__AYARLAR__` işaret satırlarını dosyalarla değiştirir; ham logdaki `<` `\u003c` yazılır (JSON değeri değişmez, sayfa bozulamaz). Veri tarayıcıda `olaylardanVeri()` ile kurulur. Betikler kökteki şablona ve ayrıştırıcıya `../..` ile ulaşır; bu dosyaları taşırsanız betikleri de güncelleyin.
 - Arayüz **Türkçe ve İngilizce**; kod, yorumlar, komut seçenekleri ve ayrıştırıcının ürettiği veri Türkçe. İngilizce, şablonda gösterim anında çevrilir (aşağıda "Dil").
 
@@ -15,10 +15,10 @@ GitHub Copilot CLI'ın oturum logunu (`~/.copilot/session-state/<id>/events.json
 
 ```
 events.jsonl
-   │  copilot_log_core.oku()            satırları JSON olaylara çevirir
-   │  copilot_log_core.promptlara_bol() olayları kullanıcı prompt'larına böler
+   │  oku()           satırları JSON olaylara çevirir
+   │  promptlaraBol() olayları kullanıcı prompt'larına böler
    ▼
-copilot_log_player.uret()             her prompt için "adım" listesi kurar
+uret()               her prompt için "adım" listesi kurar   (hepsi copilot_log_ayristirici.js)
    │  json → copilot_player_template.html içindeki /*__DATA__*/null yerine
    ▼
 tek dosya HTML (veri + CSS + vanilla JS)
@@ -26,15 +26,15 @@ tek dosya HTML (veri + CSS + vanilla JS)
 
 | Dosya | Görev |
 |---|---|
-| `copilot_log_core.py` | Ortak: `oku`, `promptlara_bol`, `temizle` (ev dizini → `~`), `kisalt`, `sayi`, `sistem_bolumleri` (sistem prompt'unu üst düzey XML bölümlerine ayırır). |
-| `copilot_log_player.py` | Ana giriş. `uret(events)` → `{model, oran, promptlar:[{no, metin, ozet, adimlar:[...]}]}`. `kredi(u)` maliyet tablosu. CLI: `--list`, `--promptlar`, `--baslik`, `-o`. |
 | `copilot_player_template.html` | Oynatıcının tamamı. Veri `const DATA = /*__DATA__*/null \|\| olaylardanVeri();` satırına gömülür; bu yer tutucuyu ve üstteki üç işaret satırını değiştirmeyin. |
-| `copilot_log_ayristirici.js` | Ayrıştırıcının JS sürümü (UMD: Node'da `require`, tarayıcıda `CopilotAyristirici`). İçinde script bitiş etiketi ve HTML yorum başlangıcı geçmemeli (yorumlarda da); test denetler. |
-| `copilot_log_player.mjs` | Node ile üretici: `--list`, `--promptlar`, `--baslik`, `--aylik-kredi`, `-o`, `--json` (yalnızca veri). |
+| `copilot_log_ayristirici.js` | Ayrıştırıcı: `oku`, `promptlaraBol`, `uret(events)` → `{model, oran, promptlar:[{no, metin, ozet, adimlar:[...]}]}`, `kredi(u)` maliyet tablosu, `temizle` (ev dizini → `~`), `sistemBolumleri` (sistem prompt'unu üst düzey XML bölümlerine ayırır). UMD: Node'da `require`, tarayıcıda `CopilotAyristirici`). İçinde script bitiş etiketi ve HTML yorum başlangıcı geçmemeli (yorumlarda da); test denetler. |
+| `copilot_log_player.mjs` | Ana giriş, Node ile üretici: `--list`, `--promptlar`, `--baslik`, `--aylik-kredi`, `-o`, `--json [--guzel]` (yalnızca veri). |
 | `plugin.json`, `skills/replay/` | Copilot plugin'i: `SKILL.md` (İngilizce; model kullanıcının dilinde yanıt verir), `replay.sh`, `replay.ps1`. Çıktı `~/.copilot/oynatici/<id>.html`. |
 | `.github/plugin/marketplace.json` | Repoyu bir plugin marketplace'i yapar (`source: "./"`, plugin repo kökünde). Sürümü `plugin.json` ile aynı tutun. Kullanıcıya görünen bir değişiklikte (ör. komut adı) ikisini birlikte yükseltin. |
 | `README.md`, `README.tr.md` | İngilizce ve Türkçe README; birini değiştirirseniz ötekini de. |
-| `examples/make_demo_log.py` | Tamamen uydurma demo log üretir (`examples/demo-events.jsonl`). README görselleri bundan. |
+| `examples/make_demo_log.mjs` | Tamamen uydurma demo log üretir (`examples/demo-events.jsonl`). README görselleri bundan. |
+| `examples/demo-beklenen.json` | Demo logdan beklenen ayrıştırıcı çıktısı. Duman testi her seferinde bununla karşılaştırır. |
+| `tests/duman.test.mjs` | Duman testi (`node --test`). |
 
 ### Adım (step) yapısı
 
@@ -94,7 +94,7 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 ## Şablon (HTML/JS) kuralları
 
 - **Durum:** `st = {p, lvl, i}` (örnek, seviye, adım), `ui = {theme, zoom, panelGizli, panelH, tumuAcik, notGizli, gorunum, dil}`.
-- **Dil (`ui.dil`: `tr` | `en`):** varsayılanı `navigator.language` (tr ile başlıyorsa Türkçe, değilse İngilizce), sonra localStorage, en son `#dil=`. `L` tuşu ve `btn-dil` düğmesi değiştirir; `applyDil()` sabit metinleri, `render()` geri kalanı yeniden yazar. Ayrıştırıcılar **çevrilmez** (Python/JS eşitliği bozulmasın diye): veri Türkçe kalır, şablondaki `<script id="ceviri">` bloğu (`CopilotCeviri.cevir`) onu gösterirken çevirir. Yardımcılar: `T(tr,en)` arayüz metni, `NN([tr,en])` çift, `C(s)` ayrıştırıcının yazdığı metin (etiket, başlık, açıklama, özet tablosu), `IC(s)` logdan gelen içerik (yalnızca `<geçici dosya>`, `(+N satır)` gibi eklenen parçalar), `LOC()` sayı biçimi (`en-US`/`tr-TR`; yüzde işareti İngilizcede sonda). **`uret()`'e ya da JS ayrıştırıcıya yeni bir metin eklerseniz `ceviri` bloğuna da kural ekleyin**: önce `TAM` (birebir eşleşme), sonra sıralı `K` (düzenli ifade) kuralları denenir. Duman testi demo logdaki her metnin çevrildiğini denetler; demo logda geçmeyen metinler için kuralı kendiniz deneyin. Kullanıcının “tırnak içindeki” sözleri ve logdan gelen içerik çevrilmez. Blokta script bitiş etiketi ve HTML yorum başlangıcı geçmemeli.
+- **Dil (`ui.dil`: `tr` | `en`):** varsayılanı `navigator.language` (tr ile başlıyorsa Türkçe, değilse İngilizce), sonra localStorage, en son `#dil=`. `L` tuşu ve `btn-dil` düğmesi değiştirir; `applyDil()` sabit metinleri, `render()` geri kalanı yeniden yazar. Ayrıştırıcı **çevrilmez** (veri tek dilde kalsın, beklenen çıktı dile göre değişmesin diye): veri Türkçe kalır, şablondaki `<script id="ceviri">` bloğu (`CopilotCeviri.cevir`) onu gösterirken çevirir. Yardımcılar: `T(tr,en)` arayüz metni, `NN([tr,en])` çift, `C(s)` ayrıştırıcının yazdığı metin (etiket, başlık, açıklama, özet tablosu), `IC(s)` logdan gelen içerik (yalnızca `<geçici dosya>`, `(+N satır)` gibi eklenen parçalar), `LOC()` sayı biçimi (`en-US`/`tr-TR`; yüzde işareti İngilizcede sonda). **`uret()`'e ya da JS ayrıştırıcıya yeni bir metin eklerseniz `ceviri` bloğuna da kural ekleyin**: önce `TAM` (birebir eşleşme), sonra sıralı `K` (düzenli ifade) kuralları denenir. Duman testi demo logdaki her metnin çevrildiğini denetler; demo logda geçmeyen metinler için kuralı kendiniz deneyin. Kullanıcının “tırnak içindeki” sözleri ve logdan gelen içerik çevrilmez. Blokta script bitiş etiketi ve HTML yorum başlangıcı geçmemeli.
 - **İki görünüm:** `ui.gorunum` `"sira"` (sequence diagram, varsayılan) ya da `"harita"` (2D). `render()` harita modunda `renderHarita()`'yı çağırır; sayaç, `#live` ve alt panel iki görünümde ortak `renderOrtak()`'tan geçer. Harita yerleşimi `HARITA` tablosundaki sabit merkezlerdir (Excalidraw sahneleriyle aynı düzen); yeni bir sütun eklerseniz oraya da konum verin. Oklar kutu merkezinden değil, hedefe bakan kenardaki portlardan çıkar (`portlar`, `kenarYolu`): farklı sıralar arasında alt/üst kenardan S eğrisi, yan yana kutular arasında düz çizgi, aynı sırada arada kutu varsa altından U. Bir kenardaki portlar komşuların soldan sağa sırasına göre eşit dağıtılır; bu yüzden aynı kenardan çıkan oklar kesişmez. Karşı yönde de ok varsa gidiş ve dönüş sabit bir kaymayla paralel ilerler; etiket okun kendi tarafına itilir. Geçmiş oklarda `×N` rozeti o okun o adıma kadar kaç kez kullanıldığını gösterir (rozet de okun kendi tarafında; şimdiki okta rozet yok, etiketi var). Seviye 3+ LLM çağrısı etiketine `baglam.toplam` "· N bin token" olarak eklenir. Kutular `lane()` ile hesaplandığından seviye katlaması iki görünümde aynıdır. Şimdiki oku izleyen nokta SMIL `animateMotion`'dır; CSS'teki hareket azaltma kuralı SMIL'i durdurmadığı için `REDUCED` doluysa hiç eklenmez. SVG'de renkler `fill="var(..)"` özniteliğiyle değil `style` ile verilmeli. localStorage anahtarları `copilot-player`, `copilot-player-ui`; her erişim `try/catch` içinde.
 - **URL ile açılış** (`#ornek=&seviye=&adim=&panel=&aciklama=&tema=&sunum=&gorunum=&dil=`) localStorage'dan sonra uygulanır ve onu ezer. README görselleri bununla alınır.
 - `render()` her adımda satırları **yeniden oluşturur**. Odak bilgisi satırlar silinmeden **önce** okunmalı (`hadRowFocus`), yoksa klavye odağı kaybolur.
@@ -112,17 +112,18 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 
 ## Test yöntemi
 
-0. **Duman testi** (standart kütüphane, saniyenin altında): `python3 -m unittest discover -s tests -v`. Demo logu uçtan uca işler; adım alanlarını, LLM adımlarında modeli, context toplamının ölçülenle tutarlılığını, şablondaki `ORDER`/`LANES`/`HARITA` uyumunu ve HTML'e veri gömülmesini denetler. Tarayıcıda çizilenleri (harita okları, başlık taşması) denetlemez; onlar için 3. adım. Demo logu yeniden üretmez; `make_demo_log.py` çalıştırırsanız zaman damgaları değişir, bu değişikliği commit etmeyin.
+0. **Duman testi** (bağımlılık yok, saniyenin altında): `node --test`. Demo logu uçtan uca işler; ayrıştırıcının çıktısını kayıtlı beklenen çıktıyla (`examples/demo-beklenen.json`) karşılaştırır; adım alanlarını, LLM adımlarında modeli, context toplamının ölçülenle tutarlılığını, şablondaki `ORDER`/`LANES`/`HARITA` uyumunu ve HTML'e veri gömülmesini denetler. Tarayıcıda çizilenleri (harita okları, başlık taşması) denetlemez; onlar için 3. adım. Demo logu yeniden üretmez; `make_demo_log.mjs` çalıştırırsanız olay kimlikleri (id, toolCallId…) yeniden rastgele üretilir, bu değişikliği gerekmedikçe commit etmeyin.
+   - **Beklenen çıktıyı güncellemek:** ayrıştırıcıda ya da demo logda bilerek bir şey değiştirdiyseniz `node copilot_log_player.mjs examples/demo-events.jsonl --json --guzel > examples/demo-beklenen.json`, ardından `git diff examples/demo-beklenen.json` ile farkın yalnızca beklediğiniz yerde olduğuna bakın.
 1. **Demo logu yeniden üretin ve oynatıcıyı oluşturun:**
    ```bash
-   python3 examples/make_demo_log.py
-   python3 copilot_log_player.py examples/demo-events.jsonl -o /tmp/demo.html
+   node examples/make_demo_log.mjs
+   node copilot_log_player.mjs examples/demo-events.jsonl -o /tmp/demo.html
    ```
 2. **Yeniden düzenleme yaptıysanız çıktıyı karşılaştırın:** değişiklikten önce ve sonra aynı logla üretilen HTML'ler `cmp` ile birebir aynı olmalı.
 3. **Tarayıcıda kontrol edin:** konsol hatası yok; ←/→, 1–5, A, H, T, F, G tuşları (harita görünümünde de); Tab ile satıra gelip Enter; seviye 3'te LLM çağrısı adımında token/önbellek/maliyet bölümleri; 1100, 1280 ve 1440 px genişlikte başlık taşması yok; açık ve koyu tema.
    - Uyarı: Yalnızca `#…` kısmı değişen bir adrese gitmek sayfayı yeniden yüklemez. Yeni üretilmiş dosyayı test ederken sayfayı yenileyin ya da adrese `?v=n` ekleyin.
 4. **Gerçek bir logla da deneyin**, ama çıktısını **commit etmeyin**.
-5. README görsellerini değiştirdiyseniz yalnızca demo logdan alın (komutlar README ve üst klasör notlarında). Her görselin iki sürümü var: `docs/<ad>.png` (`#dil=tr`, `README.tr.md`) ve `docs/<ad>-en.png` (`#dil=en`, `README.md`); adrese `dil=` yazın, yoksa headless tarayıcının diline göre seçilir. `docs/demo.gif` (İngilizce) ve `docs/demo-tr.gif`: 1440×860 kareler, `#ornek=2&seviye=3&adim=1…12`, ardından harita görünümünde 8–10; ffmpeg ile 1000 px, kare başına ≈1,7 sn. PNG'yi aldıktan sonra `python3 docs/svg_sar.py` çalıştırın: README PNG'yi değil, onu saran SVG'yi gösterir (VS Code'un plugin sayfası Markdown görselini gerçek boyutunda çizer ve HTML `<img>`'i siler; genişliği %100 olan SVG alana sığar). README'de görseli tabloya koymayın: tablo hücresinde bu SVG'ler daralır.
+5. README görsellerini değiştirdiyseniz yalnızca demo logdan alın (komutlar README ve üst klasör notlarında). Her görselin iki sürümü var: `docs/<ad>.png` (`#dil=tr`, `README.tr.md`) ve `docs/<ad>-en.png` (`#dil=en`, `README.md`); adrese `dil=` yazın, yoksa headless tarayıcının diline göre seçilir. `docs/demo.gif` (İngilizce) ve `docs/demo-tr.gif`: 1440×860 kareler, `#ornek=2&seviye=3&adim=1…12`, ardından harita görünümünde 8–10; ffmpeg ile 1000 px, kare başına ≈1,7 sn. PNG'yi aldıktan sonra `node docs/svg_sar.mjs` çalıştırın: README PNG'yi değil, onu saran SVG'yi gösterir (VS Code'un plugin sayfası Markdown görselini gerçek boyutunda çizer ve HTML `<img>`'i siler; genişliği %100 olan SVG alana sığar). README'de görseli tabloya koymayın: tablo hücresinde bu SVG'ler daralır.
 
 ## Gizlilik ve commit kuralları
 
@@ -133,9 +134,9 @@ Logda "LLM'e giden istek" tek bir olay olarak **yoktur**. Her `assistant.turn_st
 
 ## Yeni bir olay türü eklemek
 
-`copilot_log_player.py`'deki `BILINEN_OLAYLAR` (ve `BILINEN_ONEKLER`) dışında kalan her olay türü, üretim sırasında terminale **uyarı** olarak basılır ve prompt'un son adımında (Seviye 5) "Oynatıcının göstermediği olaylar" tablosunda listelenir. Yeni bir türle karşılaşınca:
+`copilot_log_ayristirici.js`'deki `BILINEN_OLAYLAR` (ve `BILINEN_ONEKLER`) dışında kalan her olay türü, üretim sırasında terminale **uyarı** olarak basılır ve prompt'un son adımında (Seviye 5) "Oynatıcının göstermediği olaylar" tablosunda listelenir. Yeni bir türle karşılaşınca:
 
 1. Gerçek bir logda olayın yapısına bakın; içeriği değil, anahtarları ve türleri yazdırın. Gösterilmeye değmeyen bir olaysa (oturum yönetimi, telemetri) yalnızca `BILINEN_OLAYLAR`'a ekleyin.
 2. `uret()` içinde uygun yerde `add(from, to, seviye, etiket, baslik, aciklama, detay, tur)` çağırın. Seviyesini öğretim sırasına göre seçin (hook ve yan model 5, skill ve MCP 4, bağlam ayrıntısı 3).
 3. Yeni bir sütun gerekiyorsa şablondaki `LANES` ve `ORDER`'a ekleyin; düşük seviyelerde nereye katlanacağını `lane()` içinde belirleyin.
-4. `examples/make_demo_log.py`'ye aynı olayı ekleyip demo üzerinde test edin.
+4. `examples/make_demo_log.mjs`'ye aynı olayı ekleyip demo logu yeniden üretin, beklenen çıktıyı güncelleyin ve testi çalıştırın.

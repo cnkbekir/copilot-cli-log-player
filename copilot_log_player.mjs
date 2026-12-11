@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Copilot oturum logundan (events.jsonl) oynatıcı HTML'i üretir; copilot_log_player.py'nin Node karşılığı.
+// Copilot oturum logundan (events.jsonl) oynatıcı HTML'i üretir.
 //
 // Kullanım:
 //   node copilot_log_player.mjs <events.jsonl> -o oynatici.html [--baslik "Eğitim"] [--promptlar 2,5] [--aylik-kredi 3000]
 //   node copilot_log_player.mjs <events.jsonl> --list
-//   node copilot_log_player.mjs <events.jsonl> --json     (yalnızca veriyi yazdırır; testler için)
+//   node copilot_log_player.mjs <events.jsonl> --json [--guzel]   (yalnızca veriyi yazdırır; testler için)
 //
 // Bağımlılık yok. Üretilen HTML'de veri gömülüdür (ham log değil), internet gerektirmez.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -26,6 +26,7 @@ function argumanlar(argv) {
     else if (x === "--aylik-kredi") a.aylikKredi = parseFloat(argv[++i]);
     else if (x === "--list") a.list = true;
     else if (x === "--json") a.json = true;
+    else if (x === "--guzel") a.guzel = true;
     else if (x === "-h" || x === "--help") a.yardim = true;
     else if (!a.events) a.events = x;
     else throw new Error(`Bilinmeyen argüman: ${x}`);
@@ -45,7 +46,7 @@ if (a.list) {
 }
 const data = A.uret(events, a.aylikKredi ?? null, { home: homedir() });
 if (a.json) {
-  writeFileSync(1, JSON.stringify(data));
+  writeFileSync(1, a.guzel ? JSON.stringify(data, null, 1) + "\n" : JSON.stringify(data));
   process.exit(0);
 }
 for (const [pn, t, n] of data.uyarilar) {

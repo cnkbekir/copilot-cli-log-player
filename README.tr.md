@@ -33,11 +33,11 @@ Copilot'ın "nasıl çalıştığını" anlatan şemalar genelde temsilîdir. Oy
 - **5 seviye, basitten zora.** Seviye değiştirince aynı adımda kalırsınız; ayrıntı açılır veya kapanır.
 - **Sunum modu.** Tam ekran, büyük yazı, açık/koyu tema, alt paneli gizleme.
 - **Türkçe ve İngilizce.** Sayfa tarayıcının dilini izler; TR/EN düğmesi ya da `L` tuşuyla değişir. Log içeriği (prompt'lar, tool çıktıları) yazıldığı dilde kalır.
-- **Bağımlılık yok.** Python 3.9+ standart kütüphanesi ya da Node; plugin olarak kurulduğunda ikisi de gerekmez. Çıktı tek bir HTML dosyası, internet gerektirmez.
+- **Bağımlılık yok.** Komut satırı için Node 18+; plugin olarak kurulduğunda o da gerekmez. Çıktı tek bir HTML dosyası, internet gerektirmez.
 
 ## Plugin olarak: `/replay`
 
-Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kurulduğunda, sohbete `/replay` yazmak o oturumun oynatıcısını üretip tarayıcıda açar. Python ya da Node gerekmez: skill'in betiği (`replay.ps1` Windows'ta, `replay.sh` macOS/Linux'ta) yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
+Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kurulduğunda, sohbete `/replay` yazmak o oturumun oynatıcısını üretip tarayıcıda açar. Node gerekmez: skill'in betiği (`replay.ps1` Windows'ta, `replay.sh` macOS/Linux'ta) yalnızca dosyaları birleştirir, log tarayıcıda ayrıştırılır.
 
 - **Copilot CLI:** repo aynı zamanda bir plugin marketplace'i (`.github/plugin/marketplace.json`). Önce bir kez marketplace olarak ekleyin, sonra plugin'i oradan kurun:
 
@@ -82,7 +82,7 @@ cd copilot-cli-log-player
 3. Oynatıcıyı üretin ve tarayıcıda açın:
 
    ```bash
-   python3 copilot_log_player.py ~/.copilot/session-state/<oturum-id>/events.jsonl -o egitim.html
+   node copilot_log_player.mjs ~/.copilot/session-state/<oturum-id>/events.jsonl -o egitim.html
    ```
 
    İsteğe bağlı başlık: `--baslik "Ekibimizin eğitimi"`.
@@ -90,7 +90,7 @@ cd copilot-cli-log-player
 **Hemen denemek için** (Copilot CLI gerekmez):
 
 ```bash
-python3 copilot_log_player.py examples/demo-events.jsonl -o demo.html
+node copilot_log_player.mjs examples/demo-events.jsonl -o demo.html
 ```
 
 ### Aylık kredi hakkı
@@ -98,7 +98,7 @@ python3 copilot_log_player.py examples/demo-events.jsonl -o demo.html
 Planınızın aylık AI kredisi hakkını verirseniz, maliyetler bu hakkın ne kadarı olduğuyla birlikte gösterilir. Belgeye göre Pro 1.500, Pro+ 7.000 kredi; Business ve Enterprise için hak kuruluşa göre değişir.
 
 ```bash
-python3 copilot_log_player.py <events.jsonl> --aylik-kredi 1500 -o egitim.html
+node copilot_log_player.mjs <events.jsonl> --aylik-kredi 1500 -o egitim.html
 ```
 
 ### Uzun oturumlar
@@ -106,8 +106,8 @@ python3 copilot_log_player.py <events.jsonl> --aylik-kredi 1500 -o egitim.html
 Bir oturumda onlarca prompt olabilir. Hepsi sayfadaki **Örnek** listesinde yer alır; yalnızca eğitimde kullanacaklarınızı almak için:
 
 ```bash
-python3 copilot_log_player.py <events.jsonl> --list                # numaralarıyla listele
-python3 copilot_log_player.py <events.jsonl> --promptlar 2,5,9-11 -o egitim.html
+node copilot_log_player.mjs <events.jsonl> --list                # numaralarıyla listele
+node copilot_log_player.mjs <events.jsonl> --promptlar 2,5,9-11 -o egitim.html
 ```
 
 ### Belirli bir adıma link
@@ -180,7 +180,7 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 Üretilen HTML, logdaki **gerçek içeriği** taşır: tool çıktıları (ör. `ls -la` → kullanıcı adı, dosya adları), skill ve MCP yanıtları, modelin düşünce özeti. Ev dizini yolu `~` ile değiştirilir; geri kalanı olduğu gibi kalır. Sistem prompt'unun (copilot-instructions.md, AGENTS.md) yalnızca bölüm adları ve boyutları gösterilir, metni gösterilmez. Şirket ortamında üretilen dosyaları paylaşmadan önce içeriğini kontrol edin.
 
-**`/replay` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Python ya da Node üreticisini kullanın.
+**`/replay` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Node üreticisini (`node copilot_log_player.mjs`) kullanın.
 
 ## Sınırlar
 
@@ -191,16 +191,15 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 ## Dosyalar
 
 ```
-copilot_log_player.py         Oynatıcıyı üretir (ana giriş noktası)
-copilot_log_player.mjs        Aynısı, Node ile (python yerine node copilot_log_player.mjs …)
-copilot_log_ayristirici.js    Ayrıştırıcının JavaScript sürümü (Node'da ve tarayıcıda çalışır)
+copilot_log_player.mjs        Oynatıcıyı üretir (ana giriş noktası)
+copilot_log_ayristirici.js    Ayrıştırıcı (Node'da ve tarayıcıda çalışır)
 copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu (İngilizce çeviri dahil)
-copilot_log_core.py           Ortak log okuma ve özetleme fonksiyonları
 plugin.json, skills/replay/   Copilot plugin'i: /replay skill'i ve betikleri
 .github/plugin/               marketplace.json: bu repo bir plugin marketplace'i olarak
-examples/make_demo_log.py     Uydurma demo logu üretir
+examples/make_demo_log.mjs    Uydurma demo logu üretir
 examples/demo-events.jsonl    Demo log (README görselleri bundan)
-tests/test_duman.py           Duman testi: python3 -m unittest discover -s tests
+examples/demo-beklenen.json   Demo logdan beklenen ayrıştırıcı çıktısı (duman testi karşılaştırır)
+tests/duman.test.mjs          Duman testi: node --test
 docs/                         README görselleri
 ```
 
