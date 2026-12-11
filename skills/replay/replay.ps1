@@ -15,12 +15,13 @@ $Burasi = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Kok = (Resolve-Path (Join-Path $Burasi '..\..')).Path
 $Sablon = Join-Path $Kok 'copilot_player_template.html'
 $Ayristirici = Join-Path $Kok 'copilot_log_ayristirici.js'
+$DilKlasoru = Join-Path $Kok 'locales'
 $CopilotEv = if ($env:COPILOT_HOME) { $env:COPILOT_HOME } else { Join-Path $HOME '.copilot' }
 $Durum = Join-Path $CopilotEv 'session-state'
 $CiktiKlasoru = Join-Path $CopilotEv 'oynatici'
 
 function Hata($m) { [Console]::Error.WriteLine("replay: $m"); exit 1 }
-if (-not (Test-Path $Sablon) -or -not (Test-Path $Ayristirici)) { Hata "şablon ya da ayrıştırıcı bulunamadı ($Kok)" }
+if (-not (Test-Path $Sablon) -or -not (Test-Path $Ayristirici) -or -not (Test-Path $DilKlasoru)) { Hata "şablon, ayrıştırıcı ya da dil dosyaları bulunamadı ($Kok)" }
 if (-not (Test-Path $Durum)) { Hata "oturum klasörü yok: $Durum" }
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -91,6 +92,12 @@ $Ad = Alan $LogKlasoru 'name'
 if ($Ad) { $Ayarlar += ', "oturum": ' + (JsonMetin $Ad) }
 $Ayarlar += '}'
 
+# Dil dosyaları (locales/<dil>.json): {"tr": <tr.json>, "en": <en.json>} olarak gömülür
+$Diller = Get-ChildItem -LiteralPath $DilKlasoru -Filter '*.json' | Sort-Object Name |
+  ForEach-Object { (JsonMetin $_.BaseName) + ': ' + (Oku $_.FullName).TrimEnd() }
+if (-not $Diller) { Hata "dil dosyası yok: $DilKlasoru" }
+$DillerJson = '{' + (@($Diller) -join ', ') + '}'
+
 # İşaret satırlarını dosyalarla değiştir. JSON'da "<" yalnızca metin içinde geçebilir; onu \u003c yazmak
 # değeri değiştirmez ama logdaki "</script>" ya da "<!--" sayfayı bozamaz.
 $Kac = '\u003c'
@@ -100,6 +107,7 @@ foreach ($satir in (Oku $Sablon) -split "`n") {
   if ($t -eq '//__AYRISTIRICI__') { [void]$sb.Append((Oku $Ayristirici)).Append("`n") }
   elseif ($t -eq '//__OLAYLAR__') { [void]$sb.Append((Oku $Log).Replace('<', $Kac)).Append("`n") }
   elseif ($t -eq '//__AYARLAR__') { [void]$sb.Append($Ayarlar.Replace('<', $Kac)).Append("`n") }
+  elseif ($t -eq '//__DILLER__') { [void]$sb.Append($DillerJson.Replace('<', $Kac)).Append("`n") }
   else { [void]$sb.Append($satir).Append("`n") }
 }
 $metin = $sb.ToString()

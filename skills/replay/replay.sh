@@ -15,11 +15,12 @@ BURASI=$(cd "$(dirname "$0")" && pwd)
 KOK=$(cd "$BURASI/../.." && pwd)
 SABLON="$KOK/copilot_player_template.html"
 AYRISTIRICI="$KOK/copilot_log_ayristirici.js"
+DIL_KLASORU="$KOK/locales"
 DURUM="${COPILOT_HOME:-$HOME/.copilot}/session-state"
 CIKTI_KLASORU="${COPILOT_HOME:-$HOME/.copilot}/oynatici"
 
 hata() { echo "replay: $*" >&2; exit 1; }
-[ -f "$SABLON" ] && [ -f "$AYRISTIRICI" ] || hata "şablon ya da ayrıştırıcı bulunamadı ($KOK)"
+[ -f "$SABLON" ] && [ -f "$AYRISTIRICI" ] && [ -d "$DIL_KLASORU" ] || hata "şablon, ayrıştırıcı ya da dil dosyaları bulunamadı ($KOK)"
 [ -d "$DURUM" ] || hata "oturum klasörü yok: $DURUM"
 
 # workspace.yaml'dan bir alan (yoksa boş)
@@ -64,14 +65,33 @@ AD=$(alan "$(dirname "$LOG")" name)
 [ -n "$AD" ] && AYARLAR="$AYARLAR, \"oturum\": \"$(json_metin "$AD")\""
 AYARLAR="$AYARLAR}"
 
+# Dil dosyaları (locales/<dil>.json), satır satır: {"tr": <tr.json>, "en": <en.json>} olarak gömülür
+DILLER=""
+for f in "$DIL_KLASORU"/*.json; do
+  [ -f "$f" ] && DILLER="$DILLER$f
+"
+done
+[ -n "$DILLER" ] || hata "dil dosyası yok: $DIL_KLASORU"
+
 # İşaret satırlarını dosyalarla değiştir. JSON'da "<" yalnızca metin içinde geçebilir; onu \u003c yazmak
 # değeri değiştirmez ama logdaki "</script>" ya da "<!--" sayfayı bozamaz.
 GECICI="$CIKTI.$$"
-O_AYR="$AYRISTIRICI" O_LOG="$LOG" O_AYAR="$AYARLAR" awk '
+O_AYR="$AYRISTIRICI" O_LOG="$LOG" O_AYAR="$AYARLAR" O_DILLER="$DILLER" awk '
   BEGIN { ayr = ENVIRON["O_AYR"]; lg = ENVIRON["O_LOG"]; ayar = ENVIRON["O_AYAR"]; kac = "\\u003c" }
   $0 == "//__AYRISTIRICI__" { while ((getline s < ayr) > 0) print s; close(ayr); next }
   $0 == "//__OLAYLAR__" { while ((getline s < lg) > 0) { gsub(/</, kac, s); print s }; close(lg); next }
   $0 == "//__AYARLAR__" { a = ayar; gsub(/</, kac, a); print a; next }
+  $0 == "//__DILLER__" {
+    n = split(ENVIRON["O_DILLER"], f, "\n"); printf "{"; k = 0
+    for (i = 1; i <= n; i++) {
+      if (f[i] == "") continue
+      ad = f[i]; sub(/.*\//, "", ad); sub(/\.json$/, "", ad)
+      printf "%s\"%s\": ", (k++ ? ", " : ""), ad
+      while ((getline s < f[i]) > 0) { gsub(/</, kac, s); print s }
+      close(f[i])
+    }
+    print "}"; next
+  }
   { print }
 ' "$SABLON" > "$GECICI"
 mv "$GECICI" "$CIKTI"

@@ -1,0 +1,478 @@
+{
+  "lang": {
+    "name": "English",
+    "short": "EN",
+    "intl": "en-US",
+    "switchTo": "Switch to English (L)",
+    "current": "Language: English"
+  },
+  "title": {
+    "default": "How do AI coding agents work?"
+  },
+  "common": {
+    "reply": "Reply",
+    "shownReply": "Reply shown on screen",
+    "integer": "{n, number, integer}",
+    "number": "{n, number}"
+  },
+  "content": {
+    "moreLines": "{text} (+{n, plural, one {# line} other {# lines}})",
+    "truncated": "{text}\n… (+{n, plural, one {# character} other {# characters}} cut)",
+    "tempFile": "<temp file>"
+  },
+  "system": {
+    "skillList": "Skill list ({n, plural, one {# skill} other {# skills}}: name + description)",
+    "skillListOther": "Skill list: other text",
+    "skillListGroup": "Skill list: {location} ({n, plural, one {# skill} other {# skills}})",
+    "location": {
+      "project": "project",
+      "user": "user",
+      "plugin": "plugin",
+      "sdk": "sdk",
+      "none": "no location"
+    },
+    "section": {
+      "tools": "Tool usage rules",
+      "code_change_instructions": "Code change rules",
+      "environment_limitations": "Environment limits",
+      "file_folder_and_symbol_links": "Link format rules",
+      "editing_constraints": "Editing constraints",
+      "autonomy_and_persistence": "Autonomy rules",
+      "prohibited_actions": "Prohibited actions"
+    },
+    "otherText": "other text"
+  },
+  "context": {
+    "hidden": {
+      "title": "Part whose content isn't in the log",
+      "text": "The difference between the measured conversation total and the estimated size of the visible messages. This part can't be read in the log: encrypted reasoning blocks sent back with the model's earlier replies, message and tool call framing, and system reminders the harness adds.{encrypted, plural, =0 {} one { Up to this call, # reply carries an encrypted reasoning block.} other { Up to this call, # replies carry an encrypted reasoning block.}}"
+    },
+    "msg": {
+      "user": "User message",
+      "task": "Task (written by the main LLM)",
+      "toolCall": "{by, select, harness {Harness (automatic)} other {LLM}}: tool_call → {name}",
+      "llmReply": "LLM reply",
+      "toolResult": "Tool result: {name}",
+      "skill": "Skill content: {name}",
+      "skillAgain": "Skill content: {name} (loaded again)",
+      "skillNotRewritten": "(The log didn't write the content again: {n, number, integer} characters, {id})",
+      "notification": "Harness notification (not written by the user)"
+    }
+  },
+  "hook": {
+    "desc": {
+      "sessionStart": "Runs when the session starts.",
+      "userPromptSubmitted": "Runs when a prompt is submitted; can add text to the context.",
+      "userPromptTransformed": "Runs when the version of the prompt that goes to the LLM is ready.",
+      "preToolUse": "Runs before a tool runs; can block the tool.",
+      "postToolUse": "Runs after a tool finishes.",
+      "postToolUseFailure": "Runs when a tool fails.",
+      "preMcpToolCall": "An extra gate that runs right before an MCP call.",
+      "agentStop": "Runs when the agent's turn ends.",
+      "subagentStart": "Runs when a subagent starts.",
+      "subagentStop": "Runs when a subagent finishes.",
+      "errorOccurred": "Runs when an error occurs."
+    },
+    "label": "{type}{sub, select, true { (subagent)} other {}}",
+    "title": "Hook{sub, select, true { (subagent)} other {}}: {type}",
+    "text": "{desc} Hooks are deterministic commands you define; they are not an LLM.{added, select, true { This hook added text to the context.} other {}}",
+    "input": "Input sent to the hook",
+    "output": "What the hook returned"
+  },
+  "prompt": {
+    "label": "prompt",
+    "title": "The developer writes a request",
+    "text": "“{quote}” goes to Copilot CLI. The harness isn't an LLM: it takes the message and prepares the context to send to the LLM.",
+    "typed": "What you typed",
+    "added": "Added by the harness (the LLM sees this too)"
+  },
+  "side": {
+    "smallModel": "small model",
+    "label": "side call: {model}",
+    "title": "Side LLM: {model}",
+    "text": "A small model, separate from the main one, is called for another task. Copilot runs more than one LLM.",
+    "task": "Task given to the side model",
+    "price": {
+      "title": "Price (from the model info in the log)",
+      "input_price": "Input",
+      "output_price": "Output",
+      "cache_read_price": "Cache read",
+      "cache_write_price": "Cache write",
+      "result": "Result",
+      "allZero": "All prices are 0: this call spends no AI credits"
+    }
+  },
+  "tool": {
+    "ask": {
+      "label": "question (ask_user)",
+      "text": "The LLM asks you a question to move on. This is a tool call too: the harness shows the question, and your answer enters the context of the next LLM call as the tool result."
+    },
+    "subagent": {
+      "text": "The harness hands the work to a separate subagent ({name}, type: {type}). A subagent is a separate LLM session: it doesn't see the main conversation, only the task text the main LLM wrote. It runs its own agent loop; the main LLM sees only its result, not its intermediate steps.{task}",
+      "task": " Its task: {task}"
+    },
+    "agentTool": {
+      "read_agent": "Reads the subagent's status and the result it produced. The subagent's result doesn't enter the main context by itself; it is read with this tool.",
+      "write_agent": "Sends another message to a running subagent (continuing the same task).",
+      "list_agents": "Lists running subagents."
+    },
+    "mcp": {
+      "text": "The tool lives on an MCP server ({server}, {transport}). The harness forwards the request there over JSON-RPC; the server is a separate program from Copilot."
+    },
+    "host": {
+      "text": "This tool isn't inside the harness; it's defined on the VS Code side that runs it (external_tool).{search, select, true { tool_search_tool is used to find tools that aren't in the context from the start (e.g. MCP tools).} other {}}"
+    },
+    "builtin": {
+      "text": "Built-in tool: the harness runs it itself, on your machine.",
+      "skill": "A skill is called like a tool too: the harness will find the skill file and add its content to the context."
+    },
+    "notRun": {
+      "label": "{name} (didn't run)",
+      "title": "Tool didn't run: {name}",
+      "text": "The LLM asked for this tool, but the log has no event showing it started. The user may not have approved it, a hook may have blocked it, or the turn was cancelled.",
+      "args": "Requested arguments"
+    },
+    "harness": {
+      "label": "{name} (harness)",
+      "title": "The harness calls a tool itself: {name}",
+      "text": "The LLM didn't ask for this call; there is no LLM call before it. When the subagent finishes, the harness reads its result itself and adds the call and its result to the conversation. The main LLM sees both in the next call."
+    },
+    "run": {
+      "title": "Tool runs: {name}",
+      "args": "Arguments"
+    },
+    "noResult": {
+      "label": "no result",
+      "title": "The tool result isn't in the log",
+      "text": "The tool started, but there is no event showing it finished: it may have been interrupted or the session closed."
+    },
+    "background": {
+      "label": "started in background",
+      "title": "Subagent started in the background",
+      "text": "The task tool starts the subagent and returns right away; what comes back is the subagent's ID, not a result. The main LLM doesn't wait: it tells the user to wait and ends its turn. The harness reports back when the subagent finishes."
+    },
+    "returned": "What the tool returned",
+    "error": {
+      "label": "error",
+      "title": "The tool returned an error",
+      "text": "The tool failed; the error message is added to the context of the next LLM call like any result, and the model tries another way."
+    },
+    "answer": {
+      "label": "answer",
+      "title": "The developer's answer returns to the harness"
+    },
+    "result": {
+      "label": "result",
+      "title": "The tool result returns to the harness",
+      "text": "The result comes back as text. The LLM doesn't see it right away: it will be added to the context of the next LLM call."
+    }
+  },
+  "skill": {
+    "read": {
+      "label": "read SKILL.md",
+      "title": "Skill file is read: {path}",
+      "text": "Until now the context held only this skill's name and description. Once the model picks it, its full content is loaded (progressive loading).",
+      "file": "File"
+    },
+    "content": {
+      "label": "content → context",
+      "title": "Skill content is added to the context",
+      "text": "{chars, number, integer} characters (≈{tokens, number, integer} tokens) will be added to the next LLM call.",
+      "file": "SKILL.md content"
+    }
+  },
+  "llm": {
+    "call": {
+      "label": "LLM call {n}",
+      "title": "LLM call {n}: the harness sends the context to the LLM",
+      "text": "{memory, select, true {The LLM has no memory: the whole conversation is sent again on every call. } other {}}{first, select, true {Below are the messages sent to the LLM.} other {{new, plural, one {The # item that is new in this call is marked yellow.} other {The # items that are new in this call are marked yellow.}}}}"
+    },
+    "toolCall": {
+      "label": "tool_call: {name}",
+      "title": "The LLM asks for a tool: {name}",
+      "text": "The LLM can't run the tool itself. It only returns a request that says 'call this tool with these arguments'; running it is the harness's job.",
+      "request": "The request the LLM returned"
+    },
+    "reasoning": "The model's reasoning summary",
+    "reply": {
+      "label": "text reply",
+      "title": "The LLM replies with text",
+      "text": "It returned plain text without asking for a tool ({tokens, plural, one {# token} other {# tokens}}). This means the agent loop is over.",
+      "reply": "The LLM's reply"
+    },
+    "interim": {
+      "label": "interim reply",
+      "title": "The interim reply is shown to the developer",
+      "text": "The main agent ended its turn; this is the reply on screen. But the work isn't done: when the background subagent finishes, the harness will run the main agent again without you typing anything."
+    }
+  },
+  "subagent": {
+    "settings": {
+      "title": "Subagent settings",
+      "type": "Type",
+      "modelRequested": "Model (requested)",
+      "modelActual": "Model (actually used)",
+      "effort": "Reasoning effort",
+      "modelSelection": "Model selection",
+      "modelSelectionValue": "{source} ({reason})"
+    },
+    "modelSource": {
+      "agent_definition_default": "the subagent type's own default model was requested",
+      "session_inheritance": "inherited the session's model"
+    },
+    "task": {
+      "label": "task",
+      "title": "The subagent receives its task: {name}",
+      "text": "The subagent starts from scratch: it knows nothing beyond its own system prompt and this task text. It doesn't see the main conversation or what you typed; the main LLM has to put everything needed into the task text.",
+      "taskText": "Task text (written by the main LLM)"
+    },
+    "llm": {
+      "label": "subagent LLM call {n}",
+      "title": "The subagent makes its own LLM call ({n})",
+      "text": "This is a separate context, independent of the main conversation: the subagent's system prompt, tools and task. {model}{usage, select, true {Below are the messages sent to the LLM in this call.} other {The log has no usage record for this call; the call may have failed.}}",
+      "model": "Model: {model} (may differ from the main agent's). "
+    },
+    "toolCall": {
+      "title": "The subagent's LLM asks for a tool: {name}",
+      "text": "The subagent works with the same agent loop: the LLM asks for a tool, the subagent runs it, and the result is added to the next call.",
+      "request": "Request"
+    },
+    "toolRun": {
+      "title": "The subagent runs the tool: {name}",
+      "text": "The subagent's tool results go only into its own context, not into the main conversation."
+    },
+    "reply": {
+      "title": "The subagent's LLM replies with text",
+      "text": "The subagent's last reply is its result. The main LLM doesn't see it directly; the result is passed to the main context separately."
+    },
+    "failed": {
+      "label": "failed",
+      "title": "Subagent failed: {name}",
+      "text": "The subagent couldn't finish its work. The main LLM doesn't learn this by itself; it sees it only when it reads the subagent's status (read_agent).{model}",
+      "model": " Model: {model} ({reason})."
+    },
+    "done": {
+      "label": "done",
+      "title": "Subagent finished: {name}",
+      "text": "The subagent finished its work. Its result doesn't reach the main LLM by itself.{notified, select, true { The harness sends the main agent a notification and runs it again without you typing anything; the notification is added to the next main LLM call as a message.} other {}}",
+      "summary": "Subagent summary",
+      "duration": "Duration",
+      "seconds": "{s, number, seconds} s",
+      "totalTokens": "Total tokens",
+      "toolCalls": "Tool calls",
+      "notification": "Notification the harness sent to the main agent"
+    }
+  },
+  "model": {
+    "requestedNotRun": "{model} (requested, didn't run)"
+  },
+  "error": {
+    "label": "error",
+    "labelCode": "error {code}",
+    "title": "The LLM call returned an error",
+    "text": "The model call failed ({code}).{sub, select, true { The subagent stops with this error.} other {}}",
+    "error": "Error"
+  },
+  "final": {
+    "label": "reply",
+    "title": "The reply is shown to the developer",
+    "summary": "This request made {llm, plural, one {# LLM call} other {# LLM calls}}{sub, plural, =0 {} other { (plus # in subagents)}}{tool, plural, =0 {} one { and # tool call} other { and # tool calls}}.",
+    "unknownEvents": "Events the player doesn't show (present in the log)",
+    "unknownRow": "{n, plural, one {# time} other {# times}} · {sample}"
+  },
+  "cost": {
+    "tokenType": {
+      "input": "Uncached input",
+      "cache_read": "Cache read",
+      "cache_write": "Cache write",
+      "output": "Output"
+    },
+    "prompt": {
+      "title": "Cost of this prompt",
+      "llmCalls": "LLM calls",
+      "llmCallsValue": "{n}{sub, plural, =0 {} other { (+# subagent)}}",
+      "total": "Total cost",
+      "totalValue": "{credits, number, credits} AI credits (≈ ${usd, number, usdmin2}){sub, select, true { · including subagents} other {}}",
+      "perCall": "Per call",
+      "perCallValue": "{list} AI credits",
+      "perCallItem": "{credits, number, credits}{sub, select, true { (sub)} other {}}",
+      "monthly": "Of monthly allowance",
+      "monthlyValue": "{percent, number, ::.000}% (of a {allowance, number, integer}-credit monthly allowance)",
+      "premium": "Premium requests",
+      "premiumValue": "{n, number} (counted per prompt, not per LLM call)"
+    },
+    "regularInput": "Regular input",
+    "creditsUsd": "{credits, number, credits} AI credits (≈ ${usd, number, usd})",
+    "callTitle": "Cost of this call: {value}{monthly}",
+    "monthlyShare": " · {percent, number, percent}% of the monthly allowance",
+    "th": {
+      "type": "Token type",
+      "tokens": "Token",
+      "unit": "Unit price",
+      "amount": "Amount (credits)"
+    },
+    "unitPrice": "{n, number} nanoAIU",
+    "note": {
+      "cheaper": "Reading from the cache is {times, number, ::.#}× cheaper than {kind, select, regular {regular} other {uncached}} input. That's why calls get much cheaper after the first one, even as the context grows.",
+      "freeWrite": "This model has no separate charge for cache writes: the cached part is billed at the normal input price on the first call. On other models a cache write can cost more than regular input (e.g. 1.25×).",
+      "writeCost": "Writing to the cache costs {write, number, ::.##}× regular input, but the written part is read at {read, number, ::.##}× in the next call. A chunk sent twice costs {without, number, ::.##} units without the cache and {with, number, ::.##} units with it.",
+      "conversion": "Conversion: nanoAIU in the log ÷ 10⁹ = AI credits (GitHub Copilot SDK docs), 1 AI credit = $0.01 (GitHub billing docs). {monthly}For the exact amount, compare with your usage page on GitHub.",
+      "monthly": "Monthly allowance: {n, number} credits. "
+    }
+  },
+  "cache": {
+    "title": "Prompt cache",
+    "read": "Read from cache",
+    "regular": "Regular input",
+    "written": "Written to cache",
+    "uncached": "Uncached",
+    "ttl": " The cache lasts {min, plural, one {# minute} other {# minutes}}.",
+    "noneRead": "Nothing was read from the cache in this call: the whole input was processed and written to the cache for the next calls.{ttl}",
+    "someRead": "{percent} of the input was read from the cache; only what was added since the last call was processed again.{ttl}",
+    "freeWrite": "This model doesn't charge separately for cache writes and doesn't show them in the log (cache write: 0). The regular input part is billed at the normal price; the cached share of it shows up as \"Read from cache\" in the next call.",
+    "explain": "Every input token is counted in exactly one of these three parts and billed once. Tokens written to the cache are processed too; they pay the write price instead of the input price.",
+    "smallTail": " The {n, number} uncached tokens are a small part appended to the end of the request and never stored (most likely \"assistant is replying now\" markers): the next call reads exactly the previous input − {n, number} tokens from the cache."
+  },
+  "ctx": {
+    "part": {
+      "system": "System prompt",
+      "tools": "Tool definitions",
+      "conversation": "Conversation"
+    },
+    "total": "Total sent to the LLM: {total, number} tokens · {cache, number} from cache",
+    "systemInside": "Inside the system prompt (same on every call, ≈{system, number} tokens) and {n} tool definitions ({tools, number} tokens)",
+    "moreSections": "{n} more small sections",
+    "toolList": "Tool list: {loaded} tools with their definitions in context · {deferred} deferred",
+    "inContext": "Definitions in context",
+    "deferred": "Deferred: not in context; the definition is added when the model searches with tool_search_tool",
+    "none": "None.",
+    "messages": "Messages sent to the LLM (in order)",
+    "estimatedDiff": "Message tokens are estimated from character counts. The rest of the measured conversation total ({n, number} tokens) is in the \"not visible\" row at the bottom.",
+    "estimatedScaled": "Message tokens were estimated from character counts and scaled down to the measured conversation total ({n, number} tokens).",
+    "hiddenSystem": "+ hidden system prompt and list of available tools (opens at Level 3)",
+    "systemRow": "System prompt + tool definitions",
+    "approxTokens": "≈{n, number} tokens",
+    "isNew": "  · new",
+    "estimateScaledTitle": "Estimated from characters: ≈{n, number} · scaled to the measured conversation total",
+    "estimateTitle": "Estimated from character count",
+    "showAll": "{title}: show all",
+    "windowLabel": "Context window: ",
+    "free": "Free: {n, number} tokens",
+    "full": "{percent} full",
+    "fullLimit": "{percent} full (limit {n, number} tokens)",
+    "cacheLabel": "Cache: ",
+    "cacheFrom": "{percent} of the input from cache",
+    "cacheFirst": "first call, all written to cache",
+    "costLabel": "Cost: ",
+    "detailsBelow": "details below the messages"
+  },
+  "num": {
+    "percent": "{n}%",
+    "tokens": "{n, number} tokens",
+    "kTokens": "{n, number}k tokens"
+  },
+  "role": {
+    "system": "system",
+    "user": "user",
+    "assistant": "LLM",
+    "tool": "tool result",
+    "skill": "skill",
+    "gizli": "not visible"
+  },
+  "lane": {
+    "user": {
+      "name": "Developer",
+      "sub": "you"
+    },
+    "cli": {
+      "name": "Harness",
+      "sub": "Copilot CLI · not an LLM"
+    },
+    "hooks": {
+      "name": "Hooks",
+      "sub": "your commands"
+    },
+    "llm": {
+      "name": "LLM"
+    },
+    "side": {
+      "name": "Side LLM",
+      "sub": "small model"
+    },
+    "tools": {
+      "name": "Tools",
+      "sub": "bash, view…"
+    },
+    "skill": {
+      "name": "Skill",
+      "sub": "SKILL.md"
+    },
+    "host": {
+      "name": "VS Code",
+      "sub": "external tools"
+    },
+    "mcp": {
+      "name": "MCP server",
+      "sub": "separate program"
+    },
+    "agent": {
+      "name": "Subagent",
+      "sub": "its own agent loop"
+    }
+  },
+  "level": {
+    "1": "Talking to the LLM",
+    "2": "Agent loop",
+    "3": "Context",
+    "4": "Skill & MCP",
+    "5": "Hooks & more"
+  },
+  "theme": {
+    "auto": "Theme: auto",
+    "light": "Theme: light",
+    "dark": "Theme: dark",
+    "change": "{theme} — change (T)"
+  },
+  "ui": {
+    "docTitle": "Copilot CLI player",
+    "example": "Example",
+    "exampleTitle": "Example (P: next)",
+    "promptOption": "{no}. {text} — {llm} LLM{tool, plural, =0 {} other {, # tool}}",
+    "level": "Level",
+    "levelLabel": "Level {n}: {name}",
+    "prev": "Previous (←)",
+    "next": "Next (→)",
+    "hint": "<kbd>←</kbd><kbd>→</kbd> step · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM call · <kbd>1</kbd>–<kbd>5</kbd> level · <kbd>P</kbd> example · <kbd>G</kbd> view · <kbd>F</kbd> present · <kbd>H</kbd> panel · <kbd>N</kbd> notes · <kbd>A</kbd> expand all · <kbd>T</kbd> theme · <kbd>L</kbd> language · <kbd>+</kbd><kbd>−</kbd> text size",
+    "step": "Step {n} / {total}",
+    "stepLive": "Step {n} / {total}: {title}",
+    "stepRow": "Step {n}: {from} → {to}, {label}",
+    "resizerLabel": "Resize the bottom panel: drag, or use ↑ ↓",
+    "resizerTitle": "Drag to resize (↑ ↓)",
+    "panelLabel": "Step details",
+    "mapView": "Map view",
+    "mapLabel": "Map view: {from} → {to}, {label}",
+    "sequenceView": "Sequence diagram view",
+    "empty": "(empty)",
+    "model": "Model: ",
+    "moreMark": "▾ all",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "expandAllTitle": "Expand or collapse every message box and detail in this panel (A)",
+    "allExpanded": "All details expanded",
+    "allCollapsed": "Details collapsed",
+    "presentEnter": "Presentation mode: full screen + large text (F)",
+    "presentExit": "Exit presentation mode (F)",
+    "panelShow": "Show the bottom panel (H)",
+    "panelHide": "Hide the bottom panel (H)",
+    "notesShow": "Show explanations (N)",
+    "notesHide": "Hide explanations (N)",
+    "notesHidden": "Explanations hidden",
+    "notesShown": "Explanations shown",
+    "toSequence": "Switch to the sequence diagram (G)",
+    "toMap": "Switch to the map view (G)",
+    "noNextLlm": "No next LLM call in this prompt",
+    "noPrevLlm": "No previous LLM call in this prompt",
+    "noPrompts": "This log has no prompts yet.",
+    "noData": "Nothing to show: no log is embedded."
+  }
+}

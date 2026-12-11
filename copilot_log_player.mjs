@@ -6,8 +6,8 @@
 //   node copilot_log_player.mjs <events.jsonl> --list
 //   node copilot_log_player.mjs <events.jsonl> --json [--guzel]   (yalnızca veriyi yazdırır; testler için)
 //
-// Bağımlılık yok. Üretilen HTML'de veri gömülüdür (ham log değil), internet gerektirmez.
-import { readFileSync, writeFileSync } from "node:fs";
+// Bağımlılık yok. Üretilen HTML'de veri ve dil dosyaları (locales/*.json) gömülüdür (ham log değil), internet gerektirmez.
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -17,7 +17,7 @@ const KOK = dirname(fileURLToPath(import.meta.url));
 const A = createRequire(import.meta.url)("./copilot_log_ayristirici.js");
 
 function argumanlar(argv) {
-  const a = { out: "copilot-oynatici.html", baslik: "AI kodlama agent'ları nasıl çalışır?" };
+  const a = { out: "copilot-oynatici.html" };
   for (let i = 0; i < argv.length; i++) {
     const x = argv[i];
     if (x === "-o" || x === "--out") a.out = argv[++i];
@@ -60,9 +60,16 @@ if (a.promptlar) {
     process.exit(1);
   }
 }
-data.baslik = a.baslik;
+// --baslik verilmezse başlık dil dosyasından gelir (title.default)
+data.baslik = a.baslik ?? { k: "title.default" };
+// Gömülen JSON'da "<" \u003c yazılır: değer değişmez ama logdaki "</script>" ya da "<!--" sayfayı bozamaz
+const gom = (x) => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+const diller = {};
+for (const f of readdirSync(join(KOK, "locales")).filter((f) => f.endsWith(".json")).sort()) {
+  diller[f.slice(0, -5)] = JSON.parse(readFileSync(join(KOK, "locales", f), "utf8"));
+}
 const tpl = readFileSync(join(KOK, "copilot_player_template.html"), "utf8");
-const payload = JSON.stringify(data).split("</").join("<\\/");
-writeFileSync(a.out, tpl.replace("/*__DATA__*/null", () => payload), "utf8");
+const html = tpl.replace("/*__DATA__*/null", () => gom(data)).replace(/^\/\/__DILLER__$/m, () => gom(diller));
+writeFileSync(a.out, html, "utf8");
 const n = data.promptlar.reduce((t, p) => t + p.adimlar.length, 0);
 console.log(`${a.out} · ${data.promptlar.length} prompt, ${n} adım`);

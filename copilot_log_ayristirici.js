@@ -7,6 +7,10 @@
    kullanır, `veya`/`dogru` boş liste/sözlüğü de yanlış sayar. Bunları değiştirirseniz sayılar ve metinler
    değişir; tests/duman.test.mjs bunu kayıtlı beklenen çıktıyla (examples/demo-beklenen.json) yakalar.
 
+   Metin üretmez: arayüzde görünecek her metin bir mesaj nesnesidir, {k: "anahtar", p: {parametreler}}.
+   Metinler locales/<dil>.json dosyalarındadır; şablon onları gösterirken biçimler (sayılar da orada
+   biçimlenir). Logdan gelen içerik (prompt'lar, tool adları, dosya içerikleri) düz metin kalır.
+
    Dikkat: bu dosya HTML'e <script> içine olduğu gibi gömülür; script bitiş etiketi ve HTML yorum
    başlangıcı hiçbir yerde (yorumlarda da) geçmemeli. tests/duman.test.mjs bunu denetler. */
 (function (kok) {
@@ -106,14 +110,6 @@
   /** round(x, 2) */
   const yuvarlaN = (x, b) => Number(sabit(x, b));
 
-  /** Tamsayı kısmını ayırıcıyla gruplar: "1234567.5" → "1,234,567.5" */
-  function grupla(s, ayr) {
-    const eksi = s.startsWith("-") ? "-" : "";
-    const [ip, fp] = (eksi ? s.slice(1) : s).split(".");
-    const g3 = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ayr);
-    return eksi + g3 + (fp !== undefined ? "." + fp : "");
-  }
-
   /** repr(float) */
   function floatRepr(v) {
     if (!Number.isFinite(v)) return v > 0 ? "inf" : v < 0 ? "-inf" : "nan";
@@ -181,6 +177,9 @@
     return out.length ? out.join(ters ? "\\" : "/") : ".";
   }
 
+  /** Mesaj nesnesi: k = locales/<dil>.json içindeki anahtar, p = parametreler (sayı, düz metin, mesaj nesnesi ya da bunların listesi) */
+  const M = (k, p) => (p === undefined ? { k } : { k, p });
+
   // ---------- Olayları okuma ve prompt'lara bölme ----------
 
   /** Ev dizinini ~ ile değiştir, geçici dosya yollarını gizle. */
@@ -194,18 +193,20 @@
     return text.replace(/\/var\/folders\/[^\s"]+/g, "<geçici dosya>");
   }
 
-  /** Metnin ilk anlamlı satırını alıp limit karaktere kısaltır. */
-  function kisalt(text, limit) {
+  /** Metnin ilk anlamlı satırı (limit karaktere kısaltılmış) ve kalan satır sayısı. */
+  function ilkSatir(text, limit) {
     text = strip(temizle(text));
     const lines = satirlar(text).map((l) => strip(l)).filter((l) => l);
     let first = lines.length ? lines[0] : "";
     first = first.replace(/\*\*(.+?)\*\*/g, (_, a) => a);
-    const extra = lines.length > 1 ? ` (+${lines.length - 1} satır)` : "";
     if (L(first) > limit) first = rstrip(dilim(first, 0, limit - 1)) + "…";
-    return first + extra;
+    return [first, Math.max(lines.length - 1, 0)];
   }
-
-  const sayi = (n) => grupla(n instanceof PyFloat ? floatRepr(n.valueOf()) : sayiMetni(n), ",").split(",").join(".");
+  /** Metnin ilk anlamlı satırını alıp limit karaktere kısaltır; başka satır da varsa sayısını ekleyen bir mesaj döner. */
+  function kisalt(text, limit) {
+    const [first, n] = ilkSatir(text, limit);
+    return n ? M("content.moreLines", { text: first, n }) : first;
+  }
 
   // Kesir ya da üs içeren ama değeri tam sayı olan sayıları PyFloat yapar (JSON.parse kaynak metni
   // verebiliyorsa: Node 21+, Chromium 114+, Firefox 135+; veremeyen tarayıcıda yalnızca "30000.0" yerine "30000" görünür).
@@ -267,24 +268,19 @@
     return prompts;
   }
 
-  const TR = {
-    tools: "Tool kullanım kuralları",
-    code_change_instructions: "Kod değiştirme kuralları",
-    environment_limitations: "Ortam kısıtları",
-    file_folder_and_symbol_links: "Link biçimi kuralları",
-    editing_constraints: "Düzenleme kısıtları",
-    autonomy_and_persistence: "Özerklik kuralları",
-    prohibited_actions: "Yasak eylemler",
-    "GitHub Copilot Instructions": "copilot-instructions.md",
-  };
+  // Adı çevrilen system prompt bölümleri (locales: system.section.<etiket>)
+  const BOLUM_ADI = new Set(["tools", "code_change_instructions", "environment_limitations", "file_folder_and_symbol_links",
+    "editing_constraints", "autonomy_and_persistence", "prohibited_actions"]);
+  const BOLUM_DOSYA = { "GitHub Copilot Instructions": "copilot-instructions.md" };
 
-  const KONUM = { project: "proje", user: "kullanıcı", plugin: "plugin", sdk: "sdk" };
+  // Skill konumları (locales: system.location.<konum>)
+  const KONUM = new Set(["project", "user", "plugin", "sdk"]);
 
   /** skillGruplari: skill listesini `<location>` etiketine göre böler. */
   function skillGruplari(blok) {
     const skiller = blok.match(/<skill>[\s\S]*?<\/skill>/g) || [];
     if (!skiller.length || !skiller.some((x) => x.includes("<location>")))
-      return [[`Skill listesi (${skiller.length} skill: ad + açıklama)`, L(blok)]];
+      return [[M("system.skillList", { n: skiller.length }), L(blok)]];
     const gruplar = new Map();
     for (const x of skiller) {
       const m = /<location>\s*([\s\S]*?)\s*<\/location>/.exec(x);
@@ -296,7 +292,7 @@
     for (const [, c] of gruplar.values()) kalan -= c;
     const diger = blok.replace(/<skill>[\s\S]*?<\/skill>|<\/?available_skills>/g, "");
     const ek = [];
-    if (strip(diger)) ek.push(["Skill listesi: diğer metin", kalan]);
+    if (strip(diger)) ek.push([M("system.skillListOther"), kalan]);
     else {
       let buyuk = null;
       for (const [k, [, c]] of gruplar) if (buyuk === null || c > gruplar.get(buyuk)[1]) buyuk = k;
@@ -304,7 +300,10 @@
       gruplar.set(buyuk, [n, c + kalan]);
     }
     const sonuc = [];
-    for (const [k, [n, c]] of gruplar) sonuc.push([`Skill listesi: ${(own(KONUM, k) ? KONUM[k] : k) || "konumu yok"} (${n} skill)`, c]);
+    for (const [k, [n, c]] of gruplar) {
+      const konum = KONUM.has(k) ? M("system.location." + k) : k || M("system.location.none");
+      sonuc.push([M("system.skillListGroup", { location: konum, n }), c]);
+    }
     return sonuc.concat(ek);
   }
 
@@ -333,26 +332,36 @@
         parts.push(...skillGruplari(sk[0]));
         size -= L(sk[0]);
       }
-      parts.push([own(TR, name) ? TR[name] : name, size]);
+      parts.push([BOLUM_ADI.has(name) ? M("system.section." + name) : own(BOLUM_DOSYA, name) ? BOLUM_DOSYA[name] : name, size]);
       pos = end;
     }
     const covered = parts.reduce((t, p) => t + p[1], 0);
     const toplam = L(content);
-    if (toplam - covered > 0) parts.push(["diğer metin", toplam - covered]);
+    if (toplam - covered > 0) parts.push([M("system.otherText"), toplam - covered]);
     return parts;
   }
 
   // ---------- Adımları kurma (uret) ----------
 
+  /** Etiket olarak gelen ad: mesaj nesnesi olduğu gibi, logdan gelen değer metin olarak */
+  const ad = (x) => (isDict(x) && typeof x.k === "string" ? x : S(x));
+
+  /** "hata 400" ya da kod yoksa "hata" */
+  function hataEtiketi(hd) {
+    const kod = strip(S(g(hd, "statusCode", "")));
+    return kod ? M("error.labelCode", { code: kod }) : M("error.label");
+  }
+
   function kes(text, n = MAX_TEXT) {
     text = temizle(veya(text, ""));
     const uz = L(text);
-    return uz <= n ? text : dilim(text, 0, n) + `\n… (+${sayi(uz - n)} karakter kesildi)`;
+    return uz <= n ? text : M("content.truncated", { text: dilim(text, 0, n), n: uz - n });
   }
 
   const argsStr = (a) => (typeof a === "string" ? a : pyJson(a === undefined ? null : a, 2));
 
-  const KREDI_TUR = { input: "Cache'siz girdi", cache_read: "Cache'ten okuma", cache_write: "Cache'e yazma", output: "Çıktı" };
+  // Bilinen token türleri (locales: cost.tokenType.<tür>)
+  const KREDI_TUR = new Set(["input", "cache_read", "cache_write", "output"]);
 
   /** Bir LLM çağrısının maliyeti (copilotUsage): token türü başına adet, birim fiyat, tutar (nanoAIU). */
   function kredi(u) {
@@ -362,7 +371,7 @@
     for (const d of veya(g(cu, "tokenDetails"), [])) {
       const birim = g(d, "costPerBatch", 0) / Math.max(g(d, "batchSize", 1), 1);
       const tt = g(d, "tokenType");
-      satir.push({ tur: own(KREDI_TUR, tt) ? KREDI_TUR[tt] : tt, token: g(d, "tokenCount", 0), birim, tutar: g(d, "tokenCount", 0) * birim });
+      satir.push({ tip: tt, tur: KREDI_TUR.has(tt) ? M("cost.tokenType." + tt) : tt, token: g(d, "tokenCount", 0), birim, tutar: g(d, "tokenCount", 0) * birim });
     }
     return { toplam: cu.totalNanoAiu, satirlar: satir };
   }
@@ -392,11 +401,7 @@
     if (hedef <= 0 || toplam <= 0) return null;
     if (toplam <= hedef) {
       if (hedef > toplam) {
-        let aciklama = "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. " +
-          "Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli " +
-          "düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.";
-        if (sifreli) aciklama += ` Bu çağrıya kadar ${sifreli} yanıtta şifreli düşünce bloğu var.`;
-        items.push({ rol: "gizli", baslik: "Logda içeriği görünmeyen kısım", metin: aciklama, token: hedef - toplam, yeni: false });
+        items.push({ rol: "gizli", baslik: M("context.hidden.title"), metin: M("context.hidden.text", { encrypted: sifreli }), token: hedef - toplam, yeni: false });
       }
       return "fark";
     }
@@ -411,52 +416,27 @@
 
   const KREDI_USD = 0.01;
 
-  function trSayi(x, basamak = 3) {
-    const s = sabit(x, basamak);
-    const eksi = s.startsWith("-") ? "-" : "";
-    const [ip, fp] = (eksi ? s.slice(1) : s).split(".");
-    return eksi + ip.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (fp !== undefined ? "," + fp : "");
-  }
+  // Açıklaması olan hook türleri (locales: hook.desc.<tür>)
+  const HOOK_ACIKLAMA = new Set(["sessionStart", "userPromptSubmitted", "userPromptTransformed", "preToolUse", "postToolUse",
+    "postToolUseFailure", "preMcpToolCall", "agentStop", "subagentStart", "subagentStop", "errorOccurred"]);
 
-  function dolar(k) {
-    const usd = k * KREDI_USD;
-    if (usd === 0) return "0 $";
-    const us = parseInt(usd.toExponential(6).split("e")[1], 10);
-    const basamak = Math.max(2, -us + 1);
-    return trSayi(usd, basamak) + " $";
-  }
-
-  const HOOK_ACIKLAMA = {
-    sessionStart: "Oturum açılırken çalışır.",
-    userPromptSubmitted: "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir.",
-    userPromptTransformed: "Prompt'un LLM'e gidecek hali hazırlandığında çalışır.",
-    preToolUse: "Tool çalışmadan önce çalışır; tool'u engelleyebilir.",
-    postToolUse: "Tool bittikten sonra çalışır.",
-    postToolUseFailure: "Tool hata ile bittiğinde çalışır.",
-    preMcpToolCall: "MCP çağrısından hemen önce çalışan ek kapı.",
-    agentStop: "Agent turu bittiğinde çalışır.",
-    subagentStart: "Subagent başlarken çalışır.",
-    subagentStop: "Subagent bittiğinde çalışır.",
-    errorOccurred: "Bir hata oluştuğunda çalışır.",
-  };
-
-  const MODEL_SECIMI = {
-    agent_definition_default: "subagent türünün kendi varsayılan modeli istendi",
-    session_inheritance: "oturumun modeli devralındı",
-  };
+  // Subagent modelinin nereden seçildiği (locales: subagent.modelSource.<kaynak>)
+  const MODEL_SECIMI = new Set(["agent_definition_default", "session_inheritance"]);
+  const modelSecimi = (mss) => (MODEL_SECIMI.has(mss) ? M("subagent.modelSource." + mss) : null);
 
   /** Yan modelin fiyatı, model.turn_started.modelInfo.billing.token_prices'tan (logdaki değerler aynen). */
   function yanFiyat(ts) {
     const tp = g(veya(g(veya(g(veya(g(ts, "modelInfo"), {}), "billing"), {}), "token_prices"), {}), "default");
     if (!isDict(tp)) return [];
-    const adlar = [["input_price", "Girdi"], ["output_price", "Çıktı"], ["cache_read_price", "Cache'ten okuma"], ["cache_write_price", "Cache'e yazma"]];
-    const metin = (v) => (typeof v === "number" || typeof v === "boolean" || v instanceof PyFloat ? S(v).split(".").join(",") : S(v));
-    const satir = adlar.filter(([k]) => own(tp, k)).map(([k, ad]) => [ad, metin(g(tp, k))]);
+    const adlar = ["input_price", "output_price", "cache_read_price", "cache_write_price"];
+    // Fiyat logdaki yazımıyla (30000.0 gibi) parametre olur; şablon ondalık ayırıcıyı dile göre yazar
+    const deger = (v) => (typeof v === "number" || v instanceof PyFloat ? M("common.number", { n: S(v) }) : S(v));
+    const satir = adlar.filter((k) => own(tp, k)).map((k) => [M("side.price." + k), deger(g(tp, k))]);
     if (!satir.length) return [];
-    if (adlar.filter(([k]) => own(tp, k)).every(([k]) => fl(g(tp, k)) === 0 || g(tp, k) === false)) {
-      satir.push(["Sonuç", "Fiyatların hepsi 0: bu çağrı AI kredisi harcamaz"]);
+    if (adlar.filter((k) => own(tp, k)).every((k) => fl(g(tp, k)) === 0 || g(tp, k) === false)) {
+      satir.push([M("side.price.result"), M("side.price.allZero")]);
     }
-    return [{ tur: "ozet", etiket: "Fiyat (logdaki model bilgisinden)", satirlar: satir }];
+    return [{ tur: "ozet", etiket: M("side.price.title"), satirlar: satir }];
   }
 
   /** Bir agent'ın LLM turları: [[turn_start, [mesajlar], turn_end|null], ...] */
@@ -556,32 +536,32 @@
         const i = I(e);
         if (t === "user.message") {
           conv.push([i, {
-            rol: "user", baslik: dogru(g(e, "agentId")) ? "Görev (ana LLM'in yazdığı)" : "Kullanıcı mesajı",
+            rol: "user", baslik: M(dogru(g(e, "agentId")) ? "context.msg.task" : "context.msg.user"),
             metin: kes(g(d, "content", "")), tam: kes(g(d, "transformedContent", "")),
             token: tk(L(veya(g(d, "transformedContent", ""), g(d, "content", "")) || "")),
           }]);
         } else if (t === "assistant.message") {
-          const kim = sentetik.has(e) ? "Harness (otomatik)" : "LLM";
+          const kim = sentetik.has(e) ? "harness" : "llm";
           for (const r of veya(g(d, "toolRequests"), [])) {
             const a = argsStr(g(r, "arguments"));
-            conv.push([i, { rol: "assistant", baslik: `${kim}: tool_call → ${S(r.name)}`, metin: kes(a, 1500), token: tk(L(a)) }]);
+            conv.push([i, { rol: "assistant", baslik: M("context.msg.toolCall", { by: kim, name: S(r.name) }), metin: kes(a, 1500), token: tk(L(a)) }]);
           }
-          if (dogru(g(d, "content"))) conv.push([i, { rol: "assistant", baslik: "LLM yanıtı", metin: kes(d.content), token: tk(L(d.content)) }]);
+          if (dogru(g(d, "content"))) conv.push([i, { rol: "assistant", baslik: M("context.msg.llmReply"), metin: kes(d.content), token: tk(L(d.content)) }]);
         } else if (t === "tool.execution_complete") {
           const res = g(veya(g(d, "result"), {}), "content", "") || "";
-          conv.push([i, { rol: "tool", baslik: `Tool sonucu: ${S(execAdi(d.toolCallId))}`, metin: kes(res), token: tk(L(res)) }]);
+          conv.push([i, { rol: "tool", baslik: M("context.msg.toolResult", { name: S(execAdi(d.toolCallId)) }), metin: kes(res), token: tk(L(res)) }]);
         } else if (t === "skill.invoked") {
           const c = g(d, "content", "") || "";
-          conv.push([i, { rol: "skill", baslik: `Skill içeriği: ${S(g(d, "name"))}`, metin: kes(c), token: tk(L(c)), seviye: 4 }]);
+          conv.push([i, { rol: "skill", baslik: M("context.msg.skill", { name: S(g(d, "name")) }), metin: kes(c), token: tk(L(c)), seviye: 4 }]);
         } else if (t === "skill.invoked_ref") {
           const n = veya(g(d, "contentLength"), 0);
           const anahtar = S(g(d, "name")) + "\u0000" + fl(n);
           const metin = skillIcerik.has(anahtar) ? kes(skillIcerik.get(anahtar))
-            : `(Log içeriği yeniden yazmamış: ${sayi(n)} karakter, ${S(g(d, "contentId", "?"))})`;
-          conv.push([i, { rol: "skill", baslik: `Skill içeriği: ${S(g(d, "name"))} (yeniden yüklendi)`, metin, token: tk(fl(n)), seviye: 4 }]);
+            : M("context.msg.skillNotRewritten", { n: fl(n), id: S(g(d, "contentId", "?")) });
+          conv.push([i, { rol: "skill", baslik: M("context.msg.skillAgain", { name: S(g(d, "name")) }), metin, token: tk(fl(n)), seviye: 4 }]);
         } else if (t === "system.notification") {
           const c = g(d, "content", "") || "";
-          conv.push([i, { rol: "user", baslik: "Harness bildirimi (kullanıcı yazmadı)", metin: kes(c), token: tk(L(c)) }]);
+          conv.push([i, { rol: "user", baslik: M("context.msg.notification"), metin: kes(c), token: tk(L(c)) }]);
         }
       }
       return conv;
@@ -644,12 +624,11 @@
         for (const [k_, v] of Object.entries(g(d, "input", {}) || {})) {
           if (!["sessionId", "timestamp", "cwd", "transcriptPath"].includes(k_)) girdi[k_] = v;
         }
-        const det = [{ etiket: "Hook'a giden girdi", metin: kes(pyJson(girdi, 2), 1500) }];
-        if (dogru(outp)) det.push({ etiket: "Hook'un döndürdüğü", metin: kes(pyJson(outp, 2), 1500), vurgu: true });
-        const alt = dogru(g(e, "agentId")) ? " (subagent)" : "";
-        add("cli", "hooks", 5, S(ht) + alt, `Hook${alt}: ${S(ht)}`,
-          `${own(HOOK_ACIKLAMA, ht) ? HOOK_ACIKLAMA[ht] : ""} Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.` +
-          (dogru(g(outp, "additionalContext")) ? " Bu hook context'e metin ekledi." : ""),
+        const det = [{ etiket: M("hook.input"), metin: kes(pyJson(girdi, 2), 1500) }];
+        if (dogru(outp)) det.push({ etiket: M("hook.output"), metin: kes(pyJson(outp, 2), 1500), vurgu: true });
+        const alt = dogru(g(e, "agentId"));
+        add("cli", "hooks", 5, M("hook.label", { type: S(ht), sub: alt }), M("hook.title", { type: S(ht), sub: alt }),
+          M("hook.text", { desc: HOOK_ACIKLAMA.has(ht) ? M("hook.desc." + ht) : "", added: dogru(g(outp, "additionalContext")) }),
           det, "hook", k);
       }
 
@@ -657,13 +636,13 @@
 
       // 1) prompt
       const eklenen = strip(String(g(user, "transformedContent", "") || "").split(String(g(user, "content", "") || "")).join(""));
-      let det = [{ etiket: "Yazdığınız", metin: kes(g(user, "content", "")), vurgu: true }];
-      if (eklenen) det.push({ etiket: "Harness'ın eklediği (LLM bunları da görecek)", metin: kes(eklenen), seviye: 3 });
+      let det = [{ etiket: M("prompt.typed"), metin: kes(g(user, "content", "")), vurgu: true }];
+      if (eklenen) det.push({ etiket: M("prompt.added"), metin: kes(eklenen), seviye: 3 });
       for (const e of ana) {
         if (e.type === "hook.start" && e.data.hookType === "sessionStart") hookStep(e, I(e) > userI ? kendiYaDaPrompt(e) : userI - 0.5);
       }
-      add("user", "cli", 1, "prompt", "Geliştirici bir istek yazar",
-        `“${kisalt(g(user, "content", ""), 120)}” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.`, det, "ana");
+      add("user", "cli", 1, M("prompt.label"), M("prompt.title"),
+        M("prompt.text", { quote: kisalt(g(user, "content", ""), 120) }), det, "ana");
       for (const e of ana) {
         if (e.type === "hook.start" && (e.data.hookType === "userPromptSubmitted" || e.data.hookType === "userPromptTransformed")) hookStep(e, kendiYaDaPrompt(e));
       }
@@ -688,10 +667,9 @@
         }
         const tse = evs.find((e) => e.type === "model.turn_started");
         const ts = tse ? tse.data : {};
-        const smodel = veya(g(ts, "model"), "küçük model");
-        add("cli", "side", 5, `yan çağrı: ${S(smodel)}`, `Yan LLM: ${S(smodel)}`,
-          "Ana modelden ayrı, küçük bir model başka bir görev için çağrılır. Copilot'ta birden fazla LLM çalışır.",
-          [{ etiket: "Yan modele verilen görev", metin: kes(sm0, 1200) }].concat(rtxt ? [{ etiket: "Yanıt", metin: rtxt }] : []).concat(yanFiyat(ts)),
+        const smodel = dogru(g(ts, "model")) ? S(g(ts, "model")) : M("side.smallModel");
+        add("cli", "side", 5, M("side.label", { model: smodel }), M("side.title", { model: smodel }), M("side.text"),
+          [{ etiket: M("side.task"), metin: kes(sm0, 1200) }].concat(rtxt ? [{ etiket: M("common.reply"), metin: rtxt }] : []).concat(yanFiyat(ts)),
           "llm").model = smodel;
       }
 
@@ -744,70 +722,52 @@
         const soru = insanCevap.has(cid) || r.name === "ask_user";
         let tgt, tlabel, acik;
         if (soru) {
-          tgt = "user"; tlabel = "soru (ask_user)";
-          acik = "LLM ilerlemek için size bir soru soruyor. Bu da bir tool çağrısıdır: harness soruyu ekranda gösterir, " +
-            "verdiğiniz cevap tool sonucu olarak bir sonraki LLM çağrısında context'e girer.";
+          tgt = "user"; tlabel = M("tool.ask.label");
+          acik = M("tool.ask.text");
         } else if (sub) {
           const sd_ = sub.data;
           tgt = "agent"; tlabel = veya(g(sd_, "agentDisplayName"), veya(g(sd_, "agentName"), r.name));
-          acik = `Harness işi ayrı bir subagent'a (${S(tlabel)}, tür: ${S(g(sd_, "agentName", "?"))}) devreder. Subagent ayrı bir LLM oturumudur: ` +
-            "ana konuşmayı görmez, yalnızca ana LLM'in yazdığı görev metnini alır. Kendi agent loop'unu çalıştırır; " +
-            "ana LLM onun ara adımlarını değil, yalnızca sonucunu görür.";
-          if (dogru(g(sd_, "agentDescription"))) acik += ` Görevi: ${kisalt(sd_.agentDescription, 160)}`;
+          acik = M("tool.subagent.text", { name: S(tlabel), type: S(g(sd_, "agentName", "?")),
+            task: dogru(g(sd_, "agentDescription")) ? M("tool.subagent.task", { task: kisalt(sd_.agentDescription, 160) }) : "" });
         } else if (r.name === "read_agent" || r.name === "write_agent" || r.name === "list_agents") {
           tgt = "agent"; tlabel = r.name;
-          acik = {
-            read_agent: "Subagent'ın durumunu ve ürettiği sonucu okur. Subagent'ın sonucu ana context'e kendiliğinden girmez; bu tool'la okunur.",
-            write_agent: "Çalışan bir subagent'a ek mesaj gönderir (aynı görevin devamı).",
-            list_agents: "Çalışan subagent'ları listeler.",
-          }[r.name];
+          acik = M("tool.agentTool." + r.name);
         } else if (dogru(g(sd, "mcpServerName"))) {
           tgt = "mcp"; tlabel = veya(g(sd, "mcpToolName"), r.name);
-          acik = `Tool bir MCP sunucusunda (${S(sd.mcpServerName)}, ${S(g(sd, "mcpTransport", "?"))}). Harness isteği JSON-RPC ile oraya iletir; sunucu Copilot'tan ayrı bir programdır.`;
+          acik = M("tool.mcp.text", { server: S(sd.mcpServerName), transport: S(g(sd, "mcpTransport", "?")) });
         } else if (ext.has(cid)) {
           tgt = "host"; tlabel = r.name;
-          acik = "Bu tool harness'ın içinde değil, onu çalıştıran VS Code tarafında tanımlı (external_tool).";
-          if (r.name === "tool_search_tool") acik += " tool_search_tool, baştan context'te olmayan tool'ları (ör. MCP tool'ları) bulmak için kullanılır.";
+          acik = M("tool.host.text", { search: r.name === "tool_search_tool" });
         } else {
           tgt = "tools"; tlabel = r.name;
-          acik = "Yerleşik tool: harness bunu kendi içinde, sizin makinenizde çalıştırır.";
-          if (r.name === "skill") acik = "Skill de bir tool gibi çağrılır: harness skill dosyasını bulup içeriğini context'e ekleyecek.";
+          acik = M(r.name === "skill" ? "tool.builtin.skill" : "tool.builtin.text");
         }
         if (!starts.has(cid)) {
-          add(kaynak, tgt, sev, `${S(tlabel)} (çalışmadı)`, `Tool çalıştırılmadı: ${S(tlabel)}`,
-            "LLM bu tool'u istedi ama logda tool'un başladığına dair olay yok. Kullanıcı onay vermemiş, " +
-            "bir hook engellemiş ya da tur iptal edilmiş olabilir.",
-            [{ etiket: "İstenen argümanlar", metin: kes(a, 1500) }], "arac");
+          add(kaynak, tgt, sev, M("tool.notRun.label", { name: ad(tlabel) }), M("tool.notRun.title", { name: ad(tlabel) }),
+            M("tool.notRun.text"), [{ etiket: M("tool.notRun.args"), metin: kes(a, 1500) }], "arac");
           return;
         }
         if (cliIstedi) {
-          tlabel = `${S(tlabel)} (harness)`;
-          acik = "Bu çağrıyı LLM istemedi; öncesinde LLM çağrısı yok. Subagent bitince harness sonucunu kendisi okur, " +
-            "çağrıyı ve sonucunu konuşmaya ekler. Ana LLM bir sonraki çağrıda ikisini de görür.";
+          tlabel = M("tool.harness.label", { name: ad(tlabel) });
+          acik = M("tool.harness.text");
         }
-        add(kaynak, tgt, sev, tlabel, (cliIstedi ? "Harness kendisi bir tool çağırır: " : "Tool çalışıyor: ") + S(tlabel), acik,
-          [{ etiket: "Argümanlar", metin: kes(a, 1500) }], "arac");
+        add(kaynak, tgt, sev, tlabel, M(cliIstedi ? "tool.harness.title" : "tool.run.title", { name: ad(tlabel) }), acik,
+          [{ etiket: M("tool.run.args"), metin: kes(a, 1500) }], "arac");
         let c = comps.get(cid);
         if (c === undefined || c === null) {
-          add(tgt, kaynak, sev, "sonuç yok", "Tool sonucu logda yok",
-            "Tool başladı ama bittiğine dair olay yok: yarıda kesilmiş ya da oturum kapanmış olabilir.", [], "donus");
+          add(tgt, kaynak, sev, M("tool.noResult.label"), M("tool.noResult.title"), M("tool.noResult.text"), [], "donus");
         } else {
           c = c.data;
           const res = g(veya(g(c, "result"), {}), "content", "") || "";
           const hata = g(c, "success") === false;
           const arkaPlan = !!sub && String(res).startsWith("Agent started in background");
           if (arkaPlan) {
-            add(tgt, kaynak, sev, "arka planda başladı", "Subagent arka planda başladı",
-              "task tool'u subagent'ı başlatıp hemen döner; dönen şey sonuç değil, subagent'ın kimliği. " +
-              "Ana LLM beklemez: kullanıcıya bekleneceğini söyleyip turunu bitirir. Subagent bitince harness haber verir.",
-              [{ etiket: "Aracın döndürdüğü", metin: kes(res), vurgu: true }], "donus");
+            add(tgt, kaynak, sev, M("tool.background.label"), M("tool.background.title"), M("tool.background.text"),
+              [{ etiket: M("tool.returned"), metin: kes(res), vurgu: true }], "donus");
           } else {
-            add(tgt, kaynak, sev, hata ? "hata" : soru ? "cevap" : "sonuç",
-              hata ? "Tool hata döndürdü" : soru ? "Geliştiricinin cevabı harness'a döner" : "Tool sonucu harness'a döner",
-              hata ? "Tool başarısız oldu; hata mesajı da bir sonuç gibi bir sonraki LLM çağrısında context'e eklenir ve " +
-                "model ona göre yeni bir yol dener."
-                : "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek.",
-              [{ etiket: "Aracın döndürdüğü", metin: kes(res), vurgu: true }], "donus");
+            const tur = hata ? "error" : soru ? "answer" : "result";
+            add(tgt, kaynak, sev, M(`tool.${tur}.label`), M(`tool.${tur}.title`), M(hata ? "tool.error.text" : "tool.result.text"),
+              [{ etiket: M("tool.returned"), metin: kes(res), vurgu: true }], "donus");
           }
         }
         if (r.name === "skill") {
@@ -822,12 +782,11 @@
             const path = g(sk, "path", "") || "";
             const rel = cwd && path.startsWith(cwd) ? goreliYol(path, cwd) : temizle(path);
             const icerik = g(sk, "content", "") || "";
-            add("cli", "skill", 4, "SKILL.md oku", `Skill dosyası okunur: ${rel}`,
-              "Şimdiye kadar context'te bu skill'in sadece adı ve açıklaması vardı. Model seçince tam içeriği yüklenir (kademeli yükleme).",
-              [{ etiket: "Dosya", metin: rel }], "arac");
-            add("skill", "cli", 4, "içerik → context'e", "Skill içeriği context'e eklenir",
-              `${sayi(L(icerik))} karakter (≈${sayi(tok(L(icerik)))} token) bir sonraki LLM çağrısına eklenecek.`,
-              [{ etiket: "SKILL.md içeriği", metin: kes(icerik, 2500) }], "donus");
+            add("cli", "skill", 4, M("skill.read.label"), M("skill.read.title", { path: rel }), M("skill.read.text"),
+              [{ etiket: M("skill.read.file"), metin: rel }], "arac");
+            add("skill", "cli", 4, M("skill.content.label"), M("skill.content.title"),
+              M("skill.content.text", { chars: L(icerik), tokens: tok(L(icerik)) }),
+              [{ etiket: M("skill.content.file"), metin: kes(icerik, 2500) }], "donus");
           }
         }
         for (const h of hooks) if (h.data.hookType === "postToolUse") hookStep(h);
@@ -844,35 +803,29 @@
         if (tl) baglam.tool_listesi = tl;
         const nNew = baglam.ogeler.filter((it) => it.yeni).length;
         const cagriModeli = veya(g(u, "modelDisplayName"), veya(g(u, "model"), model !== "LLM" ? model : null));
-        const adim = add("cli", "llm", 1, `LLM çağrısı ${ci + 1}`, `LLM çağrısı ${ci + 1}: harness context'i LLM'e gönderir`,
-          (ci || pn > 1 ? "LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. " : "") +
-          (ci ? `Bu çağrıda yeni olan ${nNew} öğe sarıyla işaretli.` : "Aşağıda LLM'e giden mesajlar var."),
-          [baglam], "llm");
+        const adim = add("cli", "llm", 1, M("llm.call.label", { n: ci + 1 }), M("llm.call.title", { n: ci + 1 }),
+          M("llm.call.text", { memory: !!(ci || pn > 1), first: !ci, new: nNew }), [baglam], "llm");
         if (dogru(cagriModeli)) adim.model = cagriModeli;
         const [reqs, text, reasoning] = birlesik(msgs);
         const outTok = g(u, "outputTokens", 0);
         if (reqs.length) {
           for (const r of reqs) {
-            const d2 = [{ etiket: "LLM'in döndürdüğü istek", metin: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), vurgu: true }];
-            if (reasoning) d2.unshift({ etiket: "Modelin düşünce özeti", metin: kes(reasoning, 1500), seviye: 3 });
-            add("llm", "cli", 2, `tool_call: ${S(r.name)}`, `LLM bir tool istiyor: ${S(r.name)}`,
-              "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
-              d2, "donus");
+            const d2 = [{ etiket: M("llm.toolCall.request"), metin: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), vurgu: true }];
+            if (reasoning) d2.unshift({ etiket: M("llm.reasoning"), metin: kes(reasoning, 1500), seviye: 3 });
+            add("llm", "cli", 2, M("llm.toolCall.label", { name: S(r.name) }), M("llm.toolCall.title", { name: S(r.name) }),
+              M("llm.toolCall.text"), d2, "donus");
             aracAdimlari(r);
           }
         } else {
           sonMetin = text || sonMetin;
-          const d2 = [{ etiket: "LLM'in yanıtı", metin: kes(text), vurgu: true }];
-          if (reasoning) d2.unshift({ etiket: "Modelin düşünce özeti", metin: kes(reasoning, 1500), seviye: 3 });
-          add("llm", "cli", 1, "yanıt metni", "LLM metinle yanıt verir",
-            `Tool istemeden düz metin döndürdü (${S(outTok)} token). Bu, agent loop'un bittiği anlamına gelir.`, d2, "donus");
+          const d2 = [{ etiket: M("llm.reply.reply"), metin: kes(text), vurgu: true }];
+          if (reasoning) d2.unshift({ etiket: M("llm.reasoning"), metin: kes(reasoning, 1500), seviye: 3 });
+          add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "donus");
           const bitis = tend ? I(tend) : I(tsr);
           const sonraki = ci + 1 < turListesi.length ? I(turListesi[ci + 1][0]) : null;
           if (sonraki !== null && agentStop.some((a_) => bitis <= a_ && a_ < sonraki)) {
-            add("cli", "user", 1, "ara yanıt", "Ara yanıt geliştiriciye gösterilir",
-              "Ana agent turunu bitirdi; ekrandaki yanıt bu. Ama iş bitmedi: arka plandaki subagent bitince harness, " +
-              "siz bir şey yazmadan ana agent'ı yeniden çalıştıracak.",
-              [{ etiket: "Ekranda görünen yanıt", metin: kes(text) }], "ana");
+            add("cli", "user", 1, M("llm.interim.label"), M("llm.interim.title"), M("llm.interim.text"),
+              [{ etiket: M("common.shownReply"), metin: kes(text) }], "ana");
           }
         }
       });
@@ -910,18 +863,16 @@
             if (dogru(uu)) { gercek = veya(g(uu, "modelDisplayName"), g(uu, "model")); break; }
           }
           istenen = veya(g(ayar, "model"), g(bd, "model", "?"));
-          const satir = [["Tür", g(bd, "agentName", "?")], ["Model (istenen)", istenen]];
-          if (dogru(gercek) && gercek !== istenen) satir.push(["Model (gerçekte çalışan)", gercek]);
-          if (dogru(g(ayar, "reasoningEffort"))) satir.push(["Düşünme düzeyi", ayar.reasoningEffort]);
+          const satir = [[M("subagent.settings.type"), g(bd, "agentName", "?")], [M("subagent.settings.modelRequested"), istenen]];
+          if (dogru(gercek) && gercek !== istenen) satir.push([M("subagent.settings.modelActual"), gercek]);
+          if (dogru(g(ayar, "reasoningEffort"))) satir.push([M("subagent.settings.effort"), ayar.reasoningEffort]);
           if (dogru(g(bd, "modelSelectionSource"))) {
             const mss = bd.modelSelectionSource;
-            satir.push(["Model seçimi", `${S(mss)} (${own(MODEL_SECIMI, mss) ? MODEL_SECIMI[mss] : "?"})`]);
+            satir.push([M("subagent.settings.modelSelection"), M("subagent.settings.modelSelectionValue", { source: S(mss), reason: modelSecimi(mss) || "?" })]);
           }
-          add("cli", "agent", 4, "görev", `Subagent görevini alır: ${S(ad)}`,
-            "Subagent sıfırdan başlar: kendi system prompt'u ve bu görev metni dışında hiçbir şey bilmez. " +
-            "Ana konuşmayı, sizin yazdıklarınızı görmez; ana LLM gereken her şeyi görev metnine yazmak zorundadır.",
-            [{ etiket: "Görev metni (ana LLM yazdı)", metin: kes(g(gorev.data, "content", "")), vurgu: true },
-              { tur: "ozet", etiket: "Subagent ayarları", satirlar: satir }], "arac", I(gorev));
+          add("cli", "agent", 4, M("subagent.task.label"), M("subagent.task.title", { name: S(ad) }), M("subagent.task.text"),
+            [{ etiket: M("subagent.task.taskText"), metin: kes(g(gorev.data, "content", "")), vurgu: true },
+              { tur: "ozet", etiket: M("subagent.settings.title"), satirlar: satir }], "arac", I(gorev));
         }
         const aTur = turlar(aev);
         const hatalar = aev.filter((e) => e.type === "session.error");
@@ -935,64 +886,53 @@
             d3 = [baglamKur(u, aConv, aSifreli, ti, since, aTok(L(aSm)), aBol)];
           }
           const mdl = veya(g(veya(u, {}), "modelDisplayName"), g(veya(u, {}), "model"));
-          const adim = add("agent", "llm", 4, `subagent LLM çağrısı ${ci + 1}`, `Subagent kendi LLM çağrısını yapar (${ci + 1})`,
-            "Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi. " +
-            (dogru(mdl) ? `Model: ${S(mdl)} (ana agent'ınkinden farklı olabilir). ` : "") +
-            (dogru(u) ? "Aşağıda bu çağrıda LLM'e giden mesajlar var." : "Bu çağrı için logda kullanım kaydı yok; çağrı başarısız olmuş olabilir."),
+          const adim = add("agent", "llm", 4, M("subagent.llm.label", { n: ci + 1 }), M("subagent.llm.title", { n: ci + 1 }),
+            M("subagent.llm.text", { model: dogru(mdl) ? M("subagent.llm.model", { model: S(mdl) }) : "", usage: dogru(u) }),
             d3, "llm", ti);
           if (dogru(mdl)) adim.model = mdl;
-          else if (gorev && istenen !== "?") adim.model = `${S(istenen)} (istendi, çalışmadı)`;
+          else if (gorev && istenen !== "?") adim.model = M("model.requestedNotRun", { model: S(istenen) });
           const bitis = tend ? I(tend) : ti;
           for (const h of hatalar) {
             if (ti < I(h) && I(h) <= bitis + 2) {
               const hd = h.data;
-              add("llm", "agent", 4, strip(`hata ${S(g(hd, "statusCode", ""))}`), "LLM çağrısı hata döndürdü",
-                `Model çağrısı başarısız oldu (${S(g(hd, "errorCode", g(hd, "errorType", "?")))}). Subagent bu hatayla duruyor.`,
-                [{ etiket: "Hata", metin: kes(g(hd, "message", "")), vurgu: true }], "donus", ti + 0.1);
+              add("llm", "agent", 4, hataEtiketi(hd), M("error.title"),
+                M("error.text", { code: S(g(hd, "errorCode", g(hd, "errorType", "?"))), sub: true }),
+                [{ etiket: M("error.error"), metin: kes(g(hd, "message", "")), vurgu: true }], "donus", ti + 0.1);
             }
           }
           const [reqs, text] = birlesik(msgs);
           for (const r of reqs) {
-            add("llm", "agent", 4, `tool_call: ${S(r.name)}`, `Subagent'ın LLM'i bir tool istiyor: ${S(r.name)}`,
-              "Subagent da aynı agent loop'uyla çalışır: LLM tool ister, subagent çalıştırır, sonuç bir sonraki çağrıya eklenir.",
-              [{ etiket: "İstek", metin: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2) }], "donus", ti + 0.2);
+            add("llm", "agent", 4, M("llm.toolCall.label", { name: S(r.name) }), M("subagent.toolCall.title", { name: S(r.name) }),
+              M("subagent.toolCall.text"), [{ etiket: M("subagent.toolCall.request"), metin: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2) }], "donus", ti + 0.2);
             const c = comps.get(r.toolCallId);
             if (c !== undefined && c !== null) {
               const res = g(veya(g(c.data, "result"), {}), "content", "") || "";
-              add("agent", "tools", 4, r.name, `Subagent tool'u çalıştırır: ${S(r.name)}`,
-                "Subagent'ın tool sonuçları yalnızca onun context'ine girer, ana konuşmaya girmez.",
-                [{ etiket: "Aracın döndürdüğü", metin: kes(res, 1500) }], "arac", ti + 0.3);
+              add("agent", "tools", 4, r.name, M("subagent.toolRun.title", { name: S(r.name) }), M("subagent.toolRun.text"),
+                [{ etiket: M("tool.returned"), metin: kes(res, 1500) }], "arac", ti + 0.3);
             }
           }
           if (text) {
-            add("llm", "agent", 4, "yanıt metni", "Subagent'ın LLM'i metinle yanıt verir",
-              "Subagent'ın son yanıtı onun sonucudur. Ana LLM bunu doğrudan görmez; sonuç ana context'e ayrıca aktarılır.",
-              [{ etiket: "Yanıt", metin: kes(text), vurgu: true }], "donus", ti + 0.4);
+            add("llm", "agent", 4, M("llm.reply.label"), M("subagent.reply.title"), M("subagent.reply.text"),
+              [{ etiket: M("common.reply"), metin: kes(text), vurgu: true }], "donus", ti + 0.4);
           }
         });
         for (const e of aev) {
           if (e.type === "subagent.failed") {
             const fd = e.data;
-            const mss = g(fd, "modelSelectionSource");
-            const neden = own(MODEL_SECIMI, mss) ? MODEL_SECIMI[mss] : "";
-            add("agent", "cli", 2, "başarısız", `Subagent başarısız oldu: ${S(ad)}`,
-              "Subagent işini bitiremedi. Ana LLM bunu kendiliğinden öğrenmez; ancak subagent'ın durumunu okuyunca (read_agent) görür." +
-              (neden ? ` Model: ${S(g(fd, "model", "?"))} (${neden}).` : ""),
-              [{ etiket: "Hata", metin: kes(g(fd, "error", "")), vurgu: true }], "donus", I(e));
+            const neden = modelSecimi(g(fd, "modelSelectionSource"));
+            add("agent", "cli", 2, M("subagent.failed.label"), M("subagent.failed.title", { name: S(ad) }),
+              M("subagent.failed.text", { model: neden ? M("subagent.failed.model", { model: S(g(fd, "model", "?")), reason: neden }) : "" }),
+              [{ etiket: M("error.error"), metin: kes(g(fd, "error", "")), vurgu: true }], "donus", I(e));
           } else if (e.type === "subagent.completed") {
             const cd = e.data;
-            const satir = [["Süre", `${trSayi(g(cd, "durationMs", 0) / 1000, 1)} sn`],
-              ["Toplam token", sayi(g(cd, "totalTokens", 0))],
-              ["Tool çağrısı", S(g(cd, "totalToolCalls", 0))]];
+            const satir = [[M("subagent.done.duration"), M("subagent.done.seconds", { s: fl(g(cd, "durationMs", 0)) / 1000 })],
+              [M("subagent.done.totalTokens"), M("common.integer", { n: fl(g(cd, "totalTokens", 0)) })],
+              [M("subagent.done.toolCalls"), S(g(cd, "totalToolCalls", 0))]];
             const bildirim = ana.find((x) => x.type === "system.notification" && g(veya(g(x.data, "kind"), {}), "agentId") === aid) || null;
-            const d4 = [{ tur: "ozet", etiket: "Subagent özeti", satirlar: satir }];
-            let acik2 = "Subagent işini bitirdi. Sonucu ana LLM'e kendiliğinden gitmez.";
-            if (bildirim) {
-              d4.push({ etiket: "Harness'ın ana agent'a gönderdiği bildirim", metin: kes(g(bildirim.data, "content", "")), vurgu: true });
-              acik2 += " harness ana agent'a bir bildirim gönderir ve siz bir şey yazmadan ana agent'ı yeniden çalıştırır; " +
-                "bu bildirim bir sonraki ana LLM çağrısına mesaj olarak eklenir.";
-            }
-            add("agent", "cli", 2, "bitti", `Subagent bitti: ${S(ad)}`, acik2, d4, "donus", I(e));
+            const d4 = [{ tur: "ozet", etiket: M("subagent.done.summary"), satirlar: satir }];
+            if (bildirim) d4.push({ etiket: M("subagent.done.notification"), metin: kes(g(bildirim.data, "content", "")), vurgu: true });
+            add("agent", "cli", 2, M("subagent.done.label"), M("subagent.done.title", { name: S(ad) }),
+              M("subagent.done.text", { notified: !!bildirim }), d4, "donus", I(e));
           }
         }
       }
@@ -1009,9 +949,9 @@
       for (const e of ana) {
         if (e.type === "session.error") {
           const hd = e.data;
-          add("llm", "cli", 2, strip(`hata ${S(g(hd, "statusCode", ""))}`), "LLM çağrısı hata döndürdü",
-            `Model çağrısı başarısız oldu (${S(g(hd, "errorCode", g(hd, "errorType", "?")))}).`,
-            [{ etiket: "Hata", metin: kes(g(hd, "message", "")), vurgu: true }], "donus", I(e));
+          add("llm", "cli", 2, hataEtiketi(hd), M("error.title"),
+            M("error.text", { code: S(g(hd, "errorCode", g(hd, "errorType", "?"))), sub: false }),
+            [{ etiket: M("error.error"), metin: kes(g(hd, "message", "")), vurgu: true }], "donus", I(e));
         }
       }
 
@@ -1031,7 +971,7 @@
           }
         }
       }
-      const sonDet = [{ etiket: "Ekranda görünen yanıt", metin: kes(son || "") }];
+      const sonDet = [{ etiket: M("common.shownReply"), metin: kes(son || "") }];
       const taninmayan = new Map();
       for (const e of evs) {
         const t = g(e, "type", "?");
@@ -1043,9 +983,9 @@
       if (taninmayan.size) {
         for (const [t, v] of taninmayan) uyarilar.push([pn, t, v.length]);
         sonDet.push({
-          tur: "ozet", seviye: 5, etiket: "Oynatıcının göstermediği olaylar (logda var)",
+          tur: "ozet", seviye: 5, etiket: M("final.unknownEvents"),
           satirlar: [...taninmayan].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
-            .map(([t, v]) => [t, `${v.length} kez · ${kisalt(pyJson(g(v[0], "data", {})), 90)}`]),
+            .map(([t, v]) => [S(t), M("final.unknownRow", { n: v.length, sample: kisalt(pyJson(g(v[0], "data", {})), 90) })]),
         });
       }
       // Prompt'un toplam maliyeti
@@ -1068,19 +1008,18 @@
         }
         const toplamKredi = nano.reduce((t, n) => t + veya(n, 0), 0) / 1e9;
         const satirlar2 = [
-          ["LLM çağrısı", String(nLlm) + (nAltLlm ? ` (+${nAltLlm} subagent)` : "")],
-          ["Toplam maliyet", `${trSayi(toplamKredi)} AI kredisi (≈ ${dolar(toplamKredi)})` + (nAltLlm ? " · subagent dahil" : "")],
-          ["Çağrı başına", nano.map((n, j) => trSayi(veya(n, 0) / 1e9) + (dogru(g(tumUsage[j], "agentId")) ? " (alt)" : "")).join(" · ") + " AI kredisi"],
+          [M("cost.prompt.llmCalls"), M("cost.prompt.llmCallsValue", { n: nLlm, sub: nAltLlm })],
+          [M("cost.prompt.total"), M("cost.prompt.totalValue", { credits: toplamKredi, usd: toplamKredi * KREDI_USD, sub: nAltLlm > 0 })],
+          [M("cost.prompt.perCall"), M("cost.prompt.perCallValue", {
+            list: nano.map((n, j) => M("cost.prompt.perCallItem", { credits: veya(n, 0) / 1e9, sub: dogru(g(tumUsage[j], "agentId")) })) })],
         ];
         if (dogru(aylikKredi)) {
-          satirlar2.push(["Aylık haktan", `%${trSayi((100 * toplamKredi) / aylikKredi, 3)} kadarı (${trSayi(aylikKredi, 0)} kredilik aylık hak)`]);
+          satirlar2.push([M("cost.prompt.monthly"), M("cost.prompt.monthlyValue", { percent: (100 * toplamKredi) / aylikKredi, allowance: aylikKredi })]);
         }
-        if (prem !== null) satirlar2.push(["Premium istek", `${S(prem)} (LLM çağrısı başına değil, prompt başına sayılır)`]);
-        sonDet.push({ tur: "ozet", etiket: "Bu prompt'un maliyeti", satirlar: satirlar2, seviye: 3 });
+        if (prem !== null) satirlar2.push([M("cost.prompt.premium"), M("cost.prompt.premiumValue", { n: S(prem) })]);
+        sonDet.push({ tur: "ozet", etiket: M("cost.prompt.title"), satirlar: satirlar2, seviye: 3 });
       }
-      add("cli", "user", 1, "yanıt", "Yanıt geliştiriciye gösterilir",
-        `Bu istek için ${nLlm} LLM çağrısı` + (nAltLlm ? ` (subagent'larda ${nAltLlm} tane daha)` : "") +
-        (nTools ? ` ve ${nTools} tool çağrısı` : "") + " yapıldı.",
+      add("cli", "user", 1, M("final.label"), M("final.title"), M("final.summary", { llm: nLlm, sub: nAltLlm, tool: nTools }),
         sonDet, "ana", Infinity);
       let sonModel = null;
       for (const s_ of steps) {
@@ -1114,7 +1053,8 @@
       const nLlm = ana.filter((e) => e.type === "assistant.turn_start").length;
       const nTool = ana.filter((e) => e.type === "tool.execution_start").length;
       const nAlt = p.events.filter((e) => dogru(g(e, "agentId")) && e.type === "assistant.turn_start").length;
-      return `${String(i + 1).padStart(3)}. ${kisalt(g(p.user.data, "content", ""), 70)}  ·  ${nLlm} LLM, ${nTool} tool` + (nAlt ? ` · subagent: ${nAlt} LLM` : "");
+      const [ilk, n] = ilkSatir(g(p.user.data, "content", ""), 70);
+      return `${String(i + 1).padStart(3)}. ${ilk}${n ? ` (+${n} satır)` : ""}  ·  ${nLlm} LLM, ${nTool} tool` + (nAlt ? ` · subagent: ${nAlt} LLM` : "");
     });
   }
 
@@ -1124,7 +1064,7 @@
     return m ? m[1].split("\\\\").join("\\") : "";
   }
 
-  const API = { oku, promptlaraBol, uret, kisalt, temizle, sistemBolumleri, skillGruplari, promptSec, listele, evDiziniBul, KREDI_TUR, BILINEN_OLAYLAR };
+  const API = { oku, promptlaraBol, uret, kisalt, temizle, sistemBolumleri, skillGruplari, promptSec, listele, evDiziniBul, BILINEN_OLAYLAR };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else kok.CopilotAyristirici = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -7,7 +7,7 @@
 // AGENTS.md'deki tarayıcı adımlarına bakın.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
@@ -21,9 +21,38 @@ const DEMO = join(KOK, "examples", "demo-events.jsonl");
 const BEKLENEN = join(KOK, "examples", "demo-beklenen.json");
 const SABLON = join(KOK, "copilot_player_template.html");
 const AYRISTIRICI = join(KOK, "copilot_log_ayristirici.js");
+const DIL_KLASORU = join(KOK, "locales");
 const TURLER = new Set(["llm", "donus", "arac", "hook", "ana", "normal"]);
 
 const oku = (yol) => readFileSync(yol, "utf8");
+const DILLER = Object.fromEntries(readdirSync(DIL_KLASORU).filter((f) => f.endsWith(".json")).sort()
+  .map((f) => [f.slice(0, -5), JSON.parse(oku(join(DIL_KLASORU, f)))]));
+/** Şablondaki biçimleyici (<script id="bicim">), Node'da çalıştırılmış hali */
+function bicimleyici() {
+  const ortam = vm.createContext({ Intl });
+  vm.runInContext(/<script id="bicim">\n([\s\S]*?)<\/script>/.exec(oku(SABLON))[1], ortam);
+  return ortam.CopilotBicim;
+}
+const mesajMi = (x) => x !== null && typeof x === "object" && !Array.isArray(x) && typeof x.k === "string";
+/** Verideki bütün mesaj nesneleri (parametrelerin içindekiler de) */
+function mesajlar(veri) {
+  const out = [];
+  (function gez(x) {
+    if (Array.isArray(x)) return x.forEach(gez);
+    if (x === null || typeof x !== "object") return;
+    if (mesajMi(x)) out.push(x);
+    Object.values(x).forEach(gez);
+  })(veri);
+  return out;
+}
+/** Dil dosyasının yaprak anahtarları: "a.b.c" → metin */
+function yapraklar(o, on = "", out = new Map()) {
+  for (const [k, v] of Object.entries(o)) {
+    if (typeof v === "string") out.set(on + k, v);
+    else yapraklar(v, on + k + ".", out);
+  }
+  return out;
+}
 const yakin = (a, b, delta, mesaj) => assert.ok(Math.abs(a - b) <= delta, `${mesaj ?? ""} ${a} ≉ ${b} (±${delta})`);
 const veriUret = () => JSON.parse(JSON.stringify(A.uret(A.oku(oku(DEMO)), null, { home: homedir() })));
 const temizOrtam = () => { const d = mkdtempSync(join(tmpdir(), "oynatici-test-")); return [d, () => rmSync(d, { recursive: true, force: true })]; };
@@ -62,7 +91,7 @@ describe("Demo verisi", () => {
       assert.ok(order.includes(s.to), s.etiket);
       assert.ok(s.seviye >= 1 && s.seviye <= 5, s.etiket);
       assert.ok(TURLER.has(s.tur), s.etiket);
-      assert.ok(s.etiket.trim());
+      assert.ok(mesajMi(s.etiket) || (typeof s.etiket === "string" && s.etiket.trim()), "etiket bir mesaj nesnesi ya da boş olmayan metin olmalı");
       assert.ok(!("_k" in s), "sıralama anahtarı veriye sızmamalı");
     }
   });
@@ -70,7 +99,7 @@ describe("Demo verisi", () => {
   test("her prompt yanıtla biter", () => {
     for (const p of veri.promptlar) {
       const son = p.adimlar.at(-1);
-      assert.deepEqual([son.from, son.to, son.etiket], ["cli", "user", "yanıt"], p.metin);
+      assert.deepEqual([son.from, son.to, son.etiket], ["cli", "user", { k: "final.label" }], p.no);
     }
   });
 
@@ -97,9 +126,10 @@ describe("Demo verisi", () => {
 
   test("tool listesi", () => {
     // session.tool_baseline yalnızca ana agent'ın çağrılarına bağlanır; demoda ui-docs tool'ları ertelenir
-    const ana = baglamlar.filter(([s]) => !s.etiket.startsWith("subagent")).map(([, b]) => b);
+    const altMi = (s) => s.etiket.k.startsWith("subagent.");
+    const ana = baglamlar.filter(([s]) => !altMi(s)).map(([, b]) => b);
     assert.ok(ana.length && ana.every((b) => b.tool_listesi));
-    assert.ok(!baglamlar.some(([s, b]) => s.etiket.startsWith("subagent") && b.tool_listesi));
+    assert.ok(!baglamlar.some(([s, b]) => altMi(s) && b.tool_listesi));
     const tl = ana[0].tool_listesi;
     assert.ok(tl.yuklu.includes("tool_search_tool"));
     assert.ok(tl.ertelenen.includes("ui-docs-search-components"));
@@ -112,13 +142,14 @@ describe("Demo verisi", () => {
     const blok = "<available_skills>\n" + [sk("a", "<location>project</location>\n"), sk("b", "<location>plugin</location>\n"),
       sk("c", "<location>project</location>\n")].join("\n") + "\n</available_skills>";
     const g = A.skillGruplari(blok);
-    assert.deepEqual(g.map(([ad]) => ad), ["Skill listesi: proje (2 skill)", "Skill listesi: plugin (1 skill)"]);
+    const grup = (konum, n) => ({ k: "system.skillListGroup", p: { location: { k: "system.location." + konum }, n } });
+    assert.deepEqual(g.map(([ad]) => ad), [grup("project", 2), grup("plugin", 1)]);
     assert.equal(g.reduce((t, [, c]) => t + c, 0), blok.length);
     const eski = "<available_skills>\n" + sk("a") + "\n</available_skills>";
-    assert.deepEqual(A.skillGruplari(eski), [["Skill listesi (1 skill: ad + açıklama)", eski.length]]);
+    assert.deepEqual(A.skillGruplari(eski), [[{ k: "system.skillList", p: { n: 1 } }, eski.length]]);
     const adlar = baglamlar[0][1].sistem_bolumleri.map((x) => x.ad);
-    assert.ok(adlar.includes("Skill listesi: proje (4 skill)"));
-    assert.ok(adlar.includes("Skill listesi: plugin (1 skill)"));
+    assert.ok(adlar.some((x) => JSON.stringify(x) === JSON.stringify(grup("project", 4))));
+    assert.ok(adlar.some((x) => JSON.stringify(x) === JSON.stringify(grup("plugin", 1))));
   });
 
   test("maliyet satırları toplamla tutarlı", () => {
@@ -127,7 +158,7 @@ describe("Demo verisi", () => {
     assert.ok(krediler.length);
     for (const b of krediler) yakin(b.kredi.satirlar.reduce((t, r) => t + r.tutar, 0), b.kredi.toplam, b.kredi.satirlar.length);
     // Demo, cache'e yazma ücreti 0 olan bir model de içerir (subagent): şablon bunu ayrı anlatır
-    const ucretsiz = krediler.filter((b) => b.kredi.satirlar.some((r) => r.tur === A.KREDI_TUR.cache_write && r.birim === 0));
+    const ucretsiz = krediler.filter((b) => b.kredi.satirlar.some((r) => r.tip === "cache_write" && r.birim === 0));
     assert.ok(ucretsiz.length, "yazma ücreti 0 olan çağrı yok");
     assert.ok(ucretsiz.some((b) => b.onbellek > 0), "ücretsiz yazmalı modelin sonraki çağrısı cache'ten okumalı");
   });
@@ -150,7 +181,11 @@ describe("Şablon", () => {
       assert.ok(!html.includes("/*__DATA__*/null"), "veri şablona gömülmeli");
       const m = /const DATA = (\{.*?\}) \|\| olaylardanVeri\(\);\n/s.exec(html);
       assert.ok(m);
-      assert.equal(JSON.parse(m[1].replaceAll("<\\/", "</")).promptlar.length, 4);
+      assert.equal(JSON.parse(m[1]).promptlar.length, 4);
+      const dl = /<script type="application\/json" id="diller">\n(.*)\n<\/script>/.exec(html);
+      assert.ok(dl, "dil dosyaları gömülmeli");
+      assert.deepEqual(JSON.parse(dl[1]), DILLER);
+      for (const blok of [m[1], dl[1]]) assert.ok(!/<\/script|<!--/i.test(blok), "gömülen blokta script bitişi ya da HTML yorumu olmamalı");
     } finally {
       sil();
     }
@@ -173,7 +208,7 @@ describe("Plugin yolu (JS ayrıştırıcı + şablon + ham log)", () => {
 
   test("şablonda işaretler tek satır", () => {
     const satirlar = oku(SABLON).split(/\r?\n/);
-    for (const isaret of ["//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__"]) {
+    for (const isaret of ["//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__", "//__DILLER__"]) {
       assert.equal(satirlar.filter((s) => s === isaret).length, 1, isaret);
     }
   });
@@ -210,53 +245,124 @@ describe("Plugin yolu (JS ayrıştırıcı + şablon + ham log)", () => {
       const cikti = r.stdout.trim();
       assert.equal(cikti, join(d, "oynatici", "demo-events.html"));
       const html = oku(cikti);
-      for (const isaret of ["//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__"]) assert.ok(!html.includes("\n" + isaret + "\n"));
+      for (const isaret of ["//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__", "//__DILLER__"]) assert.ok(!html.includes("\n" + isaret + "\n"));
       const blok = /<script type="application\/x-ndjson" id="olaylar">\n([\s\S]*?)<\/script>/.exec(html)[1];
       assert.ok(!blok.includes("<"), "logdaki < kaçışlı yazılmalı");
       const satirlar = (s) => s.split("\n").filter((x) => x.trim()).map((x) => JSON.parse(x));
       assert.deepEqual(satirlar(blok), satirlar(oku(DEMO)), "log değişmeden gömülmeli");
       const ayar = JSON.parse(/id="ayarlar">\n([\s\S]*?)\n<\/script>/.exec(html)[1]);
       assert.equal(ayar.promptlar, "2,4");
+      const diller = /id="diller">\n([\s\S]*?)<\/script>/.exec(html)[1];
+      assert.ok(!diller.includes("<"), "dil dosyalarındaki < kaçışlı yazılmalı");
+      assert.deepEqual(JSON.parse(diller), DILLER, "dil dosyaları değişmeden gömülmeli");
     } finally {
       sil();
     }
   });
 });
 
-describe("Çeviri (şablondaki <script id=\"ceviri\"> bloğu: arayüzün İngilizcesi)", () => {
-  const blok = /<script id="ceviri">\n([\s\S]*?)<\/script>/.exec(oku(SABLON))[1];
+describe("Dil dosyaları (locales/*.json) ve biçimleyici", () => {
+  const B = bicimleyici();
+  const F = B.olustur(DILLER);
+  const ADLAR = Object.keys(DILLER);
+  const veri = veriUret();
+  const yaprak = Object.fromEntries(ADLAR.map((d) => [d, yapraklar(DILLER[d])]));
+  // Ayrıştırıcının yazdığı metinde kalmaması gereken Türkçe (logdan gelen düz metinler "X" yapılarak bakılır)
+  const TURKCE = /[çğıöşüÇĞİÖŞÜ]|\b(bitti|hata|kez|sn|ve|bir|Bu|yok|tane|kadar|kredi|dakika|satır|karakter)\b/;
+  const yalnizMesaj = (m) => JSON.parse(JSON.stringify(m), (k, v) => (typeof v === "string" && k !== "k" ? "X" : v));
 
-  test("blok HTML'e gömülebilir", () => {
+  test("en az Türkçe ve İngilizce var", () => {
+    assert.ok(ADLAR.includes("tr") && ADLAR.includes("en"));
+    for (const d of ADLAR) for (const k of ["lang.name", "lang.short", "lang.intl", "lang.switchTo", "lang.current"]) assert.ok(yaprak[d].has(k), `${d}: ${k}`);
+  });
+
+  test("diller aynı anahtarları ve aynı parametreleri kullanır", () => {
+    const tr = yaprak.tr;
+    for (const d of ADLAR) {
+      assert.deepEqual([...yaprak[d].keys()].sort(), [...tr.keys()].sort(), `${d}.json anahtarları tr.json ile aynı olmalı`);
+      for (const [k, m] of yaprak[d]) {
+        assert.deepEqual([...B.parametreler(m)].sort(), [...B.parametreler(tr.get(k))].sort(), `${d}: ${k} parametreleri`);
+      }
+    }
+  });
+
+  test("demo verisindeki her anahtar her dilde var", () => {
+    const eksik = new Set();
+    for (const m of mesajlar(veri)) for (const d of ADLAR) if (!yaprak[d].has(m.k)) eksik.add(`${d}: ${m.k}`);
+    assert.deepEqual([...eksik], []);
+  });
+
+  test("şablonun kullandığı anahtarlar her dilde var", () => {
+    const t = oku(SABLON);
+    const anahtarlar = new Set([...t.matchAll(/\bt\(\s*"([\w.]+)"/g), ...t.matchAll(/\bk:\s*"([\w.]+)"/g), ...t.matchAll(/BICIM\.t\(\w+,\s*"([\w.]+)"/g)].map((m) => m[1]));
+    for (const m of t.matchAll(/\bt\(\w+ \? "([\w.]+)" : "([\w.]+)"/g)) { anahtarlar.add(m[1]); anahtarlar.add(m[2]); }
+    for (const m of t.matchAll(/\bt\(\w+(?:\.\w+)*(?:===?"\w+")? ?\? ?"([\w.]+)" ?: ?"([\w.]+)"/g)) { anahtarlar.add(m[1]); anahtarlar.add(m[2]); }
+    const [order] = sablonSutunlari(t);
+    for (const id of order) anahtarlar.add(`lane.${id}.name`);
+    for (const id of order.filter((x) => x !== "llm")) anahtarlar.add(`lane.${id}.sub`);
+    for (let n = 1; n <= 5; n++) anahtarlar.add(`level.${n}`);
+    for (const x of ["auto", "light", "dark"]) anahtarlar.add(`theme.${x}`);
+    for (const x of ["system", "user", "assistant", "tool", "skill", "gizli"]) anahtarlar.add(`role.${x}`);
+    assert.ok(anahtarlar.size > 80, `şablondan yalnızca ${anahtarlar.size} anahtar okundu`);
+    const eksik = [...anahtarlar].flatMap((k) => ADLAR.filter((d) => !yaprak[d].has(k)).map((d) => `${d}: ${k}`));
+    assert.deepEqual(eksik, []);
+  });
+
+  test("her mesaj ayrıştırılabilir ve her dilde yazılabilir", () => {
+    for (const d of ADLAR) for (const [k, m] of yaprak[d]) assert.doesNotThrow(() => B.ayristir(m), `${d}: ${k}`);
+    for (const m of mesajlar(veri)) {
+      for (const d of ADLAR) {
+        const s = F.deger(d, m);
+        assert.ok(!/[{}]/.test(F.deger(d, yalnizMesaj(m))), `${d}: ${m.k} → ${s.slice(0, 120)}`);
+      }
+    }
+  });
+
+  test("İngilizcede Türkçe kalmıyor", () => {
+    const kalan = new Set();
+    for (const m of mesajlar(veri)) {
+      const s = F.deger("en", yalnizMesaj(m));
+      if (TURKCE.test(s)) kalan.add(s.slice(0, 160));
+    }
+    for (const [k, m] of yaprak.en) if (k !== "lang.switchTo" && /[çğıöşüÇĞİÖŞÜ]/.test(m)) kalan.add(`${k}: ${m}`);
+    assert.deepEqual([...kalan], []);
+  });
+
+  test("biçimleyici: çoğul, seçim, sayı stilleri", () => {
+    const t = (d, k, p) => F.t(d, k, p);
+    assert.equal(t("en", "final.summary", { llm: 1, sub: 0, tool: 2 }), "This request made 1 LLM call and 2 tool calls.");
+    assert.equal(t("tr", "final.summary", { llm: 3, sub: 2, tool: 0 }), "Bu istek için 3 LLM çağrısı (subagent'larda 2 tane daha) yapıldı.");
+    assert.equal(t("tr", "cost.prompt.totalValue", { credits: 0.0781, usd: 0.000781, sub: true }), "0,078 AI kredisi (≈ 0,00078 $) · subagent dahil");
+    assert.equal(t("en", "cost.prompt.totalValue", { credits: 1234.5, usd: 12.3456, sub: false }), "1,234.500 AI credits (≈ $12.35)");
+    assert.equal(t("tr", "subagent.done.seconds", { s: 6.25 }), "6,2 sn", "yarım çifte yuvarlanır");
+    assert.equal(t("en", "cost.prompt.monthlyValue", { percent: 0.84, allowance: 3000 }), "0.840% (of a 3,000-credit monthly allowance)");
+    assert.equal(t("tr", "cost.prompt.premiumValue", { n: "1.0" }), "1,0 (LLM çağrısı başına değil, prompt başına sayılır)", "logdaki yazımıyla gelen sayı");
+    assert.equal(F.deger("en", { k: "content.moreLines", p: { text: "a", n: 1 } }), "a (+1 line)");
+    assert.equal(F.deger("en", "x <geçici dosya> y"), "x <temp file> y");
+    assert.equal(F.deger("tr", [{ k: "common.integer", p: { n: 1234 } }, "b"]), "1.234 · b");
+    assert.equal(F.t("en", "yok.boyle.bir.anahtar"), "yok.boyle.bir.anahtar");
+  });
+
+  test("biçimleyici HTML'e gömülebilir", () => {
+    const blok = /<script id="bicim">\n([\s\S]*?)<\/script>/.exec(oku(SABLON))[1];
     assert.ok(!blok.includes("<!--"));
   });
 
-  test("demodaki her metin çevriliyor", () => {
-    // Ayrıştırıcının yazdığı metinler (etiket, başlık, açıklama, tablo satırları…) İngilizceye çevrilince
-    // içinde Türkçe kalmamalı. Kullanıcının “tırnak içindeki” sözleri ve logdan gelen içerik çevrilmez.
-    const ortam = vm.createContext({});
-    vm.runInContext(blok, ortam);
-    const { cevir } = ortam.CopilotCeviri;
-    const tr = /[çğıöşüÇĞİÖŞÜ]|\b(bitti|hata|kez|sn|ve|bir|Bu|yok|tane|kadar|kredi|dakika)\b/;
-    const kalan = new Set();
-    const bak = (s) => {
-      if (typeof s !== "string") return;
-      const x = cevir(s).replace(/“[^”]*”/g, "“…”");
-      if (tr.test(x)) kalan.add(x.slice(0, 160));
-    };
-    const d = veriUret();
-    bak(d.baslik);
-    for (const p of d.promptlar) for (const a of p.adimlar) {
-      for (const k of ["etiket", "baslik", "aciklama", "model"]) bak(a[k]);
-      for (const b of a.detay) {
-        bak(b.etiket);
-        if (b.tur === "ozet") for (const [k, v] of b.satirlar) { bak(k); bak(v); }
-        if (b.tur === "baglam") {
-          for (const o of b.ogeler) { bak(o.baslik); if (o.rol === "gizli") bak(o.metin); }
-          for (const x of b.sistem_bolumleri) bak(x.ad);
-          if (b.kredi) for (const r of b.kredi.satirlar) bak(r.tur);
-        }
+  // Gerçek oturum logları (varsa): ayrıştırıcı çökmemeli ve İngilizcede Türkçe kalmamalı. Loglar ve onlardan
+  // üretilen HTML asla commit edilmez; bu test yalnızca bu makinedeki logları okur.
+  const DURUM = join(process.env.COPILOT_HOME || join(homedir(), ".copilot"), "session-state");
+  const gercekler = existsSync(DURUM) ? readdirSync(DURUM).map((d) => join(DURUM, d, "events.jsonl")).filter(existsSync) : [];
+  test("gerçek loglar", { skip: !gercekler.length && "bu makinede Copilot oturum logu yok" }, () => {
+    const kalan = new Set(), eksik = new Set();
+    for (const f of gercekler) {
+      const v = A.uret(A.oku(oku(f)), 300, { home: homedir() });
+      for (const m of mesajlar(JSON.parse(JSON.stringify(v)))) {
+        for (const d of ADLAR) if (!yaprak[d].has(m.k)) eksik.add(`${d}: ${m.k}`);
+        const s = F.deger("en", yalnizMesaj(m));
+        if (TURKCE.test(s)) kalan.add(s.slice(0, 160));
       }
     }
-    assert.deepEqual([...kalan], [], "çeviri kuralı eksik");
+    assert.deepEqual([...eksik], []);
+    assert.deepEqual([...kalan], []);
   });
 });

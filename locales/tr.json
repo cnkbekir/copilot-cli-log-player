@@ -1,0 +1,478 @@
+{
+  "lang": {
+    "name": "Türkçe",
+    "short": "TR",
+    "intl": "tr-TR",
+    "switchTo": "Türkçeye geç (L)",
+    "current": "Dil: Türkçe"
+  },
+  "title": {
+    "default": "AI kodlama agent'ları nasıl çalışır?"
+  },
+  "common": {
+    "reply": "Yanıt",
+    "shownReply": "Ekranda görünen yanıt",
+    "integer": "{n, number, integer}",
+    "number": "{n, number}"
+  },
+  "content": {
+    "moreLines": "{text} (+{n} satır)",
+    "truncated": "{text}\n… (+{n, number, integer} karakter kesildi)",
+    "tempFile": "<geçici dosya>"
+  },
+  "system": {
+    "skillList": "Skill listesi ({n} skill: ad + açıklama)",
+    "skillListOther": "Skill listesi: diğer metin",
+    "skillListGroup": "Skill listesi: {location} ({n} skill)",
+    "location": {
+      "project": "proje",
+      "user": "kullanıcı",
+      "plugin": "plugin",
+      "sdk": "sdk",
+      "none": "konumu yok"
+    },
+    "section": {
+      "tools": "Tool kullanım kuralları",
+      "code_change_instructions": "Kod değiştirme kuralları",
+      "environment_limitations": "Ortam kısıtları",
+      "file_folder_and_symbol_links": "Link biçimi kuralları",
+      "editing_constraints": "Düzenleme kısıtları",
+      "autonomy_and_persistence": "Özerklik kuralları",
+      "prohibited_actions": "Yasak eylemler"
+    },
+    "otherText": "diğer metin"
+  },
+  "context": {
+    "hidden": {
+      "title": "Logda içeriği görünmeyen kısım",
+      "text": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.{encrypted, plural, =0 {} other { Bu çağrıya kadar {encrypted} yanıtta şifreli düşünce bloğu var.}}"
+    },
+    "msg": {
+      "user": "Kullanıcı mesajı",
+      "task": "Görev (ana LLM'in yazdığı)",
+      "toolCall": "{by, select, harness {Harness (otomatik)} other {LLM}}: tool_call → {name}",
+      "llmReply": "LLM yanıtı",
+      "toolResult": "Tool sonucu: {name}",
+      "skill": "Skill içeriği: {name}",
+      "skillAgain": "Skill içeriği: {name} (yeniden yüklendi)",
+      "skillNotRewritten": "(Log içeriği yeniden yazmamış: {n, number, integer} karakter, {id})",
+      "notification": "Harness bildirimi (kullanıcı yazmadı)"
+    }
+  },
+  "hook": {
+    "desc": {
+      "sessionStart": "Oturum açılırken çalışır.",
+      "userPromptSubmitted": "Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir.",
+      "userPromptTransformed": "Prompt'un LLM'e gidecek hali hazırlandığında çalışır.",
+      "preToolUse": "Tool çalışmadan önce çalışır; tool'u engelleyebilir.",
+      "postToolUse": "Tool bittikten sonra çalışır.",
+      "postToolUseFailure": "Tool hata ile bittiğinde çalışır.",
+      "preMcpToolCall": "MCP çağrısından hemen önce çalışan ek kapı.",
+      "agentStop": "Agent turu bittiğinde çalışır.",
+      "subagentStart": "Subagent başlarken çalışır.",
+      "subagentStop": "Subagent bittiğinde çalışır.",
+      "errorOccurred": "Bir hata oluştuğunda çalışır."
+    },
+    "label": "{type}{sub, select, true { (subagent)} other {}}",
+    "title": "Hook{sub, select, true { (subagent)} other {}}: {type}",
+    "text": "{desc} Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir.{added, select, true { Bu hook context'e metin ekledi.} other {}}",
+    "input": "Hook'a giden girdi",
+    "output": "Hook'un döndürdüğü"
+  },
+  "prompt": {
+    "label": "prompt",
+    "title": "Geliştirici bir istek yazar",
+    "text": "“{quote}” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
+    "typed": "Yazdığınız",
+    "added": "Harness'ın eklediği (LLM bunları da görecek)"
+  },
+  "side": {
+    "smallModel": "küçük model",
+    "label": "yan çağrı: {model}",
+    "title": "Yan LLM: {model}",
+    "text": "Ana modelden ayrı, küçük bir model başka bir görev için çağrılır. Copilot'ta birden fazla LLM çalışır.",
+    "task": "Yan modele verilen görev",
+    "price": {
+      "title": "Fiyat (logdaki model bilgisinden)",
+      "input_price": "Girdi",
+      "output_price": "Çıktı",
+      "cache_read_price": "Cache'ten okuma",
+      "cache_write_price": "Cache'e yazma",
+      "result": "Sonuç",
+      "allZero": "Fiyatların hepsi 0: bu çağrı AI kredisi harcamaz"
+    }
+  },
+  "tool": {
+    "ask": {
+      "label": "soru (ask_user)",
+      "text": "LLM ilerlemek için size bir soru soruyor. Bu da bir tool çağrısıdır: harness soruyu ekranda gösterir, verdiğiniz cevap tool sonucu olarak bir sonraki LLM çağrısında context'e girer."
+    },
+    "subagent": {
+      "text": "Harness işi ayrı bir subagent'a ({name}, tür: {type}) devreder. Subagent ayrı bir LLM oturumudur: ana konuşmayı görmez, yalnızca ana LLM'in yazdığı görev metnini alır. Kendi agent loop'unu çalıştırır; ana LLM onun ara adımlarını değil, yalnızca sonucunu görür.{task}",
+      "task": " Görevi: {task}"
+    },
+    "agentTool": {
+      "read_agent": "Subagent'ın durumunu ve ürettiği sonucu okur. Subagent'ın sonucu ana context'e kendiliğinden girmez; bu tool'la okunur.",
+      "write_agent": "Çalışan bir subagent'a ek mesaj gönderir (aynı görevin devamı).",
+      "list_agents": "Çalışan subagent'ları listeler."
+    },
+    "mcp": {
+      "text": "Tool bir MCP sunucusunda ({server}, {transport}). Harness isteği JSON-RPC ile oraya iletir; sunucu Copilot'tan ayrı bir programdır."
+    },
+    "host": {
+      "text": "Bu tool harness'ın içinde değil, onu çalıştıran VS Code tarafında tanımlı (external_tool).{search, select, true { tool_search_tool, baştan context'te olmayan tool'ları (ör. MCP tool'ları) bulmak için kullanılır.} other {}}"
+    },
+    "builtin": {
+      "text": "Yerleşik tool: harness bunu kendi içinde, sizin makinenizde çalıştırır.",
+      "skill": "Skill de bir tool gibi çağrılır: harness skill dosyasını bulup içeriğini context'e ekleyecek."
+    },
+    "notRun": {
+      "label": "{name} (çalışmadı)",
+      "title": "Tool çalıştırılmadı: {name}",
+      "text": "LLM bu tool'u istedi ama logda tool'un başladığına dair olay yok. Kullanıcı onay vermemiş, bir hook engellemiş ya da tur iptal edilmiş olabilir.",
+      "args": "İstenen argümanlar"
+    },
+    "harness": {
+      "label": "{name} (harness)",
+      "title": "Harness kendisi bir tool çağırır: {name}",
+      "text": "Bu çağrıyı LLM istemedi; öncesinde LLM çağrısı yok. Subagent bitince harness sonucunu kendisi okur, çağrıyı ve sonucunu konuşmaya ekler. Ana LLM bir sonraki çağrıda ikisini de görür."
+    },
+    "run": {
+      "title": "Tool çalışıyor: {name}",
+      "args": "Argümanlar"
+    },
+    "noResult": {
+      "label": "sonuç yok",
+      "title": "Tool sonucu logda yok",
+      "text": "Tool başladı ama bittiğine dair olay yok: yarıda kesilmiş ya da oturum kapanmış olabilir."
+    },
+    "background": {
+      "label": "arka planda başladı",
+      "title": "Subagent arka planda başladı",
+      "text": "task tool'u subagent'ı başlatıp hemen döner; dönen şey sonuç değil, subagent'ın kimliği. Ana LLM beklemez: kullanıcıya bekleneceğini söyleyip turunu bitirir. Subagent bitince harness haber verir."
+    },
+    "returned": "Aracın döndürdüğü",
+    "error": {
+      "label": "hata",
+      "title": "Tool hata döndürdü",
+      "text": "Tool başarısız oldu; hata mesajı da bir sonuç gibi bir sonraki LLM çağrısında context'e eklenir ve model ona göre yeni bir yol dener."
+    },
+    "answer": {
+      "label": "cevap",
+      "title": "Geliştiricinin cevabı harness'a döner"
+    },
+    "result": {
+      "label": "sonuç",
+      "title": "Tool sonucu harness'a döner",
+      "text": "Sonuç metin olarak döner. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek."
+    }
+  },
+  "skill": {
+    "read": {
+      "label": "SKILL.md oku",
+      "title": "Skill dosyası okunur: {path}",
+      "text": "Şimdiye kadar context'te bu skill'in sadece adı ve açıklaması vardı. Model seçince tam içeriği yüklenir (kademeli yükleme).",
+      "file": "Dosya"
+    },
+    "content": {
+      "label": "içerik → context'e",
+      "title": "Skill içeriği context'e eklenir",
+      "text": "{chars, number, integer} karakter (≈{tokens, number, integer} token) bir sonraki LLM çağrısına eklenecek.",
+      "file": "SKILL.md içeriği"
+    }
+  },
+  "llm": {
+    "call": {
+      "label": "LLM çağrısı {n}",
+      "title": "LLM çağrısı {n}: harness context'i LLM'e gönderir",
+      "text": "{memory, select, true {LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. } other {}}{first, select, true {Aşağıda LLM'e giden mesajlar var.} other {Bu çağrıda yeni olan {new} öğe sarıyla işaretli.}}"
+    },
+    "toolCall": {
+      "label": "tool_call: {name}",
+      "title": "LLM bir tool istiyor: {name}",
+      "text": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+      "request": "LLM'in döndürdüğü istek"
+    },
+    "reasoning": "Modelin düşünce özeti",
+    "reply": {
+      "label": "yanıt metni",
+      "title": "LLM metinle yanıt verir",
+      "text": "Tool istemeden düz metin döndürdü ({tokens} token). Bu, agent loop'un bittiği anlamına gelir.",
+      "reply": "LLM'in yanıtı"
+    },
+    "interim": {
+      "label": "ara yanıt",
+      "title": "Ara yanıt geliştiriciye gösterilir",
+      "text": "Ana agent turunu bitirdi; ekrandaki yanıt bu. Ama iş bitmedi: arka plandaki subagent bitince harness, siz bir şey yazmadan ana agent'ı yeniden çalıştıracak."
+    }
+  },
+  "subagent": {
+    "settings": {
+      "title": "Subagent ayarları",
+      "type": "Tür",
+      "modelRequested": "Model (istenen)",
+      "modelActual": "Model (gerçekte çalışan)",
+      "effort": "Düşünme düzeyi",
+      "modelSelection": "Model seçimi",
+      "modelSelectionValue": "{source} ({reason})"
+    },
+    "modelSource": {
+      "agent_definition_default": "subagent türünün kendi varsayılan modeli istendi",
+      "session_inheritance": "oturumun modeli devralındı"
+    },
+    "task": {
+      "label": "görev",
+      "title": "Subagent görevini alır: {name}",
+      "text": "Subagent sıfırdan başlar: kendi system prompt'u ve bu görev metni dışında hiçbir şey bilmez. Ana konuşmayı, sizin yazdıklarınızı görmez; ana LLM gereken her şeyi görev metnine yazmak zorundadır.",
+      "taskText": "Görev metni (ana LLM yazdı)"
+    },
+    "llm": {
+      "label": "subagent LLM çağrısı {n}",
+      "title": "Subagent kendi LLM çağrısını yapar ({n})",
+      "text": "Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi. {model}{usage, select, true {Aşağıda bu çağrıda LLM'e giden mesajlar var.} other {Bu çağrı için logda kullanım kaydı yok; çağrı başarısız olmuş olabilir.}}",
+      "model": "Model: {model} (ana agent'ınkinden farklı olabilir). "
+    },
+    "toolCall": {
+      "title": "Subagent'ın LLM'i bir tool istiyor: {name}",
+      "text": "Subagent da aynı agent loop'uyla çalışır: LLM tool ister, subagent çalıştırır, sonuç bir sonraki çağrıya eklenir.",
+      "request": "İstek"
+    },
+    "toolRun": {
+      "title": "Subagent tool'u çalıştırır: {name}",
+      "text": "Subagent'ın tool sonuçları yalnızca onun context'ine girer, ana konuşmaya girmez."
+    },
+    "reply": {
+      "title": "Subagent'ın LLM'i metinle yanıt verir",
+      "text": "Subagent'ın son yanıtı onun sonucudur. Ana LLM bunu doğrudan görmez; sonuç ana context'e ayrıca aktarılır."
+    },
+    "failed": {
+      "label": "başarısız",
+      "title": "Subagent başarısız oldu: {name}",
+      "text": "Subagent işini bitiremedi. Ana LLM bunu kendiliğinden öğrenmez; ancak subagent'ın durumunu okuyunca (read_agent) görür.{model}",
+      "model": " Model: {model} ({reason})."
+    },
+    "done": {
+      "label": "bitti",
+      "title": "Subagent bitti: {name}",
+      "text": "Subagent işini bitirdi. Sonucu ana LLM'e kendiliğinden gitmez.{notified, select, true { harness ana agent'a bir bildirim gönderir ve siz bir şey yazmadan ana agent'ı yeniden çalıştırır; bu bildirim bir sonraki ana LLM çağrısına mesaj olarak eklenir.} other {}}",
+      "summary": "Subagent özeti",
+      "duration": "Süre",
+      "seconds": "{s, number, seconds} sn",
+      "totalTokens": "Toplam token",
+      "toolCalls": "Tool çağrısı",
+      "notification": "Harness'ın ana agent'a gönderdiği bildirim"
+    }
+  },
+  "model": {
+    "requestedNotRun": "{model} (istendi, çalışmadı)"
+  },
+  "error": {
+    "label": "hata",
+    "labelCode": "hata {code}",
+    "title": "LLM çağrısı hata döndürdü",
+    "text": "Model çağrısı başarısız oldu ({code}).{sub, select, true { Subagent bu hatayla duruyor.} other {}}",
+    "error": "Hata"
+  },
+  "final": {
+    "label": "yanıt",
+    "title": "Yanıt geliştiriciye gösterilir",
+    "summary": "Bu istek için {llm} LLM çağrısı{sub, plural, =0 {} other { (subagent'larda # tane daha)}}{tool, plural, =0 {} other { ve # tool çağrısı}} yapıldı.",
+    "unknownEvents": "Oynatıcının göstermediği olaylar (logda var)",
+    "unknownRow": "{n} kez · {sample}"
+  },
+  "cost": {
+    "tokenType": {
+      "input": "Cache'siz girdi",
+      "cache_read": "Cache'ten okuma",
+      "cache_write": "Cache'e yazma",
+      "output": "Çıktı"
+    },
+    "prompt": {
+      "title": "Bu prompt'un maliyeti",
+      "llmCalls": "LLM çağrısı",
+      "llmCallsValue": "{n}{sub, plural, =0 {} other { (+# subagent)}}",
+      "total": "Toplam maliyet",
+      "totalValue": "{credits, number, credits} AI kredisi (≈ {usd, number, usdmin2} $){sub, select, true { · subagent dahil} other {}}",
+      "perCall": "Çağrı başına",
+      "perCallValue": "{list} AI kredisi",
+      "perCallItem": "{credits, number, credits}{sub, select, true { (alt)} other {}}",
+      "monthly": "Aylık haktan",
+      "monthlyValue": "%{percent, number, ::.000} kadarı ({allowance, number, integer} kredilik aylık hak)",
+      "premium": "Premium istek",
+      "premiumValue": "{n, number} (LLM çağrısı başına değil, prompt başına sayılır)"
+    },
+    "regularInput": "Normal girdi",
+    "creditsUsd": "{credits, number, credits} AI kredisi (≈ {usd, number, usd} $)",
+    "callTitle": "Bu çağrının maliyeti: {value}{monthly}",
+    "monthlyShare": " · aylık hakkın %{percent, number, percent} kadarı",
+    "th": {
+      "type": "Token türü",
+      "tokens": "Token",
+      "unit": "Birim fiyat",
+      "amount": "Tutar (kredi)"
+    },
+    "unitPrice": "{n, number} nanoAIU",
+    "note": {
+      "cheaper": "Cache'ten okumak, {kind, select, regular {normal} other {cache'siz}} girdiden {times, number, ::.#} kat ucuz. Bu yüzden ilk çağrıdan sonra, context büyüse de çağrılar çok daha ucuza gelir.",
+      "freeWrite": "Bu modelde cache'e yazmanın ayrı bir ücreti yok: cache'e giren kısım ilk çağrıda normal girdi fiyatından ödenir. Başka modellerde yazma, normal girdiden pahalı olabilir (ör. 1,25 katı).",
+      "writeCost": "Cache'e yazmak normal girdiden {write, number, ::.##} kat pahalı, ama yazılan kısım sonraki çağrıda {read, number, ::.##} katına okunur. İki kez gönderilen bir parça cache'siz {without, number, ::.##} birim, cache'le {with, number, ::.##} birim tutar.",
+      "conversion": "Dönüşüm: logdaki nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesi), 1 AI kredisi = 0,01 $ (GitHub fatura belgesi). {monthly}Kesin tutar için GitHub'daki kullanım sayfanızla karşılaştırın.",
+      "monthly": "Aylık hak: {n, number} kredi. "
+    }
+  },
+  "cache": {
+    "title": "Prompt cache",
+    "read": "Cache'ten okundu",
+    "regular": "Normal girdi",
+    "written": "Cache'e yazıldı",
+    "uncached": "Cache'siz",
+    "ttl": " Cache {min} dakika geçerli.",
+    "noneRead": "Bu çağrıda cache'ten hiçbir şey okunmadı: girdinin tamamı işlendi ve sonraki çağrılar için cache'e yazıldı.{ttl}",
+    "someRead": "Girdinin {percent} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.{ttl}",
+    "freeWrite": "Bu model cache'e yazma için ayrı ücret almaz ve yazdığını logda göstermez (cache'e yazma: 0). Normal girdi kısmı normal fiyattan ödenir; bunun cache'e alınan bölümü bir sonraki çağrıda \"Cache'ten okundu\" olarak görünür.",
+    "explain": "Her girdi token'ı bu üç parçadan yalnızca birinde sayılır ve bir kez ücretlendirilir. Cache'e yazılan token'lar da işlenir; ayrıca girdi ücreti ödenmez, yazma fiyatı ödenir.",
+    "smallTail": " Cache'siz {n, number} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla \"şimdi asistan yanıtlıyor\" işaretleri): bir sonraki çağrı tam olarak önceki girdi − {n, number} token'ı cache'ten okur."
+  },
+  "ctx": {
+    "part": {
+      "system": "System prompt",
+      "tools": "Tool tanımları",
+      "conversation": "Konuşma"
+    },
+    "total": "LLM'e giden toplam: {total, number} token · {cache, number} cache'ten",
+    "systemInside": "System prompt'un içi (her çağrıda aynı, ≈{system, number} token) ve {n} tool tanımı ({tools, number} token)",
+    "moreSections": "{n} küçük bölüm daha",
+    "toolList": "Tool listesi: {loaded} tool tanımıyla context'te · {deferred} ertelenen (deferred)",
+    "inContext": "Tanımı context'te olanlar",
+    "deferred": "Ertelenenler: context'te değil, model tool_search_tool ile arayınca tanımı eklenir",
+    "none": "Yok.",
+    "messages": "LLM'e giden mesajlar (sırasıyla)",
+    "estimatedDiff": "Mesaj token'ları karakter sayısından tahmin. Ölçülen konuşma toplamına ({n, number} token) kalan fark, en alttaki \"görünmeyen kısım\" satırında.",
+    "estimatedScaled": "Mesaj token'ları karakter sayısından tahmin edilip ölçülen konuşma toplamına ({n, number} token) göre küçültüldü.",
+    "hiddenSystem": "+ gizli system prompt ve kullanılabilir tool listesi (Seviye 3'te açılır)",
+    "systemRow": "System prompt + tool tanımları",
+    "approxTokens": "≈{n, number} token",
+    "isNew": "  · yeni",
+    "estimateScaledTitle": "Karakterden tahmin: ≈{n, number} · ölçülen konuşma toplamına göre ölçeklendi",
+    "estimateTitle": "Karakter sayısından tahmin",
+    "showAll": "{title}: tamamını göster",
+    "windowLabel": "Context window: ",
+    "free": "Boş: {n, number} token",
+    "full": "{percent} dolu",
+    "fullLimit": "{percent} dolu (sınır {n, number} token)",
+    "cacheLabel": "Cache: ",
+    "cacheFrom": "girdinin {percent} kadarı cache'ten",
+    "cacheFirst": "ilk çağrı, tamamı cache'e yazıldı",
+    "costLabel": "Maliyet: ",
+    "detailsBelow": "ayrıntılar mesajların altında"
+  },
+  "num": {
+    "percent": "%{n}",
+    "tokens": "{n, number} token",
+    "kTokens": "{n, number} bin token"
+  },
+  "role": {
+    "system": "system",
+    "user": "kullanıcı",
+    "assistant": "LLM",
+    "tool": "tool sonucu",
+    "skill": "skill",
+    "gizli": "görünmeyen"
+  },
+  "lane": {
+    "user": {
+      "name": "Geliştirici",
+      "sub": "siz"
+    },
+    "cli": {
+      "name": "Harness",
+      "sub": "Copilot CLI · LLM değil"
+    },
+    "hooks": {
+      "name": "Hooks",
+      "sub": "sizin komutlarınız"
+    },
+    "llm": {
+      "name": "LLM"
+    },
+    "side": {
+      "name": "Yan LLM",
+      "sub": "küçük model"
+    },
+    "tools": {
+      "name": "Tools",
+      "sub": "bash, view…"
+    },
+    "skill": {
+      "name": "Skill",
+      "sub": "SKILL.md"
+    },
+    "host": {
+      "name": "VS Code",
+      "sub": "dış tool'lar"
+    },
+    "mcp": {
+      "name": "MCP sunucusu",
+      "sub": "ayrı program"
+    },
+    "agent": {
+      "name": "Subagent",
+      "sub": "kendi agent loop'u"
+    }
+  },
+  "level": {
+    "1": "LLM ile konuşma",
+    "2": "Agent loop",
+    "3": "Context",
+    "4": "Skill & MCP",
+    "5": "Hooks & dahası"
+  },
+  "theme": {
+    "auto": "Tema: otomatik",
+    "light": "Tema: açık",
+    "dark": "Tema: koyu",
+    "change": "{theme} — değiştir (T)"
+  },
+  "ui": {
+    "docTitle": "Copilot CLI oynatıcı",
+    "example": "Örnek",
+    "exampleTitle": "Örnek (P: sonraki)",
+    "promptOption": "{no}. {text} — {llm} LLM{tool, plural, =0 {} other {, # tool}}",
+    "level": "Seviye",
+    "levelLabel": "Seviye {n}: {name}",
+    "prev": "Önceki (←)",
+    "next": "Sonraki (→)",
+    "hint": "<kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> örnek · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>L</kbd> dil · <kbd>+</kbd><kbd>−</kbd> yazı",
+    "step": "Adım {n} / {total}",
+    "stepLive": "Adım {n} / {total}: {title}",
+    "stepRow": "Adım {n}: {from} → {to}, {label}",
+    "resizerLabel": "Alt paneli yeniden boyutlandır: sürükleyin ya da ↑ ↓ tuşları",
+    "resizerTitle": "Sürükleyerek boyutlandırın (↑ ↓)",
+    "panelLabel": "Adım ayrıntısı",
+    "mapView": "Harita görünümü",
+    "mapLabel": "Harita görünümü: {from} → {to}, {label}",
+    "sequenceView": "Sequence diagram görünümü",
+    "empty": "(boş)",
+    "model": "Model: ",
+    "moreMark": "▾ tamamı",
+    "expandAll": "Tümünü aç",
+    "collapseAll": "Tümünü kapat",
+    "expandAllTitle": "Bu paneldeki tüm mesaj kutularını ve ayrıntıları aç/kapat (A)",
+    "allExpanded": "Tüm ayrıntılar açıldı",
+    "allCollapsed": "Ayrıntılar kapatıldı",
+    "presentEnter": "Sunum modu: tam ekran + büyük yazı (F)",
+    "presentExit": "Sunum modundan çık (F)",
+    "panelShow": "Alt paneli göster (H)",
+    "panelHide": "Alt paneli gizle (H)",
+    "notesShow": "Açıklamaları göster (N)",
+    "notesHide": "Açıklamaları gizle (N)",
+    "notesHidden": "Açıklamalar gizlendi",
+    "notesShown": "Açıklamalar gösteriliyor",
+    "toSequence": "Sequence diagram'a geç (G)",
+    "toMap": "Harita görünümüne geç (G)",
+    "noNextLlm": "Bu prompt'ta sonraki LLM çağrısı yok",
+    "noPrevLlm": "Bu prompt'ta önceki LLM çağrısı yok",
+    "noPrompts": "Bu logda henüz bir prompt yok.",
+    "noData": "Gösterilecek veri yok: log gömülmemiş."
+  }
+}
