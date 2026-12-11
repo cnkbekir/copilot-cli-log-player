@@ -377,7 +377,7 @@
     "assistant": "LLM",
     "tool": "tool sonucu",
     "skill": "skill",
-    "gizli": "görünmeyen"
+    "hidden": "görünmeyen"
   },
   "lane": {
     "user": {

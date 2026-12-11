@@ -377,7 +377,7 @@
     "assistant": "LLM",
     "tool": "tool result",
     "skill": "skill",
-    "gizli": "not visible"
+    "hidden": "not visible"
   },
   "lane": {
     "user": {

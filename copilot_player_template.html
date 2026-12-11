@@ -376,7 +376,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
     /** A value from the data: a message object is formatted, text from the log stays as it is */
     function value(lang, v) {
       if (v === null || v === undefined) return "";
-      if (typeof v === "string") return v.indexOf("<geçici dosya>") < 0 ? v : v.split("<geçici dosya>").join(t(lang, "content.tempFile"));
+      if (typeof v === "string") return v.indexOf("<temp file>") < 0 ? v : v.split("<temp file>").join(t(lang, "content.tempFile"));
       if (typeof v === "number") return String(v);
       if (Array.isArray(v)) return v.map((x) => value(lang, x)).join(" · ");
       if (typeof v === "object" && typeof v.k === "string") return t(lang, v.k, v.p);
@@ -403,9 +403,9 @@ function dataFromEvents(){
   try{ cfg=JSON.parse(document.getElementById("settings").textContent.replace("//__SETTINGS__","")||"{}"); }catch(e){}
   const text=raw.textContent.replace("//__EVENTS__","");
   const d=P.build(P.read(text), cfg.monthlyCredits||null, {home: cfg.home||P.findHome(text)});
-  delete d.uyarilar;
-  if(cfg.prompts){ const s=P.selectPrompts(d.promptlar, cfg.prompts); if(s.length) d.promptlar=s; }
-  d.baslik=cfg.title||{k:"title.default"};
+  delete d.warnings;
+  if(cfg.prompts){ const s=P.selectPrompts(d.prompts, cfg.prompts); if(s.length) d.prompts=s; }
+  d.title=cfg.title||{k:"title.default"};
   return d;
 }
 // ── Language ──
@@ -430,7 +430,7 @@ const tx = v => FORMAT.value(ui.dil,v);        // a value from the data: a messa
 const nf = (n,style) => FORMAT.number(ui.dil,n,style);
 const fmt = n => nf(n||0);
 const DATA = /*__DATA__*/null || dataFromEvents();
-if(!DATA || !DATA.promptlar.length){
+if(!DATA || !DATA.prompts.length){
   document.body.innerHTML="";
   document.body.append(Object.assign(document.createElement("p"),{style:"padding:2em;font:16px system-ui",
     textContent: t(DATA ? "ui.noPrompts" : "ui.noData")}));
@@ -458,7 +458,7 @@ function modelText(m){
   if(m && typeof m==="object" && m.k==="model.requestedNotRun") return tx(m.p.model);
   return typeof m==="string" ? m.replace(/ \(.*\)$/,"") : tx(m);
 }
-const ROLE = {user:"frontend", assistant:"cloud", tool:"messagebus", skill:"database", gizli:"external"}; // names: role.<role>
+const ROLE = {user:"frontend", assistant:"cloud", tool:"messagebus", skill:"database", hidden:"external"}; // names: role.<role>
 // Percentage text in the language's percent format (num.percent). A share that isn't whole doesn't round to 100%, a nonzero one not to 0%:
 // 20,062/20,153 → "99.5%", 3/20,153 → "<0.1%".
 function percent(part,whole,dec=0){
@@ -473,13 +473,13 @@ function percent(part,whole,dec=0){
 const col = c => `var(--c-${c})`;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 let st = {p:0, lvl:1, i:0};
-try{ const s=JSON.parse(localStorage.getItem("copilot-player")||"{}"); if(s.lvl) st.lvl=s.lvl; if(s.p!=null && s.p<DATA.promptlar.length) st.p=s.p; }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem("copilot-player")||"{}"); if(s.lvl) st.lvl=s.lvl; if(s.p!=null && s.p<DATA.prompts.length) st.p=s.p; }catch(e){}
 
 function lane(id){ // at lower levels skill/VS Code/MCP show up in the "Tools" column
   if(st.lvl<4 && (id==="skill"||id==="host"||id==="mcp"||id==="agent")) return "tools";
   return id;
 }
-function steps(){ return DATA.promptlar[st.p].adimlar.filter(s=>s.seviye<=st.lvl); }
+function steps(){ return DATA.prompts[st.p].steps.filter(s=>s.level<=st.lvl); }
 
 function el(tag, attrs={}, ...kids){
   const e=document.createElement(tag);
@@ -489,12 +489,12 @@ function el(tag, attrs={}, ...kids){
 }
 
 function renderHeader(){
-  document.getElementById("title").textContent = tx(DATA.baslik);
+  document.getElementById("title").textContent = tx(DATA.title);
   // Example list: there can be many prompts, so a drop-down list (built once)
   const S=document.getElementById("prompt-select");
   if(S.dataset.lang!==ui.dil){ // the options are rebuilt when the language changes
-    S.replaceChildren(...DATA.promptlar.map((p,k)=>el("option",{value:String(k)},
-      t("ui.promptOption",{no:p.no, text:p.metin, llm:p.ozet.llm, tool:p.ozet.arac}))));
+    S.replaceChildren(...DATA.prompts.map((p,k)=>el("option",{value:String(k)},
+      t("ui.promptOption",{no:p.no, text:p.text, llm:p.summary.llm, tool:p.summary.tools}))));
     if(!S.dataset.lang) S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
     S.dataset.lang=ui.dil;
   }
@@ -512,7 +512,7 @@ function renderHeader(){
 function setLevel(l){
   const cur = steps()[st.i];
   st.lvl=l;
-  const s=steps(); const all=DATA.promptlar[st.p].adimlar;
+  const s=steps(); const all=DATA.prompts[st.p].steps;
   // stay on the same step; if it is now hidden, go to the visible step before it
   let k = cur ? all.indexOf(cur) : 0; st.i=0;
   for(let j=0;j<s.length;j++){ if(all.indexOf(s[j])<=k) st.i=j; }
@@ -544,8 +544,8 @@ function render(){
   s.forEach((x,k)=>{
     const a=cx(x.from), b=cx(x.to), lo=Math.min(a,b), hi=Math.max(a,b);
     const c = col(LANES[x.from==="cli"?x.to:x.from].c);
-    const ret = x.tur==="donus";
-    const lbl = tx(x.etiket);
+    const ret = x.kind==="return";
+    const lbl = tx(x.label);
     const summary = t("ui.stepRow",{n:k+1, from:laneName(lane(x.from)), to:laneName(lane(x.to)), label:lbl});
     const pick = ()=>{ st.i=k; render(); };
     // Rows can be picked with the keyboard too; only the current row is in the tab order (roving tabindex)
@@ -568,7 +568,7 @@ function render(){
 // The end both views share: counter, screen reader announcement, bottom panel
 function renderCommon(s){
   document.getElementById("counter").textContent=t("ui.step",{n:st.i+1,total:s.length});
-  if(s[st.i]) document.getElementById("live").textContent=t("ui.stepLive",{n:st.i+1,total:s.length,title:tx(s[st.i].baslik)});
+  if(s[st.i]) document.getElementById("live").textContent=t("ui.stepLive",{n:st.i+1,total:s.length,title:tx(s[st.i].title)});
   renderPanel(s[st.i]);
 }
 
@@ -671,7 +671,7 @@ function renderMap(s, lanes){
     const mid=`tip-${a}-${b}`;
     defs.append(sv("marker",{id:mid,viewBox:"0 0 10 10",refX:"8",refY:"5",markerWidth:"5",markerHeight:"5",orient:"auto-start-reverse"},
       sv("path",{d:"M1 1L9 5L1 9z",style:`fill:${c}`})));
-    const path=sv("path",{class:`hedge ${y.tur==="donus"?"ret":""} ${k===current?"now":"past"}`,d:g.d,style:`--c:${c}`,"marker-end":`url(#${mid})`});
+    const path=sv("path",{class:`hedge ${y.kind==="return"?"ret":""} ${k===current?"now":"past"}`,d:g.d,style:`--c:${c}`,"marker-end":`url(#${mid})`});
     S.append(path);
     if(k===current) currentPath={g,c,path};
     // The current arrow has no badge: its label is already shown and would sit in the same place
@@ -712,8 +712,8 @@ function renderMap(s, lanes){
     // The label sits at the middle of the arrow, pushed to the arrow's own side (on a two-way edge the return stays on the other side)
     const lb=sv("g",{class:"hlabel",style:`--c:${c}`});
     // Level 3+: the LLM call's label shows the size of the context sent (visible even with the panel closed)
-    const ctx = st.lvl>=3 ? x.detay.find(b=>b.tur==="baglam")?.toplam : null;
-    const label = ctx ? `${tx(x.etiket)} · ${shortTokens(ctx)}` : tx(x.etiket);
+    const ctx = st.lvl>=3 ? x.details.find(b=>b.kind==="context")?.total : null;
+    const label = ctx ? `${tx(x.label)} · ${shortTokens(ctx)}` : tx(x.label);
     const t=sv("text",{x:g.mid[0],y:g.mid[1],"text-anchor":"middle","dominant-baseline":"central"},label);
     lb.append(t); S.append(lb);
     let bb=t.getBBox();
@@ -727,11 +727,11 @@ function renderMap(s, lanes){
     bb=t.getBBox();
     lb.insertBefore(sv("rect",{x:bb.x-8,y:bb.y-4,width:bb.width+16,height:bb.height+8,rx:6}),t);
   }
-  S.setAttribute("aria-label", x ? t("ui.mapLabel",{from:laneName(lane(x.from)), to:laneName(lane(x.to)), label:tx(x.etiket)}) : t("ui.mapView"));
+  S.setAttribute("aria-label", x ? t("ui.mapLabel",{from:laneName(lane(x.from)), to:laneName(lane(x.to)), label:tx(x.label)}) : t("ui.mapView"));
 }
 
 function textBlock(b){
-  return el("div",{class:"block"+(b.vurgu?" highlight":"")},el("div",{class:"t"},tx(b.etiket)),el("pre",{},tx(b.metin)||t("ui.empty")));
+  return el("div",{class:"block"+(b.highlight?" highlight":"")},el("div",{class:"t"},tx(b.label)),el("pre",{},tx(b.text)||t("ui.empty")));
 }
 // Cache: how much of the input was read from the cache, how much was written to it
 // Some models (e.g. MAI Code 2 Flash) don't charge separately for cache writes and log the written part as 0:
@@ -739,18 +739,18 @@ function textBlock(b){
 // We tell this from the unit price in the cost table (write 0, input > 0).
 function freeCacheWrite(k){
   if(!k) return false;
-  const u=type=>k.satirlar.find(s=>s.tip===type)?.birim;
+  const u=type=>k.rows.find(s=>s.type===type)?.unit;
   return u("cache_write")===0 && u("input")>0;
 }
 function cacheBlock(b){
-  const free=freeCacheWrite(b.kredi);
-  const read=b.onbellek||0, written=b.yazilan||0, other=Math.max(b.toplam-read-written,0);
+  const free=freeCacheWrite(b.cost);
+  const read=b.cache_read||0, written=b.cache_written||0, other=Math.max(b.total-read-written,0);
   const RD=t("cache.read"), RG=t("cache.regular");
   const parts=free && !written
     ? [[RD,read,"var(--c-frontend)"],[RG,other,"var(--c-external)"]]
     : [[RD,read,"var(--c-frontend)"],[t("cache.written"),written,"var(--c-side)"],[t("cache.uncached"),other,"var(--c-external)"]];
-  const share=percent(read,b.toplam), tk=n=>t("num.tokens",{n});
-  const min=b.onbellek_ttl?Math.round(b.onbellek_ttl/60):0;
+  const share=percent(read,b.total), tk=n=>t("num.tokens",{n});
+  const min=b.cache_ttl?Math.round(b.cache_ttl/60):0;
   const ttl=min?t("cache.ttl",{min}):"";
   const comment = read===0 ? t("cache.noneRead",{ttl}) : t("cache.someRead",{percent:share, ttl});
   const explain = free ? t("cache.freeWrite")
@@ -758,28 +758,28 @@ function cacheBlock(b){
   return el("div",{class:"block cache"},
     el("div",{class:"t"},t("cache.title")),
     el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v)}`).join(", ")},
-      ...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,0.0001)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
+      ...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,0.0001)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.total>.12?`${n} ${fmt(v)}`:""))),
     el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v)}`))),
     el("p",{class:"note"},comment),
     el("p",{class:"note"},explain));
 }
 // Cost: this call's cost by token type (units as in the log: 1 AIU = 10⁹ nanoAIU)
 // nanoAIU ÷ 10⁹ = AI credits (GitHub Copilot SDK docs); 1 credit = $0.01 (billing docs)
-const costOf = n => ({k:"cost.creditsUsd", p:{credits:n/1e9, usd:n/1e9*(DATA.kredi_usd||0.01)}});
-const monthlyShare = n => DATA.aylik_kredi ? {k:"cost.monthlyShare", p:{percent:100*n/1e9/DATA.aylik_kredi}} : "";
+const costOf = n => ({k:"cost.creditsUsd", p:{credits:n/1e9, usd:n/1e9*(DATA.credit_usd||0.01)}});
+const monthlyShare = n => DATA.monthly_credits ? {k:"cost.monthlyShare", p:{percent:100*n/1e9/DATA.monthly_credits}} : "";
 function costBlock(k){
-  const max=Math.max(...k.satirlar.map(s=>s.tutar),1);
+  const max=Math.max(...k.rows.map(s=>s.amount),1);
   return el("div",{class:"block"},
-    el("div",{class:"t"},t("cost.callTitle",{value:costOf(k.toplam), monthly:monthlyShare(k.toplam)})),
+    el("div",{class:"t"},t("cost.callTitle",{value:costOf(k.total), monthly:monthlyShare(k.total)})),
     el("table",{class:"ktable"},
       el("thead",{},el("tr",{},el("th",{},t("cost.th.type")),el("th",{},t("cost.th.tokens")),el("th",{},t("cost.th.unit")),el("th",{},t("cost.th.amount")),el("th",{"aria-hidden":"true"},""))),
-      el("tbody",{},...k.satirlar.map(s=>el("tr",{},
-        el("td",{},s.tip==="input" && freeCacheWrite(k) ? t("cost.regularInput") : tx(s.tur)), el("td",{},fmt(s.token)), el("td",{},t("cost.unitPrice",{n:s.birim})), el("td",{},nf(s.tutar/1e9,"credits")),
-        el("td",{"aria-hidden":"true"},el("span",{class:"kbar",style:`width:${Math.round(100*s.tutar/max)}%`})))))),
+      el("tbody",{},...k.rows.map(s=>el("tr",{},
+        el("td",{},s.type==="input" && freeCacheWrite(k) ? t("cost.regularInput") : tx(s.label)), el("td",{},fmt(s.token)), el("td",{},t("cost.unitPrice",{n:s.unit})), el("td",{},nf(s.amount/1e9,"credits")),
+        el("td",{"aria-hidden":"true"},el("span",{class:"kbar",style:`width:${Math.round(100*s.amount/max)}%`})))))),
     costNotes(k));
 }
 function costNotes(k){
-  const u=type=>k.satirlar.find(s=>s.tip===type)?.birim;
+  const u=type=>k.rows.find(s=>s.type===type)?.unit;
   const input=u("input"), read=u("cache_read");
   const notes=[];
   if(input&&read){
@@ -790,48 +790,48 @@ function costNotes(k){
   if(input&&write&&read){
     notes.push(el("p",{class:"note"},t("cost.note.writeCost",{write:write/input, read:read/input, without:2, with:(write+read)/input})));
   }
-  notes.push(el("p",{class:"note"},t("cost.note.conversion",{monthly: DATA.aylik_kredi ? {k:"cost.note.monthly", p:{n:DATA.aylik_kredi}} : ""})));
+  notes.push(el("p",{class:"note"},t("cost.note.conversion",{monthly: DATA.monthly_credits ? {k:"cost.note.monthly", p:{n:DATA.monthly_credits}} : ""})));
   return notes;
 }
 function summaryBlock(b){
-  return el("div",{class:"block"},el("div",{class:"t"},tx(b.etiket)),
-    el("table",{class:"ktable summary"},el("tbody",{},...b.satirlar.map(([k,v])=>el("tr",{},el("th",{scope:"row"},tx(k)),el("td",{},tx(v)))))));
+  return el("div",{class:"block"},el("div",{class:"t"},tx(b.label)),
+    el("table",{class:"ktable summary"},el("tbody",{},...b.rows.map(([k,v])=>el("tr",{},el("th",{scope:"row"},tx(k)),el("td",{},tx(v)))))));
 }
 function contextBlock(b){
   const wrap=el("div",{class:"block"});
   if(st.lvl>=3){
-    const parts=[[t("ctx.part.system"),b.sistem,"var(--c-backend)"],[t("ctx.part.tools"),b.araclar,"var(--c-messagebus)"],[t("ctx.part.conversation"),b.gecmis,"var(--c-cloud)"]];
+    const parts=[[t("ctx.part.system"),b.system,"var(--c-backend)"],[t("ctx.part.tools"),b.tools,"var(--c-messagebus)"],[t("ctx.part.conversation"),b.history,"var(--c-cloud)"]];
     const tk=n=>t("num.tokens",{n});
     // The token summary sticks to the top of the panel; it stays visible while the messages scroll
     wrap.append(el("div",{class:"ctxhead"},
-      el("div",{class:"t"},t("ctx.total",{total:b.toplam||0, cache:b.onbellek||0})),
-      el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v||0)}`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
-      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v||0)} (${percent(v,b.toplam,1)})`))),
+      el("div",{class:"t"},t("ctx.total",{total:b.total||0, cache:b.cache_read||0})),
+      el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v||0)}`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.total>.12?`${n} ${fmt(v)}`:""))),
+      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v||0)} (${percent(v,b.total,1)})`))),
       summaryLine(b)));
-    const det=el("details",{},el("summary",{},t("ctx.systemInside",{system:b.sistem||0, n:b.arac_sayisi, tools:b.araclar||0})),
-      el("div",{class:"sections"},...systemSectionRows(b.sistem_bolumleri)));
+    const det=el("details",{},el("summary",{},t("ctx.systemInside",{system:b.system||0, n:b.tool_count, tools:b.tools||0})),
+      el("div",{class:"sections"},...systemSectionRows(b.system_sections)));
     wrap.append(det);
     // 1.0.122+: session.tool_baseline. Deferred tool definitions aren't in the context from the start;
     // a definition is added when the model searches for it with tool_search_tool.
-    const tl=b.tool_listesi;
+    const tl=b.tool_list;
     if(tl){
       const group=(title,names,cls)=>[el("div",{class:"t",style:"font-size:12.5px;color:var(--muted);margin-top:6px"},title),
         names.length ? el("div",{class:"toolnames"+(cls?" "+cls:"")},...names.map(a=>el("code",{},a))) : el("p",{class:"note",style:"margin:2px 0 6px"},t("ctx.none"))];
-      wrap.append(el("details",{},el("summary",{},t("ctx.toolList",{loaded:tl.yuklu.length, deferred:tl.ertelenen.length})),
-        ...group(t("ctx.inContext"),tl.yuklu,""),
-        ...group(t("ctx.deferred"),tl.ertelenen,"deferred")));
+      wrap.append(el("details",{},el("summary",{},t("ctx.toolList",{loaded:tl.loaded.length, deferred:tl.deferred.length})),
+        ...group(t("ctx.inContext"),tl.loaded,""),
+        ...group(t("ctx.deferred"),tl.deferred,"deferred")));
     }
   }
   const msgs=el("div",{class:"msgs"});
   msgs.append(el("div",{class:"t",style:"font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em"},t("ctx.messages")));
-  if(st.lvl>=3 && b.olcekli) msgs.append(el("p",{class:"note",style:"margin:0 0 4px"},
-    t(b.olcekli==="fark" ? "ctx.estimatedDiff" : "ctx.estimatedScaled",{n:b.gecmis||0})));
+  if(st.lvl>=3 && b.scaling) msgs.append(el("p",{class:"note",style:"margin:0 0 4px"},
+    t(b.scaling==="gap" ? "ctx.estimatedDiff" : "ctx.estimatedScaled",{n:b.history||0})));
   if(st.lvl<3) msgs.append(el("div",{class:"msg muted"},t("ctx.hiddenSystem")));
-  else msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},t("role.system")),el("b",{},t("ctx.systemRow")),el("span",{class:"tk"},t("ctx.approxTokens",{n:b.sistem+b.araclar})))));
-  for(const it of b.ogeler){
-    if(it.rol==="gizli" && st.lvl<3) continue; // a detail of the token count: level 3+ only
-    const rc=ROLE[it.rol]||"external", rn=ROLE[it.rol] ? t(`role.${it.rol}`) : it.rol, head=tx(it.baslik);
-    const raw = st.lvl>=3 && it.tam ? it.tam : it.metin;
+  else msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},t("role.system")),el("b",{},t("ctx.systemRow")),el("span",{class:"tk"},t("ctx.approxTokens",{n:b.system+b.tools})))));
+  for(const it of b.items){
+    if(it.role==="hidden" && st.lvl<3) continue; // a detail of the token count: level 3+ only
+    const rc=ROLE[it.role]||"external", rn=ROLE[it.role] ? t(`role.${it.role}`) : it.role, head=tx(it.title);
+    const raw = st.lvl>=3 && it.full ? it.full : it.text;
     const body = tx(raw);
     // Message box: opens and closes with a click or Enter/Space
     const toggle = p => { const o=p.classList.toggle("open"); p.setAttribute("aria-expanded",String(o)); };
@@ -839,22 +839,22 @@ function contextBlock(b){
         onclick:e=>toggle(e.currentTarget),
         onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); toggle(e.currentTarget); } }},
       body);
-    msgs.append(el("div",{class:"msg"+(it.yeni?" new":"")+(it.rol==="gizli"?" invisible":"")},
-      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},head+(it.yeni?t("ctx.isNew"):"")),st.lvl>=3?el("span",{class:"tk",title:it.tahmin!=null?t("ctx.estimateScaledTitle",{n:it.tahmin}):t("ctx.estimateTitle")},t("ctx.approxTokens",{n:it.token||0})):null),pre));
+    msgs.append(el("div",{class:"msg"+(it.new?" new":"")+(it.role==="hidden"?" invisible":"")},
+      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},head+(it.new?t("ctx.isNew"):"")),st.lvl>=3?el("span",{class:"tk",title:it.estimate!=null?t("ctx.estimateScaledTitle",{n:it.estimate}):t("ctx.estimateTitle")},t("ctx.approxTokens",{n:it.token||0})):null),pre));
   }
   wrap.append(msgs);
   // The detailed cache and cost tables below the messages (their summaries are in the sticky header)
-  if(st.lvl>=3 && b.yazilan!=null) wrap.append(cacheBlock(b));
-  if(st.lvl>=3 && b.kredi) wrap.append(costBlock(b.kredi));
+  if(st.lvl>=3 && b.cache_written!=null) wrap.append(cacheBlock(b));
+  if(st.lvl>=3 && b.cost) wrap.append(costBlock(b.cost));
   return wrap;
 }
 // The 14 largest sections; the skill list's per-source rows always show even when small, the rest are summed in one row
 function systemSectionRows(bl){
-  const isSkillRow = x => x.ad && typeof x.ad==="object" && x.ad.k.startsWith("system.skillList");
+  const isSkillRow = x => x.name && typeof x.name==="object" && x.name.k.startsWith("system.skillList");
   const shown=bl.filter((x,i)=>i<14||isSkillRow(x));
   const rest=bl.filter(x=>!shown.includes(x));
   const row=(name,n)=>el("span",{},el("em",{},name),`≈${fmt(n)}`);
-  const r=shown.map(x=>row(tx(x.ad),x.token));
+  const r=shown.map(x=>row(tx(x.name),x.token));
   if(rest.length) r.push(row(t("ctx.moreSections",{n:rest.length}),rest.reduce((a,x)=>a+x.token,0)));
   return r;
 }
@@ -862,21 +862,21 @@ function systemSectionRows(bl){
 function summaryLine(b){
   const parts=[];
   // Context window: maxPromptTokens from the log (the model's input limit); missing in older logs
-  if(b.sinir && b.toplam){
-    const share=Math.min(b.toplam/b.sinir,1);
-    const y=percent(b.toplam,b.sinir,1);
-    parts.push(el("span",{title:t("ctx.free",{n:Math.max(b.sinir-b.toplam,0)})},el("b",{},t("ctx.windowLabel")),
+  if(b.limit && b.total){
+    const share=Math.min(b.total/b.limit,1);
+    const y=percent(b.total,b.limit,1);
+    parts.push(el("span",{title:t("ctx.free",{n:Math.max(b.limit-b.total,0)})},el("b",{},t("ctx.windowLabel")),
       el("span",{class:"fill",role:"img","aria-label":t("ctx.full",{percent:y})},el("i",{style:`width:${(share*100).toFixed(2)}%`})),
-      t("ctx.fullLimit",{percent:y, n:b.sinir})));
+      t("ctx.fullLimit",{percent:y, n:b.limit})));
   }
-  if(b.yazilan!=null && b.toplam) parts.push(el("span",{},el("b",{},t("ctx.cacheLabel")),
-    b.onbellek ? t("ctx.cacheFrom",{percent:percent(b.onbellek,b.toplam)}) : t("ctx.cacheFirst")));
-  if(b.kredi) parts.push(el("span",{},el("b",{},t("ctx.costLabel")),tx(costOf(b.kredi.toplam))));
+  if(b.cache_written!=null && b.total) parts.push(el("span",{},el("b",{},t("ctx.cacheLabel")),
+    b.cache_read ? t("ctx.cacheFrom",{percent:percent(b.cache_read,b.total)}) : t("ctx.cacheFirst")));
+  if(b.cost) parts.push(el("span",{},el("b",{},t("ctx.costLabel")),tx(costOf(b.cost.total))));
   if(!parts.length) return null;
   parts.push(el("span",{class:"sub"},t("ctx.detailsBelow")));
   return el("div",{class:"summary-line"},...parts);
 }
-function renderBlock(b){ return b.tur==="baglam" ? contextBlock(b) : b.tur==="ozet" ? summaryBlock(b) : textBlock(b); }
+function renderBlock(b){ return b.kind==="context" ? contextBlock(b) : b.kind==="summary" ? summaryBlock(b) : textBlock(b); }
 // "Expand all": the choice is kept between steps; on every new step the boxes open accordingly
 function applyExpand(P){
   P.querySelectorAll(".msg pre:not(.short)").forEach(p=>{ p.classList.toggle("open",!!ui.tumuAcik); p.setAttribute("aria-expanded",String(!!ui.tumuAcik)); });
@@ -896,10 +896,10 @@ function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
   // replaceChildren turns null into the text "null"; a step without a model gets no model line at all
-  P.replaceChildren(el("h2",{},tx(x.baslik)),
+  P.replaceChildren(el("h2",{},tx(x.title)),
     ...(x.model ? [el("p",{class:"model"},t("ui.model"),el("b",{},tx(x.model)))] : []),
-    el("p",{class:"exp"},tx(x.aciklama)),
-    ...x.detay.filter(b=>!b.seviye||b.seviye<=st.lvl).map(renderBlock));
+    el("p",{class:"exp"},tx(x.description)),
+    ...x.details.filter(b=>!b.level||b.level<=st.lvl).map(renderBlock));
   // Short messages that already show in full shouldn't act like an expand button
   P.querySelectorAll(".msg pre").forEach(p=>{
     if(p.scrollHeight<=p.clientHeight+2){
@@ -1019,7 +1019,7 @@ document.getElementById("btn-lang").onclick=toggleLang;
 (function(){
   const h=new URLSearchParams(location.hash.slice(1));
   const n=(k)=>h.has(k)?parseInt(h.get(k),10):null;
-  if(n("ornek")) st.p=Math.min(Math.max(n("ornek")-1,0),DATA.promptlar.length-1);
+  if(n("ornek")) st.p=Math.min(Math.max(n("ornek")-1,0),DATA.prompts.length-1);
   if(n("seviye")) st.lvl=Math.min(Math.max(n("seviye"),1),5);
   if(n("adim")) st.i=n("adim")-1;
   if(h.has("panel")) ui.panelGizli=h.get("panel")==="0";
@@ -1072,7 +1072,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="Home"){st.i=0;render();}
   else if(e.key==="End"){st.i=s.length-1;render();}
   else if(/^[1-5]$/.test(e.key)) setLevel(+e.key);
-  else if(e.key==="p"||e.key==="P"){st.p=(st.p+1)%DATA.promptlar.length;st.i=0;render();}
+  else if(e.key==="p"||e.key==="P"){st.p=(st.p+1)%DATA.prompts.length;st.i=0;render();}
   else if(e.key==="f"||e.key==="F"){e.preventDefault();setPresent(!document.documentElement.classList.contains("present"));}
   else if(e.key==="t"||e.key==="T"){cycleTheme();}
   else if(e.key==="h"||e.key==="H"){togglePanel();}

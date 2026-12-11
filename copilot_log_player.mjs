@@ -49,19 +49,19 @@ if (a.json) {
   writeFileSync(1, a.pretty ? JSON.stringify(data, null, 1) + "\n" : JSON.stringify(data));
   process.exit(0);
 }
-for (const [pn, t, n] of data.uyarilar) {
+for (const [pn, t, n] of data.warnings) {
   console.error(`warning: prompt ${pn}: event '${t}' (${n}×) is unknown to the player and was not shown; it is listed in the last step at level 5.`);
 }
-delete data.uyarilar;
+delete data.warnings;
 if (a.prompts) {
-  data.promptlar = P.selectPrompts(data.promptlar, a.prompts);
-  if (!data.promptlar.length) {
+  data.prompts = P.selectPrompts(data.prompts, a.prompts);
+  if (!data.prompts.length) {
     console.error("No prompts with those numbers; see the numbers with --list.");
     process.exit(1);
   }
 }
 // Without a title option the title comes from the language file (title.default)
-data.baslik = a.title ?? { k: "title.default" };
+data.title = a.title ?? { k: "title.default" };
 // In the embedded JSON "<" is written \u003c: the value doesn't change, but a "</script>" or "<!--" in the log can't break the page
 const embed = (x) => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 const langs = {};
@@ -71,5 +71,5 @@ for (const f of readdirSync(join(ROOT, "locales")).filter((f) => f.endsWith(".js
 const tpl = readFileSync(join(ROOT, "copilot_player_template.html"), "utf8");
 const html = tpl.replace("/*__DATA__*/null", () => embed(data)).replace(/^\/\/__LANGS__$/m, () => embed(langs));
 writeFileSync(a.out, html, "utf8");
-const n = data.promptlar.reduce((t, p) => t + p.adimlar.length, 0);
-console.log(`${a.out} · ${data.promptlar.length} prompts, ${n} steps`);
+const n = data.prompts.reduce((t, p) => t + p.steps.length, 0);
+console.log(`${a.out} · ${data.prompts.length} prompts, ${n} steps`);

@@ -190,7 +190,7 @@
       // A Windows path also appears inside JSON with its backslashes doubled
       if (HOME.indexOf("\\") >= 0) text = text.split(HOME.split("\\").join("\\\\")).join("~");
     }
-    return text.replace(/\/var\/folders\/[^\s"]+/g, "<geçici dosya>");
+    return text.replace(/\/var\/folders\/[^\s"]+/g, "<temp file>");
   }
 
   /** The first meaningful line of a text (cut to limit characters) and how many lines are left. */
@@ -371,9 +371,9 @@
     for (const d of or_(g(cu, "tokenDetails"), [])) {
       const unit = g(d, "costPerBatch", 0) / Math.max(g(d, "batchSize", 1), 1);
       const tt = g(d, "tokenType");
-      rows.push({ tip: tt, tur: TOKEN_TYPES.has(tt) ? M("cost.tokenType." + tt) : tt, token: g(d, "tokenCount", 0), birim: unit, tutar: g(d, "tokenCount", 0) * unit });
+      rows.push({ type: tt, label: TOKEN_TYPES.has(tt) ? M("cost.tokenType." + tt) : tt, token: g(d, "tokenCount", 0), unit, amount: g(d, "tokenCount", 0) * unit });
     }
-    return { toplam: cu.totalNanoAiu, satirlar: rows };
+    return { total: cu.totalNanoAiu, rows };
   }
 
   const KNOWN_EVENTS = new Set([
@@ -395,23 +395,23 @@
     return isDict(rb) && or_(g(rb, "blocks"), []).some((b) => isDict(b) && truthy(g(b, "encrypted_content")));
   }
 
-  /** Makes the estimated token total of the messages equal the measured conversation total. Returns "fark", "olcek" or null. */
+  /** Makes the estimated token total of the messages equal the measured conversation total. Returns "gap", "scaled" or null. */
   function scaleTo(items, target, encrypted = 0) {
     const total = items.reduce((t, it) => t + it.token, 0);
     if (target <= 0 || total <= 0) return null;
     if (total <= target) {
       if (target > total) {
-        items.push({ rol: "gizli", baslik: M("context.hidden.title"), metin: M("context.hidden.text", { encrypted }), token: target - total, yeni: false });
+        items.push({ role: "hidden", title: M("context.hidden.title"), text: M("context.hidden.text", { encrypted }), token: target - total, new: false });
       }
-      return "fark";
+      return "gap";
     }
     const raw = items.map((it) => (it.token * target) / total);
     const floor = raw.map((x) => Math.trunc(x));
     const left = target - floor.reduce((t, x) => t + x, 0);
     const order = items.map((_, j) => j).sort((a, b) => (raw[b] - floor[b]) - (raw[a] - floor[a]));
     for (const j of order.slice(0, Math.max(left, 0))) floor[j] += 1;
-    items.forEach((it, j) => { it.tahmin = it.token; it.token = floor[j]; });
-    return "olcek";
+    items.forEach((it, j) => { it.estimate = it.token; it.token = floor[j]; });
+    return "scaled";
   }
 
   const CREDIT_USD = 0.01;
@@ -436,7 +436,7 @@
     if (names.filter((k) => own(tp, k)).every((k) => fl(g(tp, k)) === 0 || g(tp, k) === false)) {
       rows.push([M("side.price.result"), M("side.price.allZero")]);
     }
-    return [{ tur: "ozet", etiket: M("side.price.title"), satirlar: rows }];
+    return [{ kind: "summary", label: M("side.price.title"), rows }];
   }
 
   /** An agent's LLM turns: [[turn_start, [messages], turn_end|null], ...] */
@@ -479,7 +479,7 @@
       }
       if (!truthy(d)) return null;
       const tl = or_(g(d, "tools"), []);
-      return { yuklu: tl.filter((t) => !truthy(g(t, "deferred"))).map((t) => t.name), ertelenen: tl.filter((t) => truthy(g(t, "deferred"))).map((t) => t.name) };
+      return { loaded: tl.filter((t) => !truthy(g(t, "deferred"))).map((t) => t.name), deferred: tl.filter((t) => truthy(g(t, "deferred"))).map((t) => t.name) };
     }
 
     const sm = mainAll.find((e) => e.type === "system.message") || null;
@@ -490,7 +490,7 @@
     const sysTokRaw = g(first, "inputTokens", 0) - g(first, "toolTokenCount", 0);
     const ratio = smText ? (L(smText) + L(firstUser)) / Math.max(sysTokRaw, 1) : 4.0;
     const tok = (chars) => round(chars / ratio);
-    const sections = (txt, tk) => (txt ? systemSections(txt).sort((a, b) => b[1] - a[1]).map(([n, c]) => ({ ad: n, token: tk(c) })) : []);
+    const sections = (txt, tk) => (txt ? systemSections(txt).sort((a, b) => b[1] - a[1]).map(([n, c]) => ({ name: n, token: tk(c) })) : []);
     const sysSections = sections(smText, tok);
 
     const amr = events.find((e) => e.type === "session.auto_mode_resolved");
@@ -536,32 +536,32 @@
         const i = I(e);
         if (t === "user.message") {
           conv.push([i, {
-            rol: "user", baslik: M(truthy(g(e, "agentId")) ? "context.msg.task" : "context.msg.user"),
-            metin: cut(g(d, "content", "")), tam: cut(g(d, "transformedContent", "")),
+            role: "user", title: M(truthy(g(e, "agentId")) ? "context.msg.task" : "context.msg.user"),
+            text: cut(g(d, "content", "")), full: cut(g(d, "transformedContent", "")),
             token: tk(L(or_(g(d, "transformedContent", ""), g(d, "content", "")) || "")),
           }]);
         } else if (t === "assistant.message") {
           const by = synthetic.has(e) ? "harness" : "llm";
           for (const r of or_(g(d, "toolRequests"), [])) {
             const a = argsStr(g(r, "arguments"));
-            conv.push([i, { rol: "assistant", baslik: M("context.msg.toolCall", { by, name: S(r.name) }), metin: cut(a, 1500), token: tk(L(a)) }]);
+            conv.push([i, { role: "assistant", title: M("context.msg.toolCall", { by, name: S(r.name) }), text: cut(a, 1500), token: tk(L(a)) }]);
           }
-          if (truthy(g(d, "content"))) conv.push([i, { rol: "assistant", baslik: M("context.msg.llmReply"), metin: cut(d.content), token: tk(L(d.content)) }]);
+          if (truthy(g(d, "content"))) conv.push([i, { role: "assistant", title: M("context.msg.llmReply"), text: cut(d.content), token: tk(L(d.content)) }]);
         } else if (t === "tool.execution_complete") {
           const res = g(or_(g(d, "result"), {}), "content", "") || "";
-          conv.push([i, { rol: "tool", baslik: M("context.msg.toolResult", { name: S(execNameOf(d.toolCallId)) }), metin: cut(res), token: tk(L(res)) }]);
+          conv.push([i, { role: "tool", title: M("context.msg.toolResult", { name: S(execNameOf(d.toolCallId)) }), text: cut(res), token: tk(L(res)) }]);
         } else if (t === "skill.invoked") {
           const c = g(d, "content", "") || "";
-          conv.push([i, { rol: "skill", baslik: M("context.msg.skill", { name: S(g(d, "name")) }), metin: cut(c), token: tk(L(c)), seviye: 4 }]);
+          conv.push([i, { role: "skill", title: M("context.msg.skill", { name: S(g(d, "name")) }), text: cut(c), token: tk(L(c)), level: 4 }]);
         } else if (t === "skill.invoked_ref") {
           const n = or_(g(d, "contentLength"), 0);
           const key = S(g(d, "name")) + "\u0000" + fl(n);
           const text = skillContent.has(key) ? cut(skillContent.get(key))
             : M("context.msg.skillNotRewritten", { n: fl(n), id: S(g(d, "contentId", "?")) });
-          conv.push([i, { rol: "skill", baslik: M("context.msg.skillAgain", { name: S(g(d, "name")) }), metin: text, token: tk(fl(n)), seviye: 4 }]);
+          conv.push([i, { role: "skill", title: M("context.msg.skillAgain", { name: S(g(d, "name")) }), text, token: tk(fl(n)), level: 4 }]);
         } else if (t === "system.notification") {
           const c = g(d, "content", "") || "";
-          conv.push([i, { rol: "user", baslik: M("context.msg.notification"), metin: cut(c), token: tk(L(c)) }]);
+          conv.push([i, { role: "user", title: M("context.msg.notification"), text: cut(c), token: tk(L(c)) }]);
         }
       }
       return conv;
@@ -571,18 +571,18 @@
     const encryptedMain = mainAll.filter((e) => e.type === "assistant.message" && encryptedReasoning(e.data)).map(I);
 
     function buildContext(u, conv, encryptedIdx, cutAt, since, systemTok, systemSecs) {
-      const items = conv.filter(([i]) => i < cutAt).map(([i, it]) => Object.assign({}, it, { yeni: i > since }));
+      const items = conv.filter(([i]) => i < cutAt).map(([i, it]) => Object.assign({}, it, { new: i > since }));
       const tin = g(u, "inputTokens", 0);
       const toolsTok = g(u, "toolTokenCount", 0);
       const histTok = Math.max(tin - toolsTok - systemTok, 0);
       const scaled = scaleTo(items, histTok, encryptedIdx.filter((i) => i < cutAt).length);
       return {
-        tur: "baglam", toplam: tin, onbellek: g(u, "cacheReadTokens", 0), araclar: toolsTok,
-        arac_sayisi: g(u, "availableToolCount", 0), sistem: systemTok, sistem_bolumleri: systemSecs,
-        gecmis: histTok, ogeler: items, olcekli: scaled,
-        yazilan: g(u, "cacheWriteTokens"), onbellek_ttl: g(u, "cacheTtlSeconds"),
-        sinir: g(u, "maxPromptTokens"),
-        kredi: cost(u),
+        kind: "context", total: tin, cache_read: g(u, "cacheReadTokens", 0), tools: toolsTok,
+        tool_count: g(u, "availableToolCount", 0), system: systemTok, system_sections: systemSecs,
+        history: histTok, items, scaling: scaled,
+        cache_written: g(u, "cacheWriteTokens"), cache_ttl: g(u, "cacheTtlSeconds"),
+        limit: g(u, "maxPromptTokens"),
+        cost: cost(u),
       };
     }
 
@@ -606,7 +606,7 @@
       const sortKey = [userI];
 
       function add(frm, to, level, label, title, text, details = null, kind = "normal", k = null) {
-        steps.push({ from: frm, to, seviye: level, etiket: label, baslik: title, aciklama: text, detay: or_(details, []), tur: kind, _k: k === null || k === undefined ? sortKey[0] : k });
+        steps.push({ from: frm, to, level, label, title, description: text, details: or_(details, []), kind, _k: k === null || k === undefined ? sortKey[0] : k });
         return steps[steps.length - 1];
       }
 
@@ -624,8 +624,8 @@
         for (const [k_, v] of Object.entries(g(d, "input", {}) || {})) {
           if (!["sessionId", "timestamp", "cwd", "transcriptPath"].includes(k_)) input[k_] = v;
         }
-        const det = [{ etiket: M("hook.input"), metin: cut(pyJson(input, 2), 1500) }];
-        if (truthy(outp)) det.push({ etiket: M("hook.output"), metin: cut(pyJson(outp, 2), 1500), vurgu: true });
+        const det = [{ label: M("hook.input"), text: cut(pyJson(input, 2), 1500) }];
+        if (truthy(outp)) det.push({ label: M("hook.output"), text: cut(pyJson(outp, 2), 1500), highlight: true });
         const sub = truthy(g(e, "agentId"));
         add("cli", "hooks", 5, M("hook.label", { type: S(ht), sub }), M("hook.title", { type: S(ht), sub }),
           M("hook.text", { desc: HOOK_DESCRIPTIONS.has(ht) ? M("hook.desc." + ht) : "", added: truthy(g(outp, "additionalContext")) }),
@@ -636,13 +636,13 @@
 
       // 1) prompt
       const added = strip(String(g(user, "transformedContent", "") || "").split(String(g(user, "content", "") || "")).join(""));
-      let det = [{ etiket: M("prompt.typed"), metin: cut(g(user, "content", "")), vurgu: true }];
-      if (added) det.push({ etiket: M("prompt.added"), metin: cut(added), seviye: 3 });
+      let det = [{ label: M("prompt.typed"), text: cut(g(user, "content", "")), highlight: true }];
+      if (added) det.push({ label: M("prompt.added"), text: cut(added), level: 3 });
       for (const e of main) {
         if (e.type === "hook.start" && e.data.hookType === "sessionStart") hookStep(e, I(e) > userI ? ownOrPrompt(e) : userI - 0.5);
       }
       add("user", "cli", 1, M("prompt.label"), M("prompt.title"),
-        M("prompt.text", { quote: shorten(g(user, "content", ""), 120) }), det, "ana");
+        M("prompt.text", { quote: shorten(g(user, "content", ""), 120) }), det, "main");
       for (const e of main) {
         if (e.type === "hook.start" && (e.data.hookType === "userPromptSubmitted" || e.data.hookType === "userPromptTransformed")) hookStep(e, ownOrPrompt(e));
       }
@@ -669,7 +669,7 @@
         const ts = tse ? tse.data : {};
         const smodel = truthy(g(ts, "model")) ? S(g(ts, "model")) : M("side.smallModel");
         add("cli", "side", 5, M("side.label", { model: smodel }), M("side.title", { model: smodel }), M("side.text"),
-          [{ etiket: M("side.task"), metin: cut(sm0, 1200) }].concat(rtxt ? [{ etiket: M("common.reply"), metin: rtxt }] : []).concat(sidePrice(ts)),
+          [{ label: M("side.task"), text: cut(sm0, 1200) }].concat(rtxt ? [{ label: M("common.reply"), text: rtxt }] : []).concat(sidePrice(ts)),
           "llm").model = smodel;
       }
 
@@ -744,7 +744,7 @@
         }
         if (!starts.has(cid)) {
           add(source, tgt, lvl, M("tool.notRun.label", { name: nameOf(tlabel) }), M("tool.notRun.title", { name: nameOf(tlabel) }),
-            M("tool.notRun.text"), [{ etiket: M("tool.notRun.args"), metin: cut(a, 1500) }], "arac");
+            M("tool.notRun.text"), [{ label: M("tool.notRun.args"), text: cut(a, 1500) }], "tool");
           return;
         }
         if (byHarness) {
@@ -752,10 +752,10 @@
           text = M("tool.harness.text");
         }
         add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: nameOf(tlabel) }), text,
-          [{ etiket: M("tool.run.args"), metin: cut(a, 1500) }], "arac");
+          [{ label: M("tool.run.args"), text: cut(a, 1500) }], "tool");
         let c = comps.get(cid);
         if (c === undefined || c === null) {
-          add(tgt, source, lvl, M("tool.noResult.label"), M("tool.noResult.title"), M("tool.noResult.text"), [], "donus");
+          add(tgt, source, lvl, M("tool.noResult.label"), M("tool.noResult.title"), M("tool.noResult.text"), [], "return");
         } else {
           c = c.data;
           const res = g(or_(g(c, "result"), {}), "content", "") || "";
@@ -763,11 +763,11 @@
           const background = !!sub && String(res).startsWith("Agent started in background");
           if (background) {
             add(tgt, source, lvl, M("tool.background.label"), M("tool.background.title"), M("tool.background.text"),
-              [{ etiket: M("tool.returned"), metin: cut(res), vurgu: true }], "donus");
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return");
           } else {
             const kind = failed ? "error" : question ? "answer" : "result";
             add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(failed ? "tool.error.text" : "tool.result.text"),
-              [{ etiket: M("tool.returned"), metin: cut(res), vurgu: true }], "donus");
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return");
           }
         }
         if (r.name === "skill") {
@@ -783,10 +783,10 @@
             const rel = cwd && path.startsWith(cwd) ? relPath(path, cwd) : clean(path);
             const content = g(sk, "content", "") || "";
             add("cli", "skill", 4, M("skill.read.label"), M("skill.read.title", { path: rel }), M("skill.read.text"),
-              [{ etiket: M("skill.read.file"), metin: rel }], "arac");
+              [{ label: M("skill.read.file"), text: rel }], "tool");
             add("skill", "cli", 4, M("skill.content.label"), M("skill.content.title"),
               M("skill.content.text", { chars: L(content), tokens: tok(L(content)) }),
-              [{ etiket: M("skill.content.file"), metin: cut(content, 2500) }], "donus");
+              [{ label: M("skill.content.file"), text: cut(content, 2500) }], "return");
           }
         }
         for (const h of hooks) if (h.data.hookType === "postToolUse") hookStep(h);
@@ -800,8 +800,8 @@
         const since = ci > 0 ? I(turnList[ci - 1][0]) : userI - 1;
         const context = buildContext(u, convMain, encryptedMain, I(tsr), since, systemTok, sysSections);
         const tl = toolList(ci < usage.length ? I(usage[ci]) : tend ? I(tend) : I(tsr));
-        if (tl) context.tool_listesi = tl;
-        const nNew = context.ogeler.filter((it) => it.yeni).length;
+        if (tl) context.tool_list = tl;
+        const nNew = context.items.filter((it) => it.new).length;
         const callModel = or_(g(u, "modelDisplayName"), or_(g(u, "model"), model !== "LLM" ? model : null));
         const step = add("cli", "llm", 1, M("llm.call.label", { n: ci + 1 }), M("llm.call.title", { n: ci + 1 }),
           M("llm.call.text", { memory: !!(ci || pn > 1), first: !ci, new: nNew }), [context], "llm");
@@ -810,22 +810,22 @@
         const outTok = g(u, "outputTokens", 0);
         if (reqs.length) {
           for (const r of reqs) {
-            const d2 = [{ etiket: M("llm.toolCall.request"), metin: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), vurgu: true }];
-            if (reasoning) d2.unshift({ etiket: M("llm.reasoning"), metin: cut(reasoning, 1500), seviye: 3 });
+            const d2 = [{ label: M("llm.toolCall.request"), text: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), highlight: true }];
+            if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
             add("llm", "cli", 2, M("llm.toolCall.label", { name: S(r.name) }), M("llm.toolCall.title", { name: S(r.name) }),
-              M("llm.toolCall.text"), d2, "donus");
+              M("llm.toolCall.text"), d2, "return");
             toolSteps(r);
           }
         } else {
           lastText = text || lastText;
-          const d2 = [{ etiket: M("llm.reply.reply"), metin: cut(text), vurgu: true }];
-          if (reasoning) d2.unshift({ etiket: M("llm.reasoning"), metin: cut(reasoning, 1500), seviye: 3 });
-          add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "donus");
+          const d2 = [{ label: M("llm.reply.reply"), text: cut(text), highlight: true }];
+          if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
+          add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "return");
           const end = tend ? I(tend) : I(tsr);
           const next = ci + 1 < turnList.length ? I(turnList[ci + 1][0]) : null;
           if (next !== null && agentStop.some((a_) => end <= a_ && a_ < next)) {
             add("cli", "user", 1, M("llm.interim.label"), M("llm.interim.title"), M("llm.interim.text"),
-              [{ etiket: M("common.shownReply"), metin: cut(text) }], "ana");
+              [{ label: M("common.shownReply"), text: cut(text) }], "main");
           }
         }
       });
@@ -871,8 +871,8 @@
             rows.push([M("subagent.settings.modelSelection"), M("subagent.settings.modelSelectionValue", { source: S(mss), reason: modelSource(mss) || "?" })]);
           }
           add("cli", "agent", 4, M("subagent.task.label"), M("subagent.task.title", { name: S(name) }), M("subagent.task.text"),
-            [{ etiket: M("subagent.task.taskText"), metin: cut(g(task.data, "content", "")), vurgu: true },
-              { tur: "ozet", etiket: M("subagent.settings.title"), satirlar: rows }], "arac", I(task));
+            [{ label: M("subagent.task.taskText"), text: cut(g(task.data, "content", "")), highlight: true },
+              { kind: "summary", label: M("subagent.settings.title"), rows }], "tool", I(task));
         }
         const aTurns = turns(aev);
         const errors = aev.filter((e) => e.type === "session.error");
@@ -897,23 +897,23 @@
               const hd = h.data;
               add("llm", "agent", 4, errorLabel(hd), M("error.title"),
                 M("error.text", { code: S(g(hd, "errorCode", g(hd, "errorType", "?"))), sub: true }),
-                [{ etiket: M("error.error"), metin: cut(g(hd, "message", "")), vurgu: true }], "donus", ti + 0.1);
+                [{ label: M("error.error"), text: cut(g(hd, "message", "")), highlight: true }], "return", ti + 0.1);
             }
           }
           const [reqs, text] = merged(msgs);
           for (const r of reqs) {
             add("llm", "agent", 4, M("llm.toolCall.label", { name: S(r.name) }), M("subagent.toolCall.title", { name: S(r.name) }),
-              M("subagent.toolCall.text"), [{ etiket: M("subagent.toolCall.request"), metin: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2) }], "donus", ti + 0.2);
+              M("subagent.toolCall.text"), [{ label: M("subagent.toolCall.request"), text: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2) }], "return", ti + 0.2);
             const c = comps.get(r.toolCallId);
             if (c !== undefined && c !== null) {
               const res = g(or_(g(c.data, "result"), {}), "content", "") || "";
               add("agent", "tools", 4, r.name, M("subagent.toolRun.title", { name: S(r.name) }), M("subagent.toolRun.text"),
-                [{ etiket: M("tool.returned"), metin: cut(res, 1500) }], "arac", ti + 0.3);
+                [{ label: M("tool.returned"), text: cut(res, 1500) }], "tool", ti + 0.3);
             }
           }
           if (text) {
             add("llm", "agent", 4, M("llm.reply.label"), M("subagent.reply.title"), M("subagent.reply.text"),
-              [{ etiket: M("common.reply"), metin: cut(text), vurgu: true }], "donus", ti + 0.4);
+              [{ label: M("common.reply"), text: cut(text), highlight: true }], "return", ti + 0.4);
           }
         });
         for (const e of aev) {
@@ -922,17 +922,17 @@
             const reason = modelSource(g(fd, "modelSelectionSource"));
             add("agent", "cli", 2, M("subagent.failed.label"), M("subagent.failed.title", { name: S(name) }),
               M("subagent.failed.text", { model: reason ? M("subagent.failed.model", { model: S(g(fd, "model", "?")), reason }) : "" }),
-              [{ etiket: M("error.error"), metin: cut(g(fd, "error", "")), vurgu: true }], "donus", I(e));
+              [{ label: M("error.error"), text: cut(g(fd, "error", "")), highlight: true }], "return", I(e));
           } else if (e.type === "subagent.completed") {
             const cd = e.data;
             const rows = [[M("subagent.done.duration"), M("subagent.done.seconds", { s: fl(g(cd, "durationMs", 0)) / 1000 })],
               [M("subagent.done.totalTokens"), M("common.integer", { n: fl(g(cd, "totalTokens", 0)) })],
               [M("subagent.done.toolCalls"), S(g(cd, "totalToolCalls", 0))]];
             const notification = main.find((x) => x.type === "system.notification" && g(or_(g(x.data, "kind"), {}), "agentId") === aid) || null;
-            const d4 = [{ tur: "ozet", etiket: M("subagent.done.summary"), satirlar: rows }];
-            if (notification) d4.push({ etiket: M("subagent.done.notification"), metin: cut(g(notification.data, "content", "")), vurgu: true });
+            const d4 = [{ kind: "summary", label: M("subagent.done.summary"), rows }];
+            if (notification) d4.push({ label: M("subagent.done.notification"), text: cut(g(notification.data, "content", "")), highlight: true });
             add("agent", "cli", 2, M("subagent.done.label"), M("subagent.done.title", { name: S(name) }),
-              M("subagent.done.text", { notified: !!notification }), d4, "donus", I(e));
+              M("subagent.done.text", { notified: !!notification }), d4, "return", I(e));
           }
         }
       }
@@ -951,7 +951,7 @@
           const hd = e.data;
           add("llm", "cli", 2, errorLabel(hd), M("error.title"),
             M("error.text", { code: S(g(hd, "errorCode", g(hd, "errorType", "?"))), sub: false }),
-            [{ etiket: M("error.error"), metin: cut(g(hd, "message", "")), vurgu: true }], "donus", I(e));
+            [{ label: M("error.error"), text: cut(g(hd, "message", "")), highlight: true }], "return", I(e));
         }
       }
 
@@ -971,7 +971,7 @@
           }
         }
       }
-      const lastDet = [{ etiket: M("common.shownReply"), metin: cut(last || "") }];
+      const lastDet = [{ label: M("common.shownReply"), text: cut(last || "") }];
       const unknown = new Map();
       for (const e of evs) {
         const t = g(e, "type", "?");
@@ -983,8 +983,8 @@
       if (unknown.size) {
         for (const [t, v] of unknown) warnings.push([pn, t, v.length]);
         lastDet.push({
-          tur: "ozet", seviye: 5, etiket: M("final.unknownEvents"),
-          satirlar: [...unknown].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+          kind: "summary", level: 5, label: M("final.unknownEvents"),
+          rows: [...unknown].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
             .map(([t, v]) => [S(t), M("final.unknownRow", { n: v.length, sample: shorten(pyJson(g(v[0], "data", {})), 90) })]),
         });
       }
@@ -1017,10 +1017,10 @@
           rows2.push([M("cost.prompt.monthly"), M("cost.prompt.monthlyValue", { percent: (100 * totalCredits) / monthlyCredits, allowance: monthlyCredits })]);
         }
         if (prem !== null) rows2.push([M("cost.prompt.premium"), M("cost.prompt.premiumValue", { n: S(prem) })]);
-        lastDet.push({ tur: "ozet", etiket: M("cost.prompt.title"), satirlar: rows2, seviye: 3 });
+        lastDet.push({ kind: "summary", label: M("cost.prompt.title"), rows: rows2, level: 3 });
       }
       add("cli", "user", 1, M("final.label"), M("final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools }),
-        lastDet, "ana", Infinity);
+        lastDet, "main", Infinity);
       let lastModel = null;
       for (const s_ of steps) {
         if (s_.to === "llm" && truthy(s_.model)) lastModel = s_.model;
@@ -1028,9 +1028,9 @@
       }
       steps.sort((a, b) => a._k - b._k);
       for (const s_ of steps) delete s_._k;
-      out.push({ no: pn, metin: shorten(g(user, "content", ""), 60), adimlar: steps, ozet: { llm: nLlm, arac: nTools } });
+      out.push({ no: pn, text: shorten(g(user, "content", ""), 60), steps, summary: { llm: nLlm, tools: nTools } });
     });
-    return { model, oran: roundN(ratio, 2), promptlar: out, uyarilar: warnings, aylik_kredi: monthlyCredits === undefined ? null : monthlyCredits, kredi_usd: CREDIT_USD };
+    return { model, ratio: roundN(ratio, 2), prompts: out, warnings, monthly_credits: monthlyCredits === undefined ? null : monthlyCredits, credit_usd: CREDIT_USD };
   }
 
   /** "2,5,7" or "3-6" → the prompts with those numbers */

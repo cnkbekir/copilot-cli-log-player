@@ -22,7 +22,7 @@ const EXPECTED = join(ROOT, "examples", "demo-expected.json");
 const TEMPLATE = join(ROOT, "copilot_player_template.html");
 const PARSER = join(ROOT, "copilot_log_parser.js");
 const LANG_DIR = join(ROOT, "locales");
-const KINDS = new Set(["llm", "donus", "arac", "hook", "ana", "normal"]);
+const KINDS = new Set(["llm", "return", "tool", "hook", "main", "normal"]);
 const MARKERS = ["//__PARSER__", "//__EVENTS__", "//__SETTINGS__", "//__LANGS__"];
 
 const read = (path) => readFileSync(path, "utf8");
@@ -72,8 +72,8 @@ function templateColumns(t = read(TEMPLATE)) {
 
 describe("Demo data", () => {
   const data = buildData();
-  const steps = data.promptlar.flatMap((p) => p.adimlar);
-  const contexts = steps.flatMap((s) => s.detay.filter((b) => b.tur === "baglam").map((b) => [s, b]));
+  const steps = data.prompts.flatMap((p) => p.steps);
+  const contexts = steps.flatMap((s) => s.details.filter((b) => b.kind === "context").map((b) => [s, b]));
 
   test("same as the stored expected output", () => {
     // If you changed the parser on purpose: node copilot_log_player.mjs examples/demo-events.jsonl --json --guzel > examples/demo-expected.json
@@ -81,60 +81,60 @@ describe("Demo data", () => {
   });
 
   test("number of prompts and warnings", () => {
-    assert.equal(data.promptlar.length, 4);
-    assert.deepEqual(data.uyarilar, [], "the demo log should have no unknown events");
+    assert.equal(data.prompts.length, 4);
+    assert.deepEqual(data.warnings, [], "the demo log should have no unknown events");
   });
 
   test("step fields", () => {
     const [order] = templateColumns();
     for (const s of steps) {
-      assert.ok(order.includes(s.from), s.etiket);
-      assert.ok(order.includes(s.to), s.etiket);
-      assert.ok(s.seviye >= 1 && s.seviye <= 5, s.etiket);
-      assert.ok(KINDS.has(s.tur), s.etiket);
-      assert.ok(isMessage(s.etiket) || (typeof s.etiket === "string" && s.etiket.trim()), "the label should be a message object or non-empty text");
+      assert.ok(order.includes(s.from), s.label);
+      assert.ok(order.includes(s.to), s.label);
+      assert.ok(s.level >= 1 && s.level <= 5, s.label);
+      assert.ok(KINDS.has(s.kind), s.label);
+      assert.ok(isMessage(s.label) || (typeof s.label === "string" && s.label.trim()), "the label should be a message object or non-empty text");
       assert.ok(!("_k" in s), "the sort key must not leak into the data");
     }
   });
 
   test("every prompt ends with the reply", () => {
-    for (const p of data.promptlar) {
-      const last = p.adimlar.at(-1);
-      assert.deepEqual([last.from, last.to, last.etiket], ["cli", "user", { k: "final.label" }], p.no);
+    for (const p of data.prompts) {
+      const last = p.steps.at(-1);
+      assert.deepEqual([last.from, last.to, last.label], ["cli", "user", { k: "final.label" }], p.no);
     }
   });
 
   test("model on LLM steps", () => {
     for (const s of steps) {
-      if (s.to === "llm" || s.to === "side" || s.from === "llm") assert.ok(s.model, `every step to or from the LLM should carry the model: ${s.etiket}`);
+      if (s.to === "llm" || s.to === "side" || s.from === "llm") assert.ok(s.model, `every step to or from the LLM should carry the model: ${s.label}`);
     }
   });
 
   test("context total matches the measured one", () => {
     // The token total of the messages (the invisible part included) should equal the measured conversation tokens
     for (const [s, b] of contexts) {
-      assert.equal(b.sistem + b.araclar + b.gecmis, b.toplam, s.etiket);
-      near(b.ogeler.reduce((t, o) => t + o.token, 0), b.gecmis, b.ogeler.length, s.etiket);
+      assert.equal(b.system + b.tools + b.history, b.total, s.label);
+      near(b.items.reduce((t, o) => t + o.token, 0), b.history, b.items.length, s.label);
     }
   });
 
   test("context window limit", () => {
     // Every call carries maxPromptTokens from the log; the main model and the subagent have separate limits
     assert.ok(contexts.length);
-    for (const [, b] of contexts) assert.ok(b.sinir && b.toplam <= b.sinir);
-    assert.ok(new Set(contexts.map(([, b]) => b.sinir)).size > 1, "the subagent's limit should differ from the main model's");
+    for (const [, b] of contexts) assert.ok(b.limit && b.total <= b.limit);
+    assert.ok(new Set(contexts.map(([, b]) => b.limit)).size > 1, "the subagent's limit should differ from the main model's");
   });
 
   test("tool list", () => {
     // session.tool_baseline is attached only to the main agent's calls; in the demo the ui-docs tools are deferred
-    const isSub = (s) => s.etiket.k.startsWith("subagent.");
+    const isSub = (s) => s.label.k.startsWith("subagent.");
     const main = contexts.filter(([s]) => !isSub(s)).map(([, b]) => b);
-    assert.ok(main.length && main.every((b) => b.tool_listesi));
-    assert.ok(!contexts.some(([s, b]) => isSub(s) && b.tool_listesi));
-    const tl = main[0].tool_listesi;
-    assert.ok(tl.yuklu.includes("tool_search_tool"));
-    assert.ok(tl.ertelenen.includes("ui-docs-search-components"));
-    assert.equal(tl.yuklu.length, main[0].arac_sayisi, "the number of tools in the context should equal availableToolCount");
+    assert.ok(main.length && main.every((b) => b.tool_list));
+    assert.ok(!contexts.some(([s, b]) => isSub(s) && b.tool_list));
+    const tl = main[0].tool_list;
+    assert.ok(tl.loaded.includes("tool_search_tool"));
+    assert.ok(tl.deferred.includes("ui-docs-search-components"));
+    assert.equal(tl.loaded.length, main[0].tool_count, "the number of tools in the context should equal availableToolCount");
   });
 
   test("skill list by source", () => {
@@ -148,20 +148,20 @@ describe("Demo data", () => {
     assert.equal(g.reduce((t, [, c]) => t + c, 0), block.length);
     const old = "<available_skills>\n" + sk("a") + "\n</available_skills>";
     assert.deepEqual(P.skillGroups(old), [[{ k: "system.skillList", p: { n: 1 } }, old.length]]);
-    const names = contexts[0][1].sistem_bolumleri.map((x) => x.ad);
+    const names = contexts[0][1].system_sections.map((x) => x.name);
     assert.ok(names.some((x) => JSON.stringify(x) === JSON.stringify(group("project", 4))));
     assert.ok(names.some((x) => JSON.stringify(x) === JSON.stringify(group("plugin", 1))));
   });
 
   test("cost rows match the total", () => {
     // The amounts of the token type rows should equal totalNanoAiu from the log (allowing for rounding to whole numbers)
-    const costs = contexts.map(([, b]) => b).filter((b) => b.kredi);
+    const costs = contexts.map(([, b]) => b).filter((b) => b.cost);
     assert.ok(costs.length);
-    for (const b of costs) near(b.kredi.satirlar.reduce((t, r) => t + r.tutar, 0), b.kredi.toplam, b.kredi.satirlar.length);
+    for (const b of costs) near(b.cost.rows.reduce((t, r) => t + r.amount, 0), b.cost.total, b.cost.rows.length);
     // The demo also has a model with free cache writes (the subagent): the template explains it separately
-    const free = costs.filter((b) => b.kredi.satirlar.some((r) => r.tip === "cache_write" && r.birim === 0));
+    const free = costs.filter((b) => b.cost.rows.some((r) => r.type === "cache_write" && r.unit === 0));
     assert.ok(free.length, "no call with a free cache write");
-    assert.ok(free.some((b) => b.onbellek > 0), "the next call of the free-write model should read from the cache");
+    assert.ok(free.some((b) => b.cache_read > 0), "the next call of the free-write model should read from the cache");
   });
 });
 
@@ -182,7 +182,7 @@ describe("Template", () => {
       assert.ok(!html.includes("/*__DATA__*/null"), "the data should be embedded in the template");
       const m = /const DATA = (\{.*?\}) \|\| dataFromEvents\(\);\n/s.exec(html);
       assert.ok(m);
-      assert.equal(JSON.parse(m[1]).promptlar.length, 4);
+      assert.equal(JSON.parse(m[1]).prompts.length, 4);
       const dl = /<script type="application\/json" id="langs">\n(.*)\n<\/script>/.exec(html);
       assert.ok(dl, "the language files should be embedded");
       assert.deepEqual(JSON.parse(dl[1]), LANGS);
@@ -303,7 +303,7 @@ describe("Language files (locales/*.json) and the formatter", () => {
     for (const id of order.filter((x) => x !== "llm")) keys.add(`lane.${id}.sub`);
     for (let n = 1; n <= 5; n++) keys.add(`level.${n}`);
     for (const x of ["auto", "light", "dark"]) keys.add(`theme.${x}`);
-    for (const x of ["system", "user", "assistant", "tool", "skill", "gizli"]) keys.add(`role.${x}`);
+    for (const x of ["system", "user", "assistant", "tool", "skill", "hidden"]) keys.add(`role.${x}`);
     assert.ok(keys.size > 80, `only ${keys.size} keys read from the template`);
     const missing = [...keys].flatMap((k) => NAMES.filter((d) => !leaf[d].has(k)).map((d) => `${d}: ${k}`));
     assert.deepEqual(missing, []);
@@ -339,7 +339,7 @@ describe("Language files (locales/*.json) and the formatter", () => {
     assert.equal(t("en", "cost.prompt.monthlyValue", { percent: 0.84, allowance: 3000 }), "0.840% (of a 3,000-credit monthly allowance)");
     assert.equal(t("tr", "cost.prompt.premiumValue", { n: "1.0" }), "1,0 (LLM çağrısı başına değil, prompt başına sayılır)", "a number as written in the log");
     assert.equal(F.value("en", { k: "content.moreLines", p: { text: "a", n: 1 } }), "a (+1 line)");
-    assert.equal(F.value("en", "x <geçici dosya> y"), "x <temp file> y");
+    assert.equal(F.value("tr", "x <temp file> y"), "x <geçici dosya> y");
     assert.equal(F.value("tr", [{ k: "common.integer", p: { n: 1234 } }, "b"]), "1.234 · b");
     assert.equal(F.t("en", "no.such.key"), "no.such.key");
   });
