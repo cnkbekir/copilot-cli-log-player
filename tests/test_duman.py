@@ -173,6 +173,25 @@ class PluginYolu(unittest.TestCase):
         for isaret in ("//__AYRISTIRICI__", "//__OLAYLAR__", "//__AYARLAR__"):
             self.assertEqual(satirlar.count(isaret), 1, isaret)
 
+    def test_skill_basligi_gecerli_yaml(self):
+        # Tırnaksız değerde ": " ya da " #" YAML'ı bozar; VS Code skill'i yükleyemez (spinner'da kalır).
+        metin = oku(os.path.join(KOK, "skills", "oynat", "SKILL.md"))
+        bas = re.match(r"---\n(.*?)\n---\n", metin, re.S)
+        self.assertIsNotNone(bas, "SKILL.md --- ile başlayan bir başlık taşımalı")
+        alanlar = {}
+        for satir in bas.group(1).splitlines():
+            anahtar, ayrac, deger = satir.partition(": ")
+            self.assertTrue(ayrac and re.fullmatch(r"[a-z-]+", anahtar), satir)
+            if deger[:1] in "'\"":
+                self.assertEqual(deger[-1], deger[0], f"{anahtar}: tırnak kapanmamış")
+                ic = deger[1:-1]
+                if deger[0] == "'":
+                    self.assertNotIn("'", ic.replace("''", ""), f"{anahtar}: tek tırnak '' diye yazılmalı")
+            else:
+                self.assertNotRegex(deger, r": | #|^[\[\]{}&*!|>%@`,?-]", f"{anahtar}: değeri tırnak içine alın")
+            alanlar[anahtar] = deger
+        self.assertEqual(set(alanlar), {"name", "description"})
+
     @unittest.skipUnless(NODE, "node yok")
     def test_js_python_ile_ayni(self):
         r = subprocess.run([NODE, os.path.join(KOK, "copilot_log_player.mjs"), DEMO, "--json"],

@@ -1,6 +1,6 @@
 ---
 name: oynat
-description: Builds a step-by-step teaching player from a Copilot session log (events.jsonl) and opens it in the browser. Use it when the user types /oynat, or asks to "replay this session", "show the session log", "open the player for this session" (Turkish: "oturumu oynat", "logu göster").
+description: 'Builds a step-by-step teaching player from a Copilot session log (events.jsonl) and opens it in the browser. Use it when the user types /oynat, or asks to "replay this session", "show the session log", "open the player for this session" (in Turkish "oturumu oynat", "logu göster").'
 ---
 
 # Session player
