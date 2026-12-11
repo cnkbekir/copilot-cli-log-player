@@ -34,7 +34,6 @@ tek dosya HTML (veri + CSS + vanilla JS)
 | `plugin.json`, `skills/replay/` | Copilot plugin'i: `SKILL.md` (İngilizce; model kullanıcının dilinde yanıt verir), `replay.sh`, `replay.ps1`. Çıktı `~/.copilot/oynatici/<id>.html`. |
 | `.github/plugin/marketplace.json` | Repoyu bir plugin marketplace'i yapar (`source: "./"`, plugin repo kökünde). Sürümü `plugin.json` ile aynı tutun. Kullanıcıya görünen bir değişiklikte (ör. komut adı) ikisini birlikte yükseltin. |
 | `README.md`, `README.tr.md` | İngilizce ve Türkçe README; birini değiştirirseniz ötekini de. |
-| `archify/` | İsteğe bağlı: aynı logdan [Archify](https://github.com/tt-a1i/archify) JSON'u (sequence, waterfall, tree). Ana oynatıcı bunlara bağlı değildir. |
 | `examples/make_demo_log.py` | Tamamen uydurma demo log üretir (`examples/demo-events.jsonl`). README görselleri bundan. |
 
 ### Adım (step) yapısı

@@ -187,22 +187,6 @@ The generated HTML carries the **real content** of the log: tool output (e.g. `l
 
 **A page made with `/replay` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Python or Node generator.
 
-## Optional: Archify views
-
-The scripts in `archify/` produce JSON for [Archify](https://github.com/tt-a1i/archify) diagrams from the same log. Archify must be installed separately.
-
-| Script | Output |
-|---|---|
-| `archify/copilot_log_to_archify.py <log> --prompt 3 --out <folder>` | Sequence diagram + story brief |
-| `archify/copilot_log_views.py <log> waterfall --prompt 3 --out <folder>` | Timeline: LLM or tool? |
-| `archify/copilot_log_views.py <log> tree --prompt 3 --call 2 --out <folder>` | Token breakdown of one LLM call |
-
-Then render with Archify, for example:
-
-```bash
-node <archify>/bin/archify.mjs finalize sequence <folder>/candidate.json <folder>/diagram.html --quality showcase --json
-```
-
 ## Limits
 
 - The `events.jsonl` format is not documented by GitHub and may change between versions. Tested with Copilot CLI `1.0.114` and a `1.0.122` log written by VS Code; older versions may lack hook, skill and MCP events.
@@ -220,7 +204,6 @@ copilot_player_template.html  The player's HTML/CSS/JS template, including the E
 copilot_log_core.py           Shared log reading and summary functions
 plugin.json, skills/replay/   Copilot plugin: the /replay skill and its scripts
 .github/plugin/               marketplace.json: this repo as a plugin marketplace
-archify/                      Optional Archify converters
 examples/make_demo_log.py     Generates the made-up demo log
 examples/demo-events.jsonl    Demo log (README images come from it)
 tests/test_duman.py           Smoke test: python3 -m unittest discover -s tests

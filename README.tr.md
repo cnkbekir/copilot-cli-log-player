@@ -182,22 +182,6 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 **`/replay` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Python ya da Node üreticisini kullanın.
 
-## İsteğe bağlı: Archify görünümleri
-
-`archify/` klasöründeki script'ler aynı logdan [Archify](https://github.com/tt-a1i/archify) diyagramları için JSON üretir. Archify ayrıca kurulmalıdır.
-
-| Script | Çıktı |
-|---|---|
-| `archify/copilot_log_to_archify.py <log> --prompt 3 --out <klasör>` | Sequence diyagramı + Story brief'i |
-| `archify/copilot_log_views.py <log> waterfall --prompt 3 --out <klasör>` | Zaman çizelgesi: LLM mi, tool mu? |
-| `archify/copilot_log_views.py <log> tree --prompt 3 --call 2 --out <klasör>` | Tek bir LLM çağrısının token dökümü |
-
-Ardından Archify ile render edin, örneğin:
-
-```bash
-node <archify>/bin/archify.mjs finalize sequence <klasör>/candidate.json <klasör>/diyagram.html --quality showcase --json
-```
-
 ## Sınırlar
 
 - `events.jsonl` biçimi GitHub tarafından belgelenmemiştir ve sürümle değişebilir. Copilot CLI `1.0.114` ve VS Code'un yazdığı bir `1.0.122` loguyla test edildi; daha eski sürümlerde hook, skill ve MCP olayları bulunmayabilir.
@@ -214,7 +198,6 @@ copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu (İngilizce ç
 copilot_log_core.py           Ortak log okuma ve özetleme fonksiyonları
 plugin.json, skills/replay/   Copilot plugin'i: /replay skill'i ve betikleri
 .github/plugin/               marketplace.json: bu repo bir plugin marketplace'i olarak
-archify/                      İsteğe bağlı Archify dönüştürücüleri
 examples/make_demo_log.py     Uydurma demo logu üretir
 examples/demo-events.jsonl    Demo log (README görselleri bundan)
 tests/test_duman.py           Duman testi: python3 -m unittest discover -s tests
