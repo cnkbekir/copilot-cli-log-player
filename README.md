@@ -46,7 +46,7 @@ Copilot'a (VS Code'daki Copilot harness'ı ya da Copilot CLI) plugin olarak kuru
 | `/oynat be13ddda` | Kimliği böyle başlayan oturum |
 | `/oynat önceki oturumlar` | Son 10 oturumu listeler, hangisini istediğinizi sorar |
 
-Sayfa `~/.copilot/oynatici/<oturum-id>.html` olarak kaydedilir. `/oynat` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/oynat/oynat.sh --help`.
+VS Code'da komut plugin adıyla birlikte `/copilot-log-player:oynat` olarak listelenir; `/oyna` yazınca önerilir. Sayfa `~/.copilot/oynatici/<oturum-id>.html` olarak kaydedilir. `/oynat` bir LLM çağrısıyla çalışır (model betiği çalıştırır), bu yüzden az da olsa AI kredisi harcar ve VS Code terminal komutu için onay isteyebilir. Betikler doğrudan da çalıştırılabilir: `sh skills/oynat/oynat.sh --help`.
 
 ## Kurulum ve kullanım
 
