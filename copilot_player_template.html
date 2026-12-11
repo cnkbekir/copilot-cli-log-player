@@ -39,12 +39,16 @@ html.sunum .arrow{top:24px}
 html.sunum .arrow{height:3px}
 html.sunum .arrow.ret{border-top-width:3px}
 html.sunum pre{font-size:13.5px}
+/* Dil düğmesiyle altı ikon: 1100 px'te sunum modunda başlık sığsın diye biraz daralır */
+html.sunum .icons{gap:4px}
+html.sunum .ibtn{width:36px;height:36px}
 .icons{display:flex;gap:6px}
 .ibtn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);
   border-radius:10px;cursor:pointer;color:var(--ink);transition:background .15s, border-color .15s}
 .ibtn:hover{background:var(--soft)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ibtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ibtn.dil{font-size:13px;font-weight:700;letter-spacing:.03em}
 .ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -173,6 +177,7 @@ html.aciklama-gizli .note{display:none}
 .msg pre{margin-top:6px;max-height:4.6em;overflow:hidden;cursor:pointer;position:relative}
 .msg pre:not(.open)::after{content:"▾ tamamı";position:absolute;right:8px;bottom:4px;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color:var(--muted);background:var(--soft);padding:0 6px;border-radius:4px}
+html[lang="en"] .msg pre:not(.open)::after{content:"▾ all"}
 .msg pre.open{max-height:300px;overflow:auto}
 .msg pre.kisa{cursor:auto}
 .msg pre.kisa::after{display:none}
@@ -188,18 +193,19 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <body>
 <header>
   <h1 id="title"></h1>
-  <label class="group" for="prompt-select"><span>Örnek</span>
+  <label class="group" for="prompt-select"><span id="l-ornek">Örnek</span>
     <select id="prompt-select" title="Örnek (P: sonraki)"></select>
   </label>
-  <div class="group" id="levels" role="group" aria-label="Seviye"><span>Seviye</span></div>
+  <div class="group" id="levels" role="group" aria-label="Seviye"><span id="l-seviye">Seviye</span></div>
   <div class="lvlname" id="lvlname"></div>
   <div class="nav">
     <button id="prev" title="Önceki (←)">←</button>
     <div class="counter" id="counter"></div>
     <button id="next" title="Sonraki (→)">→</button>
-    <span class="hint"><kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> örnek · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>+</kbd><kbd>−</kbd> yazı</span>
+    <span class="hint" id="hint"><kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> örnek · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>L</kbd> dil · <kbd>+</kbd><kbd>−</kbd> yazı</span>
   </div>
   <div class="icons">
+    <button class="ibtn dil" id="btn-dil"></button>
     <button class="ibtn" id="btn-gorunum"></button>
     <button class="ibtn" id="btn-panel"></button>
     <button class="ibtn" id="btn-not"></button>
@@ -233,6 +239,204 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <script type="application/json" id="ayarlar">
 //__AYARLAR__
 </script>
+<script id="ceviri">
+// İngilizce arayüz: ayrıştırıcının ürettiği Türkçe metinleri gösterirken çevirir. Veri Türkçe kalır; Python ve
+// JS ayrıştırıcıları bu yüzden değişmez. Logdan gelen içerik (prompt'lar, tool çıktıları) çevrilmez.
+// Yeni bir metin eklerseniz buraya da ekleyin: tests/test_duman.py demo loğdaki her metnin çevrildiğini denetler.
+(function (kok) {
+  "use strict";
+  // Türkçe sayı biçimini (3.259 · 0,078) İngilizceye çevirir (3,259 · 0.078)
+  const S = (x) => String(x).replace(/[.,]/g, (c) => (c === "." ? "," : "."));
+  const HOOK = " Hooks are deterministic commands you define; they are not an LLM.";
+  // Metnin tamamı eşleşmeli
+  const TAM = {
+    "AI kodlama agent'ları nasıl çalışır?": "How do AI coding agents work?",
+    "Cache'siz girdi": "Uncached input", "Cache'ten okuma": "Cache read", "Cache'e yazma": "Cache write",
+    "Çıktı": "Output", "Girdi": "Input", "Sonuç": "Result", "Fiyatların hepsi 0: bu çağrı AI kredisi harcamaz": "All prices are 0: this call spends no AI credits",
+    "Fiyat (logdaki model bilgisinden)": "Price (from the model info in the log)",
+    "Tool kullanım kuralları": "Tool usage rules", "Kod değiştirme kuralları": "Code change rules", "Ortam kısıtları": "Environment limits",
+    "Link biçimi kuralları": "Link format rules", "Düzenleme kısıtları": "Editing constraints", "Özerklik kuralları": "Autonomy rules",
+    "Yasak eylemler": "Prohibited actions", "diğer metin": "other text",
+    "Logda içeriği görünmeyen kısım": "Part whose content isn't in the log", "Görev (ana LLM'in yazdığı)": "Task (written by the main LLM)",
+    "Kullanıcı mesajı": "User message", "LLM yanıtı": "LLM reply", "Harness bildirimi (kullanıcı yazmadı)": "Harness notification (not written by the user)",
+    "Hook'a giden girdi": "Input sent to the hook", "Hook'un döndürdüğü": "What the hook returned", "Yazdığınız": "What you typed",
+    "Harness'ın eklediği (LLM bunları da görecek)": "Added by the harness (the LLM sees this too)",
+    "Geliştirici bir istek yazar": "The developer writes a request", "küçük model": "small model",
+    "Yan modele verilen görev": "Task given to the side model", "Yanıt": "Reply", "İstenen argümanlar": "Requested arguments",
+    "Argümanlar": "Arguments", "sonuç yok": "no result", "Tool sonucu logda yok": "The tool result isn't in the log",
+    "arka planda başladı": "started in background", "Subagent arka planda başladı": "Subagent started in the background",
+    "Aracın döndürdüğü": "What the tool returned", "hata": "error", "cevap": "answer", "sonuç": "result",
+    "Tool hata döndürdü": "The tool returned an error", "Geliştiricinin cevabı harness'a döner": "The developer's answer returns to the harness",
+    "Tool sonucu harness'a döner": "The tool result returns to the harness", "SKILL.md oku": "read SKILL.md", "Dosya": "File",
+    "içerik → context'e": "content → context", "Skill içeriği context'e eklenir": "Skill content is added to the context",
+    "SKILL.md içeriği": "SKILL.md content", "LLM'in döndürdüğü istek": "The request the LLM returned",
+    "Modelin düşünce özeti": "The model's reasoning summary", "LLM'in yanıtı": "The LLM's reply", "yanıt metni": "text reply",
+    "LLM metinle yanıt verir": "The LLM replies with text", "ara yanıt": "interim reply",
+    "Ara yanıt geliştiriciye gösterilir": "The interim reply is shown to the developer", "Ekranda görünen yanıt": "Reply shown on screen",
+    "Tür": "Type", "Model (istenen)": "Model (requested)", "Model (gerçekte çalışan)": "Model (actually used)",
+    "Düşünme düzeyi": "Reasoning effort", "Model seçimi": "Model selection", "görev": "task",
+    "Görev metni (ana LLM yazdı)": "Task text (written by the main LLM)", "Subagent ayarları": "Subagent settings",
+    "LLM çağrısı hata döndürdü": "The LLM call returned an error", "İstek": "Request",
+    "Subagent'ın LLM'i metinle yanıt verir": "The subagent's LLM replies with text", "başarısız": "failed", "Hata": "Error",
+    "Süre": "Duration", "Toplam token": "Total tokens", "Tool çağrısı": "Tool calls", "Subagent özeti": "Subagent summary",
+    "Harness'ın ana agent'a gönderdiği bildirim": "Notification the harness sent to the main agent", "bitti": "done",
+    "Oynatıcının göstermediği olaylar (logda var)": "Events the player doesn't show (present in the log)",
+    "LLM çağrısı": "LLM calls", "Toplam maliyet": "Total cost", "Çağrı başına": "Per call", "Aylık haktan": "Of monthly allowance",
+    "Premium istek": "Premium requests", "Bu prompt'un maliyeti": "Cost of this prompt", "yanıt": "reply",
+    "Yanıt geliştiriciye gösterilir": "The reply is shown to the developer",
+  };
+  // Parça kuralları: sırayla, metnin her yerinde uygulanır (uzun ve özel olanlar önce)
+  const K = [
+    // Hook açıklamaları
+    [/Oturum açılırken çalışır\./g, "Runs when the session starts."],
+    [/Prompt gönderildiğinde çalışır; context'e ek metin ekleyebilir\./g, "Runs when a prompt is submitted; can add text to the context."],
+    [/Prompt'un LLM'e gidecek hali hazırlandığında çalışır\./g, "Runs when the version of the prompt that goes to the LLM is ready."],
+    [/Tool çalışmadan önce çalışır; tool'u engelleyebilir\./g, "Runs before a tool runs; can block the tool."],
+    [/Tool bittikten sonra çalışır\./g, "Runs after a tool finishes."],
+    [/Tool hata ile bittiğinde çalışır\./g, "Runs when a tool fails."],
+    [/MCP çağrısından hemen önce çalışan ek kapı\./g, "An extra gate that runs right before an MCP call."],
+    [/Agent turu bittiğinde çalışır\./g, "Runs when the agent's turn ends."],
+    [/Subagent başlarken çalışır\./g, "Runs when a subagent starts."],
+    [/Subagent bittiğinde çalışır\./g, "Runs when a subagent finishes."],
+    [/Bir hata oluştuğunda çalışır\./g, "Runs when an error occurs."],
+    [/ ?Hook'lar sizin tanımladığınız deterministik komutlardır; LLM değildir\./g, HOOK],
+    [/ Bu hook context'e metin ekledi\./g, " This hook added text to the context."],
+    [/subagent türünün kendi varsayılan modeli istendi/g, "the subagent type's own default model was requested"],
+    [/oturumun modeli devralındı/g, "inherited the session's model"],
+    // System prompt bölümleri ve context
+    [/Skill listesi \((\d+) skill: ad \+ açıklama\)/g, (m, n) => `Skill list (${n} skill${n === "1" ? "" : "s"}: name + description)`],
+    // Skill listesi konuma göre gruplanınca (proje, kullanıcı, plugin…)
+    [/^Skill listesi: diğer metin$/g, "Skill list: other text"],
+    [/^Skill listesi: (.*) \((\d+) skill\)$/g, (m, k, n) => `Skill list: ${{ proje: "project", "kullanıcı": "user", "konumu yok": "no location" }[k] || k} (${n} skill${n === "1" ? "" : "s"})`],
+    [/Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark\. /g,
+      "The difference between the measured conversation total and the estimated size of the visible messages. "],
+    [/Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj\/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları\./g,
+      "This part can't be read in the log: encrypted reasoning blocks sent back with the model's earlier replies, message and tool call framing, and system reminders the harness adds."],
+    [/ Bu çağrıya kadar (\d+) yanıtta şifreli düşünce bloğu var\./g, " Up to this call, $1 replies carry an encrypted reasoning block."],
+    [/^Harness \(otomatik\): tool_call/g, "Harness (automatic): tool_call"],
+    [/^Tool sonucu: /g, "Tool result: "],
+    [/^Skill içeriği: (.*) \(yeniden yüklendi\)$/g, "Skill content: $1 (loaded again)"],
+    [/^Skill içeriği: /g, "Skill content: "],
+    [/^\(Log içeriği yeniden yazmamış: ([\d.,]+) karakter, /g, (m, n) => `(The log didn't write the content again: ${S(n)} characters, `],
+    // Prompt ve yan model
+    [/” Copilot CLI'a gider\. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar\./g,
+      "” goes to Copilot CLI. The harness isn't an LLM: it takes the message and prepares the context to send to the LLM."],
+    [/^yan çağrı: /g, "side call: "],
+    [/^Yan LLM: /g, "Side LLM: "],
+    [/Ana modelden ayrı, küçük bir model başka bir görev için çağrılır\. Copilot'ta birden fazla LLM çalışır\./g,
+      "A small model, separate from the main one, is called for another task. Copilot runs more than one LLM."],
+    // Tool'lar
+    [/LLM ilerlemek için size bir soru soruyor\. Bu da bir tool çağrısıdır: harness soruyu ekranda gösterir, verdiğiniz cevap tool sonucu olarak bir sonraki LLM çağrısında context'e girer\./g,
+      "The LLM asks you a question to move on. This is a tool call too: the harness shows the question, and your answer enters the context of the next LLM call as the tool result."],
+    [/Harness işi ayrı bir subagent'a \((.*?), tür: (.*?)\) devreder\. /g, "The harness hands the work to a separate subagent ($1, type: $2). "],
+    [/Subagent ayrı bir LLM oturumudur: ana konuşmayı görmez, yalnızca ana LLM'in yazdığı görev metnini alır\. Kendi agent loop'unu çalıştırır; ana LLM onun ara adımlarını değil, yalnızca sonucunu görür\./g,
+      "A subagent is a separate LLM session: it doesn't see the main conversation, only the task text the main LLM wrote. It runs its own agent loop; the main LLM sees only its result, not its intermediate steps."],
+    [/ Görevi: /g, " Its task: "],
+    [/Subagent'ın durumunu ve ürettiği sonucu okur\. Subagent'ın sonucu ana context'e kendiliğinden girmez; bu tool'la okunur\./g,
+      "Reads the subagent's status and the result it produced. The subagent's result doesn't enter the main context by itself; it is read with this tool."],
+    [/Çalışan bir subagent'a ek mesaj gönderir \(aynı görevin devamı\)\./g, "Sends another message to a running subagent (continuing the same task)."],
+    [/Çalışan subagent'ları listeler\./g, "Lists running subagents."],
+    [/Tool bir MCP sunucusunda \((.*?), (.*?)\)\. Harness isteği JSON-RPC ile oraya iletir; sunucu Copilot'tan ayrı bir programdır\./g,
+      "The tool lives on an MCP server ($1, $2). The harness forwards the request there over JSON-RPC; the server is a separate program from Copilot."],
+    [/Bu tool harness'ın içinde değil, onu çalıştıran VS Code tarafında tanımlı \(external_tool\)\./g,
+      "This tool isn't inside the harness; it's defined on the VS Code side that runs it (external_tool)."],
+    [/ tool_search_tool, baştan context'te olmayan tool'ları \(ör\. MCP tool'ları\) bulmak için kullanılır\./g,
+      " tool_search_tool is used to find tools that aren't in the context from the start (e.g. MCP tools)."],
+    [/Yerleşik tool: harness bunu kendi içinde, sizin makinenizde çalıştırır\./g, "Built-in tool: the harness runs it itself, on your machine."],
+    [/Skill de bir tool gibi çağrılır: harness skill dosyasını bulup içeriğini context'e ekleyecek\./g,
+      "A skill is called like a tool too: the harness will find the skill file and add its content to the context."],
+    [/ \(çalışmadı\)$/g, " (didn't run)"],
+    [/^Tool çalıştırılmadı: /g, "Tool didn't run: "],
+    [/LLM bu tool'u istedi ama logda tool'un başladığına dair olay yok\. Kullanıcı onay vermemiş, bir hook engellemiş ya da tur iptal edilmiş olabilir\./g,
+      "The LLM asked for this tool, but the log has no event showing it started. The user may not have approved it, a hook may have blocked it, or the turn was cancelled."],
+    [/Bu çağrıyı LLM istemedi; öncesinde LLM çağrısı yok\. Subagent bitince harness sonucunu kendisi okur, çağrıyı ve sonucunu konuşmaya ekler\. Ana LLM bir sonraki çağrıda ikisini de görür\./g,
+      "The LLM didn't ask for this call; there is no LLM call before it. When the subagent finishes, the harness reads its result itself and adds the call and its result to the conversation. The main LLM sees both in the next call."],
+    [/^Harness kendisi bir tool çağırır: /g, "The harness calls a tool itself: "],
+    [/^Tool çalışıyor: /g, "Tool runs: "],
+    [/Tool başladı ama bittiğine dair olay yok: yarıda kesilmiş ya da oturum kapanmış olabilir\./g,
+      "The tool started, but there is no event showing it finished: it may have been interrupted or the session closed."],
+    [/task tool'u subagent'ı başlatıp hemen döner; dönen şey sonuç değil, subagent'ın kimliği\. Ana LLM beklemez: kullanıcıya bekleneceğini söyleyip turunu bitirir\. Subagent bitince harness haber verir\./g,
+      "The task tool starts the subagent and returns right away; what comes back is the subagent's ID, not a result. The main LLM doesn't wait: it tells the user to wait and ends its turn. The harness reports back when the subagent finishes."],
+    [/Tool başarısız oldu; hata mesajı da bir sonuç gibi bir sonraki LLM çağrısında context'e eklenir ve model ona göre yeni bir yol dener\./g,
+      "The tool failed; the error message is added to the context of the next LLM call like any result, and the model tries another way."],
+    [/Sonuç metin olarak döner\. LLM bunu hemen görmez: bir sonraki LLM çağrısında context'e eklenecek\./g,
+      "The result comes back as text. The LLM doesn't see it right away: it will be added to the context of the next LLM call."],
+    // Skill
+    [/^Skill dosyası okunur: /g, "Skill file is read: "],
+    [/Şimdiye kadar context'te bu skill'in sadece adı ve açıklaması vardı\. Model seçince tam içeriği yüklenir \(kademeli yükleme\)\./g,
+      "Until now the context held only this skill's name and description. Once the model picks it, its full content is loaded (progressive loading)."],
+    [/^([\d.]+) karakter \(≈([\d.]+) token\) bir sonraki LLM çağrısına eklenecek\./g,
+      (m, a, b) => `${S(a)} characters (≈${S(b)} tokens) will be added to the next LLM call.`],
+    // LLM çağrıları
+    [/: harness context'i LLM'e gönderir$/g, ": the harness sends the context to the LLM"],
+    [/LLM çağrısı (\d+)/g, "LLM call $1"],
+    [/LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir\. /g,
+      "The LLM has no memory: the whole conversation is sent again on every call. "],
+    [/Bu çağrıda yeni olan (\d+) öğe sarıyla işaretli\./g, "The $1 items that are new in this call are marked yellow."],
+    [/Aşağıda bu çağrıda LLM'e giden mesajlar var\./g, "Below are the messages sent to the LLM in this call."],
+    [/Aşağıda LLM'e giden mesajlar var\./g, "Below are the messages sent to the LLM."],
+    [/^LLM bir tool istiyor: /g, "The LLM asks for a tool: "],
+    [/LLM tool'u kendisi çalıştıramaz\. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir\./g,
+      "The LLM can't run the tool itself. It only returns a request that says 'call this tool with these arguments'; running it is the harness's job."],
+    [/Tool istemeden düz metin döndürdü \(([\d.]+) token\)\. Bu, agent loop'un bittiği anlamına gelir\./g,
+      (m, n) => `It returned plain text without asking for a tool (${S(n)} tokens). This means the agent loop is over.`],
+    [/Ana agent turunu bitirdi; ekrandaki yanıt bu\. Ama iş bitmedi: arka plandaki subagent bitince harness, siz bir şey yazmadan ana agent'ı yeniden çalıştıracak\./g,
+      "The main agent ended its turn; this is the reply on screen. But the work isn't done: when the background subagent finishes, the harness will run the main agent again without you typing anything."],
+    // Subagent
+    [/^Subagent görevini alır: /g, "The subagent receives its task: "],
+    [/Subagent sıfırdan başlar: kendi system prompt'u ve bu görev metni dışında hiçbir şey bilmez\. Ana konuşmayı, sizin yazdıklarınızı görmez; ana LLM gereken her şeyi görev metnine yazmak zorundadır\./g,
+      "The subagent starts from scratch: it knows nothing beyond its own system prompt and this task text. It doesn't see the main conversation or what you typed; the main LLM has to put everything needed into the task text."],
+    [/^Subagent kendi LLM çağrısını yapar \((\d+)\)$/g, "The subagent makes its own LLM call ($1)"],
+    [/Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi\. /g,
+      "This is a separate context, independent of the main conversation: the subagent's system prompt, tools and task. "],
+    [/Model: (.*?) \(ana agent'ınkinden farklı olabilir\)\. /g, "Model: $1 (may differ from the main agent's). "],
+    [/Bu çağrı için logda kullanım kaydı yok; çağrı başarısız olmuş olabilir\./g, "The log has no usage record for this call; the call may have failed."],
+    [/ \(istendi, çalışmadı\)$/g, " (requested, didn't run)"],
+    [/^hata(?= |$)/g, "error"],
+    [/Model çağrısı başarısız oldu \((.*?)\)\./g, "The model call failed ($1)."],
+    [/ Subagent bu hatayla duruyor\./g, " The subagent stops with this error."],
+    [/^Subagent'ın LLM'i bir tool istiyor: /g, "The subagent's LLM asks for a tool: "],
+    [/Subagent da aynı agent loop'uyla çalışır: LLM tool ister, subagent çalıştırır, sonuç bir sonraki çağrıya eklenir\./g,
+      "The subagent works with the same agent loop: the LLM asks for a tool, the subagent runs it, and the result is added to the next call."],
+    [/^Subagent tool'u çalıştırır: /g, "The subagent runs the tool: "],
+    [/Subagent'ın tool sonuçları yalnızca onun context'ine girer, ana konuşmaya girmez\./g,
+      "The subagent's tool results go only into its own context, not into the main conversation."],
+    [/Subagent'ın son yanıtı onun sonucudur\. Ana LLM bunu doğrudan görmez; sonuç ana context'e ayrıca aktarılır\./g,
+      "The subagent's last reply is its result. The main LLM doesn't see it directly; the result is passed to the main context separately."],
+    [/^Subagent başarısız oldu: /g, "Subagent failed: "],
+    [/Subagent işini bitiremedi\. Ana LLM bunu kendiliğinden öğrenmez; ancak subagent'ın durumunu okuyunca \(read_agent\) görür\./g,
+      "The subagent couldn't finish its work. The main LLM doesn't learn this by itself; it sees it only when it reads the subagent's status (read_agent)."],
+    [/^([\d.,]+) sn$/g, (m, n) => `${S(n)} s`],
+    [/Subagent işini bitirdi\. Sonucu ana LLM'e kendiliğinden gitmez\./g, "The subagent finished its work. Its result doesn't reach the main LLM by itself."],
+    [/ harness ana agent'a bir bildirim gönderir ve siz bir şey yazmadan ana agent'ı yeniden çalıştırır; bu bildirim bir sonraki ana LLM çağrısına mesaj olarak eklenir\./g,
+      " The harness sends the main agent a notification and runs it again without you typing anything; the notification is added to the next main LLM call as a message."],
+    [/^Subagent bitti: /g, "Subagent finished: "],
+    // Maliyet ve özet
+    [/^(\d+) kez · /g, "$1 times · "],
+    [/([\d.,]+) AI kredisi \(≈ ([\d.,]+) \$\)/g, (m, a, b) => `${S(a)} AI credits (≈ $${S(b)})`],
+    [/ · subagent dahil$/g, " · including subagents"],
+    [/^([\d.,·() alt]+) AI kredisi$/g, (m, a) => `${S(a).replace(/\(alt\)/g, "(sub)")} AI credits`],
+    [/^%([\d.,]+) kadarı \(([\d.,]+) kredilik aylık hak\)$/g, (m, a, b) => `${S(a)}% (of a ${S(b)}-credit monthly allowance)`],
+    [/ \(LLM çağrısı başına değil, prompt başına sayılır\)$/g, " (counted per prompt, not per LLM call)"],
+    [/^Bu istek için (\S+) LLM çağrısı(?: \(subagent'larda (\S+) tane daha\))?(?: ve (\S+) tool çağrısı)? yapıldı\.$/g,
+      (m, a, b, c) => `This request made ${a} LLM call${a === "1" ? "" : "s"}` + (b ? ` (plus ${b} in subagents)` : "") +
+        (c ? ` and ${c} tool call${c === "1" ? "" : "s"}` : "") + "."],
+  ];
+  /** Ayrıştırıcının yazdığı bir metni İngilizceye çevirir; tanımadığı kısmı olduğu gibi bırakır. */
+  function cevir(s) {
+    if (typeof s !== "string" || !s) return s;
+    if (Object.prototype.hasOwnProperty.call(TAM, s)) return TAM[s];
+    for (const [re, y] of K) { re.lastIndex = 0; if (re.test(s)) { re.lastIndex = 0; s = s.replace(re, y); } }
+    return s;
+  }
+  /** Logdan gelen içerikte yalnızca ayrıştırıcının eklediği küçük parçalar çevrilir. */
+  function icerik(s) {
+    if (typeof s !== "string") return s;
+    return s.replace(/<geçici dosya>/g, "<temp file>").replace(/ \(\+(\d+) satır\)$/, " (+$1 lines)");
+  }
+  kok.CopilotCeviri = { cevir, icerik };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
 <script>
 function olaylardanVeri(){
   const A=window.CopilotAyristirici, ham=document.getElementById("olaylar");
@@ -250,33 +454,42 @@ const DATA = /*__DATA__*/null || olaylardanVeri();
 if(!DATA || !DATA.promptlar.length){
   document.body.innerHTML="";
   document.body.append(Object.assign(document.createElement("p"),{style:"padding:2em;font:16px system-ui",
-    textContent: DATA ? "Bu logda henüz bir prompt yok." : "Gösterilecek veri yok: log gömülmemiş."}));
+    textContent: DATA ? "Bu logda henüz bir prompt yok. · This log has no prompts yet."
+                      : "Gösterilecek veri yok: log gömülmemiş. · Nothing to show: no log is embedded."}));
   throw new Error("veri yok");
 }
 const LANES = {
-  user:  {ad:"Geliştirici", alt:"siz", c:"frontend"},
-  cli:   {ad:"Harness", alt:"Copilot CLI · LLM değil", c:"backend"},
-  hooks: {ad:"Hooks", alt:"sizin komutlarınız", c:"security"},
+  user:  {ad:["Geliştirici","Developer"], alt:["siz","you"], c:"frontend"},
+  cli:   {ad:"Harness", alt:["Copilot CLI · LLM değil","Copilot CLI · not an LLM"], c:"backend"},
+  hooks: {ad:"Hooks", alt:["sizin komutlarınız","your commands"], c:"security"},
   llm:   {ad:"LLM", alt:DATA.model, c:"cloud"},
-  side:  {ad:"Yan LLM", alt:"küçük model", c:"side"},
+  side:  {ad:["Yan LLM","Side LLM"], alt:["küçük model","small model"], c:"side"},
   tools: {ad:"Tools", alt:"bash, view…", c:"messagebus"},
   skill: {ad:"Skill", alt:"SKILL.md", c:"database"},
-  host:  {ad:"VS Code", alt:"dış tool'lar", c:"external"},
-  mcp:   {ad:"MCP sunucusu", alt:"ayrı program", c:"external"},
-  agent: {ad:"Subagent", alt:"kendi agent loop'u", c:"database"},
+  host:  {ad:"VS Code", alt:["dış tool'lar","external tools"], c:"external"},
+  mcp:   {ad:["MCP sunucusu","MCP server"], alt:["ayrı program","separate program"], c:"external"},
+  agent: {ad:"Subagent", alt:["kendi agent loop'u","its own agent loop"], c:"database"},
 };
 const ORDER = ["user","cli","hooks","llm","side","tools","skill","host","mcp","agent"];
-const LEVELS = ["LLM ile konuşma","Agent loop","Context","Skill & MCP","Hooks & dahası"];
-const ROLE = {user:["kullanıcı","frontend"], assistant:["LLM","cloud"], tool:["tool sonucu","messagebus"], skill:["skill","database"], gizli:["görünmeyen","external"]};
-const fmt = n => (n||0).toLocaleString("tr-TR");
+const LEVELS = [["LLM ile konuşma","Talking to the LLM"],"Agent loop","Context","Skill & MCP",["Hooks & dahası","Hooks & more"]];
+const ROLE = {user:[["kullanıcı","user"],"frontend"], assistant:["LLM","cloud"], tool:[["tool sonucu","tool result"],"messagebus"], skill:["skill","database"], gizli:[["görünmeyen","not visible"],"external"]};
+// Dil: "tr" ya da "en". Ayrıştırıcının ürettiği veri hep Türkçedir; İngilizcede gösterirken C() ile çevrilir.
+const EN = () => ui.dil==="en";
+const T = (tr,en) => EN() ? en : tr;             // arayüz metni
+const NN = v => Array.isArray(v) ? v[EN()?1:0] : v; // [tr, en] çifti
+const LOC = () => EN() ? "en-US" : "tr-TR";
+const C = s => EN() ? CopilotCeviri.cevir(s) : s;   // ayrıştırıcının yazdığı metin
+const IC = s => EN() ? CopilotCeviri.icerik(s) : s; // logdan gelen içerik: yalnızca eklenen küçük parçalar
+const fmt = n => (n||0).toLocaleString(LOC());
 // Yüzde metni, "%" işaretiyle (Türkçe ondalık). Tam olmayan bir pay %100'e, sıfır olmayan bir pay %0'a yuvarlanmaz:
 // 20.062/20.153 → "%99,5", 3/20.153 → "<%0,1".
 function yuzde(pay,payda,ond=0){
-  if(!payda||!pay) return "%0";
+  const pc = x => EN() ? x+"%" : "%"+x; // Türkçede işaret önde, İngilizcede sonda
+  if(!payda||!pay) return pc("0");
   const v=100*pay/payda, k=10**ond;
-  if(pay<payda && Math.round(v*k)/k>=100){ const d=Math.max(ond,1), kd=10**d; return "%"+(Math.floor(v*kd)/kd).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d}); }
-  if(Math.round(v*k)/k<=0){ const d=Math.max(ond,1); return "<%"+(1/10**d).toLocaleString("tr-TR",{minimumFractionDigits:d}); }
-  return "%"+v.toLocaleString("tr-TR",{minimumFractionDigits:ond,maximumFractionDigits:ond});
+  if(pay<payda && Math.round(v*k)/k>=100){ const d=Math.max(ond,1), kd=10**d; return pc((Math.floor(v*kd)/kd).toLocaleString(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d})); }
+  if(Math.round(v*k)/k<=0){ const d=Math.max(ond,1); return "<"+pc((1/10**d).toLocaleString(LOC(),{minimumFractionDigits:d})); }
+  return pc(v.toLocaleString(LOC(),{minimumFractionDigits:ond,maximumFractionDigits:ond}));
 }
 const col = c => `var(--c-${c})`;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
@@ -297,20 +510,25 @@ function el(tag, attrs={}, ...kids){
 }
 
 function renderHeader(){
-  document.getElementById("title").textContent = DATA.baslik;
+  document.getElementById("title").textContent = C(DATA.baslik);
   // Örnek listesi: çok sayıda prompt olabilir, o yüzden açılır liste (bir kez kurulur)
   const S=document.getElementById("prompt-select");
-  if(!S.options.length){
-    DATA.promptlar.forEach((p,k)=>S.append(el("option",{value:String(k)},
-      `${p.no}. ${p.metin} — ${p.ozet.llm} LLM${p.ozet.arac?`, ${p.ozet.arac} tool`:""}`)));
-    S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
+  if(S.dataset.dil!==ui.dil){ // dil değişince seçenekler yeniden kurulur
+    S.replaceChildren(...DATA.promptlar.map((p,k)=>el("option",{value:String(k)},
+      `${p.no}. ${IC(p.metin)} — ${p.ozet.llm} LLM${p.ozet.arac?`, ${p.ozet.arac} tool`:""}`)));
+    if(!S.dataset.dil) S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
+    S.dataset.dil=ui.dil;
   }
   S.value=String(st.p);
   // Seviye düğmeleri bir kez kurulur; sonra yalnızca durumları güncellenir (odak kaybolmaz)
   const L=document.getElementById("levels");
-  if(!L.querySelector(".chip")) LEVELS.forEach((n,k)=>L.append(el("button",{class:"chip",title:`${k+1} · ${n} (${k+1})`,"aria-label":`Seviye ${k+1}: ${n}`,onclick:()=>setLevel(k+1)},String(k+1))));
-  L.querySelectorAll(".chip").forEach((b,k)=>b.setAttribute("aria-pressed",String(k+1===st.lvl)));
-  document.getElementById("lvlname").textContent=LEVELS[st.lvl-1];
+  if(!L.querySelector(".chip")) LEVELS.forEach((n,k)=>L.append(el("button",{class:"chip",onclick:()=>setLevel(k+1)},String(k+1))));
+  L.querySelectorAll(".chip").forEach((b,k)=>{
+    const n=NN(LEVELS[k]);
+    b.title=`${k+1} · ${n} (${k+1})`; b.setAttribute("aria-label",`${T("Seviye","Level")} ${k+1}: ${n}`);
+    b.setAttribute("aria-pressed",String(k+1===st.lvl));
+  });
+  document.getElementById("lvlname").textContent=NN(LEVELS[st.lvl-1]);
 }
 function setLevel(l){
   const cur = steps()[st.i];
@@ -334,13 +552,13 @@ function render(){
   };
   // Kutuda yalnızca model adı; "(istendi, çalışmadı)" gibi açıklama alt panelde kalır
   LANES.llm.alt = (modelAni(y=>y.to==="llm"||y.from==="llm") || DATA.model).replace(/ \(.*\)$/,"");
-  LANES.side.alt = modelAni(y=>y.to==="side") || "küçük model";
+  LANES.side.alt = modelAni(y=>y.to==="side") || ["küçük model","small model"];
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
   if(ui.gorunum==="harita"){ renderHarita(s, lanes); return renderOrtak(s); }
   const n=lanes.length, tmpl=`repeat(${n},1fr)`;
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
-    ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},LANES[id].ad),el("small",{},LANES[id].alt))));
+    ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},NN(LANES[id].ad)),el("small",{},NN(LANES[id].alt)))));
   const hadRowFocus = document.activeElement?.classList?.contains("row"); // satırlar silinmeden önce bak
   const LL=el("div",{id:"lifelines",style:`grid-template-columns:${tmpl}`},...lanes.map(()=>el("div")));
   const R=document.getElementById("rows"); R.replaceChildren(LL);
@@ -349,7 +567,8 @@ function render(){
     const a=cx(x.from), b=cx(x.to), lo=Math.min(a,b), hi=Math.max(a,b);
     const c = col(LANES[x.from==="cli"?x.to:x.from].c);
     const ret = x.tur==="donus";
-    const ozet = `Adım ${k+1}: ${LANES[lane(x.from)].ad} → ${LANES[lane(x.to)].ad}, ${x.etiket}`;
+    const etk = C(x.etiket);
+    const ozet = `${T("Adım","Step")} ${k+1}: ${NN(LANES[lane(x.from)].ad)} → ${NN(LANES[lane(x.to)].ad)}, ${etk}`;
     const sec = ()=>{ st.i=k; render(); };
     // Satırlar klavyeyle de seçilebilir; yalnızca geçerli satır sekme sırasında (roving tabindex)
     const row=el("div",{class:"row "+(k<st.i?"done":k===st.i?"cur":"future"),style:`--c:${c}`,
@@ -357,7 +576,7 @@ function render(){
         onclick:sec, onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); sec(); } }},
       el("div",{class:"num","aria-hidden":"true"},String(k+1)),
       el("div",{class:`arrow ${b>a?"r":"l"} ${ret?"ret":""}`,"aria-hidden":"true",style:`left:calc(${lo}% + 6px);width:calc(${hi-lo}% - 12px)`}),
-      el("div",{class:"lbl","aria-hidden":"true",title:x.etiket,style:`left:${(a+b)/2}%`},x.etiket));
+      el("div",{class:"lbl","aria-hidden":"true",title:etk,style:`left:${(a+b)/2}%`},etk));
     R.append(row);
   });
   const cur=R.querySelectorAll(".row")[st.i];
@@ -370,8 +589,8 @@ function render(){
 }
 // İki görünümün ortak sonu: sayaç, ekran okuyucu bildirimi, alt panel
 function renderOrtak(s){
-  document.getElementById("counter").textContent=`Adım ${st.i+1} / ${s.length}`;
-  if(s[st.i]) document.getElementById("live").textContent=`Adım ${st.i+1} / ${s.length}: ${s[st.i].baslik}`;
+  document.getElementById("counter").textContent=`${T("Adım","Step")} ${st.i+1} / ${s.length}`;
+  if(s[st.i]) document.getElementById("live").textContent=`${T("Adım","Step")} ${st.i+1} / ${s.length}: ${C(s[st.i].baslik)}`;
   renderPanel(s[st.i]);
 }
 
@@ -386,7 +605,8 @@ const HARITA = {
 const HW=95, HH=40; // kutunun yarı genişliği ve yarı yüksekliği
 const kisaAlt = t => t.length>26 ? t.slice(0,25)+"…" : t; // alt yazı kutudan taşmasın (tamamı panelde)
 // 25010 → "25 bin token"; küçük sayılar olduğu gibi (tam değer alt panelde)
-const kisaToken = n => n>=1000 ? `${Math.round(n/1000).toLocaleString("tr-TR")} bin token` : `${fmt(n)} token`;
+const kisaToken = n => n>=1000 ? (EN() ? `${Math.round(n/1000).toLocaleString("en-US")}k tokens` : `${Math.round(n/1000).toLocaleString("tr-TR")} bin token`)
+                                 : `${fmt(n)} ${T("token","tokens")}`;
 const SVGNS="http://www.w3.org/2000/svg";
 function sv(tag, attrs={}, ...kids){
   const e=document.createElementNS(SVGNS, tag);
@@ -486,8 +706,8 @@ function renderHarita(s, lanes){
     const aktif = x && (lane(x.from)===id || lane(x.to)===id);
     S.append(sv("g",{class:"hnode"+(aktif?" aktif":""),style:`--c:${col(L.c)}`},
       sv("rect",{x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
-      sv("text",{class:"ad",x:cx,y:cy-4,"text-anchor":"middle"},L.ad),
-      sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},kisaAlt(L.alt||""))));
+      sv("text",{class:"ad",x:cx,y:cy-4,"text-anchor":"middle"},NN(L.ad)),
+      sv("text",{class:"alt",x:cx,y:cy+16,"text-anchor":"middle"},kisaAlt(NN(L.alt)||""))));
   }
   // ×N rozetleri: okun ortasında, okun kendi tarafına itilmiş (gidiş ve dönüşün rozetleri ayrı yanlarda kalır)
   for(const {g,c,n} of rozetler){
@@ -516,7 +736,7 @@ function renderHarita(s, lanes){
     const et=sv("g",{class:"hetiket",style:`--c:${c}`});
     // Seviye 3+: LLM çağrısının etiketinde giden context'in büyüklüğü (panel kapalıyken de görünsün)
     const ctx = st.lvl>=3 ? x.detay.find(b=>b.tur==="baglam")?.toplam : null;
-    const etiket = ctx ? `${x.etiket} · ${kisaToken(ctx)}` : x.etiket;
+    const etiket = ctx ? `${C(x.etiket)} · ${kisaToken(ctx)}` : C(x.etiket);
     const t=sv("text",{x:g.orta[0],y:g.orta[1],"text-anchor":"middle","dominant-baseline":"central"},etiket);
     et.append(t); S.append(et);
     let bb=t.getBBox();
@@ -530,11 +750,12 @@ function renderHarita(s, lanes){
     bb=t.getBBox();
     et.insertBefore(sv("rect",{x:bb.x-8,y:bb.y-4,width:bb.width+16,height:bb.height+8,rx:6}),t);
   }
-  S.setAttribute("aria-label", x ? `Harita görünümü: ${LANES[lane(x.from)].ad} → ${LANES[lane(x.to)].ad}, ${x.etiket}` : "Harita görünümü");
+  const hg=T("Harita görünümü","Map view");
+  S.setAttribute("aria-label", x ? `${hg}: ${NN(LANES[lane(x.from)].ad)} → ${NN(LANES[lane(x.to)].ad)}, ${C(x.etiket)}` : hg);
 }
 
 function textBlock(b){
-  return el("div",{class:"block"+(b.vurgu?" vurgu":"")},el("div",{class:"t"},b.etiket),el("pre",{},b.metin||"(boş)"));
+  return el("div",{class:"block"+(b.vurgu?" vurgu":"")},el("div",{class:"t"},C(b.etiket)),el("pre",{},IC(b.metin)||T("(boş)","(empty)")));
 }
 // Önbellek: girdinin ne kadarı önbellekten okundu, ne kadarı önbelleğe yazıldı
 // Bazı modeller (ör. MAI Code 2 Flash) cache'e yazma için ayrı ücret almaz ve yazılanı logda 0 gösterir:
@@ -548,40 +769,50 @@ function yazmaUcretsiz(k){
 function cacheBlock(b){
   const ucretsiz=yazmaUcretsiz(b.kredi);
   const okunan=b.onbellek||0, yazilan=b.yazilan||0, diger=Math.max(b.toplam-okunan-yazilan,0);
+  const OK=T("Cache'ten okundu","Read from cache"), NG=T("Normal girdi","Regular input");
   const parts=ucretsiz && !yazilan
-    ? [["Cache'ten okundu",okunan,"var(--c-frontend)"],["Normal girdi",diger,"var(--c-external)"]]
-    : [["Cache'ten okundu",okunan,"var(--c-frontend)"],["Cache'e yazıldı",yazilan,"var(--c-side)"],["Cache'siz",diger,"var(--c-external)"]];
-  const oran=yuzde(okunan,b.toplam);
-  const ttl=b.onbellek_ttl?` Cache ${Math.round(b.onbellek_ttl/60)} dakika geçerli.`:"";
+    ? [[OK,okunan,"var(--c-frontend)"],[NG,diger,"var(--c-external)"]]
+    : [[OK,okunan,"var(--c-frontend)"],[T("Cache'e yazıldı","Written to cache"),yazilan,"var(--c-side)"],[T("Cache'siz","Uncached"),diger,"var(--c-external)"]];
+  const oran=yuzde(okunan,b.toplam), tk=T("token","tokens");
+  const dk=b.onbellek_ttl?Math.round(b.onbellek_ttl/60):0;
+  const ttl=dk?T(` Cache ${dk} dakika geçerli.`,` The cache lasts ${dk} minutes.`):"";
   const yorum = okunan===0
-    ? `Bu çağrıda cache'ten hiçbir şey okunmadı: girdinin tamamı işlendi ve sonraki çağrılar için cache'e yazıldı.${ttl}`
-    : `Girdinin ${oran} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.${ttl}`;
+    ? T(`Bu çağrıda cache'ten hiçbir şey okunmadı: girdinin tamamı işlendi ve sonraki çağrılar için cache'e yazıldı.${ttl}`,
+        `Nothing was read from the cache in this call: the whole input was processed and written to the cache for the next calls.${ttl}`)
+    : T(`Girdinin ${oran} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.${ttl}`,
+        `${oran} of the input was read from the cache; only what was added since the last call was processed again.${ttl}`);
   const aciklama = ucretsiz
-    ? "Bu model cache'e yazma için ayrı ücret almaz ve yazdığını logda göstermez (cache'e yazma: 0). "
-      + "Normal girdi kısmı normal fiyattan ödenir; bunun cache'e alınan bölümü bir sonraki çağrıda \"Cache'ten okundu\" olarak görünür."
-    : "Her girdi token'ı bu üç parçadan yalnızca birinde sayılır ve bir kez ücretlendirilir. Cache'e yazılan token'lar da işlenir; ayrıca girdi ücreti ödenmez, yazma fiyatı ödenir."
-      + (diger>0 && diger<20 ? ` Cache'siz ${fmt(diger)} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla "şimdi asistan yanıtlıyor" işaretleri): bir sonraki çağrı tam olarak önceki girdi − ${fmt(diger)} token'ı cache'ten okur.` : "");
+    ? T("Bu model cache'e yazma için ayrı ücret almaz ve yazdığını logda göstermez (cache'e yazma: 0). "
+      + "Normal girdi kısmı normal fiyattan ödenir; bunun cache'e alınan bölümü bir sonraki çağrıda \"Cache'ten okundu\" olarak görünür.",
+        "This model doesn't charge separately for cache writes and doesn't show them in the log (cache write: 0). "
+      + "The regular input part is billed at the normal price; the cached share of it shows up as \"Read from cache\" in the next call.")
+    : T("Her girdi token'ı bu üç parçadan yalnızca birinde sayılır ve bir kez ücretlendirilir. Cache'e yazılan token'lar da işlenir; ayrıca girdi ücreti ödenmez, yazma fiyatı ödenir.",
+        "Every input token is counted in exactly one of these three parts and billed once. Tokens written to the cache are processed too; they pay the write price instead of the input price.")
+      + (diger>0 && diger<20 ? T(` Cache'siz ${fmt(diger)} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla "şimdi asistan yanıtlıyor" işaretleri): bir sonraki çağrı tam olarak önceki girdi − ${fmt(diger)} token'ı cache'ten okur.`,
+        ` The ${fmt(diger)} uncached tokens are a small part appended to the end of the request and never stored (most likely "assistant is replying now" markers): the next call reads exactly the previous input − ${fmt(diger)} tokens from the cache.`) : "");
   return el("div",{class:"block cache"},
     el("div",{class:"t"},"Prompt cache"),
-    el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${fmt(v)} token`).join(", ")},
+    el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${fmt(v)} ${tk}`).join(", ")},
       ...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,0.0001)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
-    el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} token`))),
+    el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} ${tk}`))),
     el("p",{class:"note"},yorum),
     el("p",{class:"note"},aciklama));
 }
 // Kredi: bu çağrının maliyeti token türüne göre (birimler logdaki gibi: 1 AIU = 10⁹ nanoAIU)
 // nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesi); 1 kredi = 0,01 $ (fatura belgesi)
-const aiu = n => (n/1e9).toLocaleString("tr-TR",{minimumFractionDigits:3,maximumFractionDigits:3});
-const usd = n => { const v=n/1e9*(DATA.kredi_usd||0.01); return v===0?"0 $":v.toLocaleString("tr-TR",{maximumSignificantDigits:2})+" $"; };
-const aylikPay = n => DATA.aylik_kredi ? ` · aylık hakkın %${(100*n/1e9/DATA.aylik_kredi).toLocaleString("tr-TR",{maximumFractionDigits:3})} kadarı` : "";
+const aiu = n => (n/1e9).toLocaleString(LOC(),{minimumFractionDigits:3,maximumFractionDigits:3});
+const usd = n => { const v=n/1e9*(DATA.kredi_usd||0.01); const t=v===0?"0":v.toLocaleString(LOC(),{maximumSignificantDigits:2}); return EN()?"$"+t:t+" $"; };
+const aylikPay = n => { if(!DATA.aylik_kredi) return ""; const y=(100*n/1e9/DATA.aylik_kredi).toLocaleString(LOC(),{maximumFractionDigits:3});
+  return T(` · aylık hakkın %${y} kadarı`,` · ${y}% of the monthly allowance`); };
+const KREDI = () => T("AI kredisi","AI credits");
 function krediBlock(k){
   const max=Math.max(...k.satirlar.map(s=>s.tutar),1);
   return el("div",{class:"block"},
-    el("div",{class:"t"},`Bu çağrının maliyeti: ${aiu(k.toplam)} AI kredisi (≈ ${usd(k.toplam)})${aylikPay(k.toplam)}`),
+    el("div",{class:"t"},`${T("Bu çağrının maliyeti","Cost of this call")}: ${aiu(k.toplam)} ${KREDI()} (≈ ${usd(k.toplam)})${aylikPay(k.toplam)}`),
     el("table",{class:"ktable"},
-      el("thead",{},el("tr",{},el("th",{},"Token türü"),el("th",{},"Token"),el("th",{},"Birim fiyat"),el("th",{},"Tutar (kredi)"),el("th",{"aria-hidden":"true"},""))),
+      el("thead",{},el("tr",{},el("th",{},T("Token türü","Token type")),el("th",{},"Token"),el("th",{},T("Birim fiyat","Unit price")),el("th",{},T("Tutar (kredi)","Amount (credits)")),el("th",{"aria-hidden":"true"},""))),
       el("tbody",{},...k.satirlar.map(s=>el("tr",{},
-        el("td",{},s.tur==="Cache'siz girdi" && yazmaUcretsiz(k) ? "Normal girdi" : s.tur), el("td",{},fmt(s.token)), el("td",{},`${fmt(s.birim)} nanoAIU`), el("td",{},aiu(s.tutar)),
+        el("td",{},s.tur==="Cache'siz girdi" && yazmaUcretsiz(k) ? T("Normal girdi","Regular input") : C(s.tur)), el("td",{},fmt(s.token)), el("td",{},`${fmt(s.birim)} nanoAIU`), el("td",{},aiu(s.tutar)),
         el("td",{"aria-hidden":"true"},el("span",{class:"kbar",style:`width:${Math.round(100*s.tutar/max)}%`})))))),
     krediNot(k));
 }
@@ -590,38 +821,47 @@ function krediNot(k){
   const girdi=b("Cache'siz girdi"), okuma=b("Cache'ten okuma");
   const notlar=[];
   if(girdi&&okuma){
-    const kat=(girdi/okuma).toLocaleString("tr-TR",{maximumFractionDigits:1});
-    notlar.push(el("p",{class:"note"},`Cache'ten okumak, ${yazmaUcretsiz(k)?"normal":"cache'siz"} girdiden ${kat} kat ucuz. Bu yüzden ilk çağrıdan sonra, context büyüse de çağrılar çok daha ucuza gelir.`));
+    const kat=(girdi/okuma).toLocaleString(LOC(),{maximumFractionDigits:1});
+    notlar.push(el("p",{class:"note"},T(`Cache'ten okumak, ${yazmaUcretsiz(k)?"normal":"cache'siz"} girdiden ${kat} kat ucuz. Bu yüzden ilk çağrıdan sonra, context büyüse de çağrılar çok daha ucuza gelir.`,
+      `Reading from the cache is ${kat}× cheaper than ${yazmaUcretsiz(k)?"regular":"uncached"} input. That's why calls get much cheaper after the first one, even as the context grows.`)));
   }
   const yazma=b("Cache'e yazma");
   if(yazmaUcretsiz(k)){
-    notlar.push(el("p",{class:"note"},"Bu modelde cache'e yazmanın ayrı bir ücreti yok: cache'e giren kısım ilk çağrıda normal girdi fiyatından ödenir. "
-      + "Başka modellerde yazma, normal girdiden pahalı olabilir (ör. 1,25 katı)."));
+    notlar.push(el("p",{class:"note"},T("Bu modelde cache'e yazmanın ayrı bir ücreti yok: cache'e giren kısım ilk çağrıda normal girdi fiyatından ödenir. "
+      + "Başka modellerde yazma, normal girdiden pahalı olabilir (ör. 1,25 katı).",
+      "This model has no separate charge for cache writes: the cached part is billed at the normal input price on the first call. "
+      + "On other models a cache write can cost more than regular input (e.g. 1.25×).")));
   }
   if(girdi&&yazma&&okuma){
-    const f=x=>x.toLocaleString("tr-TR",{maximumFractionDigits:2});
-    notlar.push(el("p",{class:"note"},`Cache'e yazmak normal girdiden ${f(yazma/girdi)} kat pahalı, ama yazılan kısım sonraki çağrıda ${f(okuma/girdi)} katına okunur. İki kez gönderilen bir parça cache'siz ${f(2)} birim, cache'le ${f((yazma+okuma)/girdi)} birim tutar.`));
+    const f=x=>x.toLocaleString(LOC(),{maximumFractionDigits:2});
+    notlar.push(el("p",{class:"note"},T(`Cache'e yazmak normal girdiden ${f(yazma/girdi)} kat pahalı, ama yazılan kısım sonraki çağrıda ${f(okuma/girdi)} katına okunur. İki kez gönderilen bir parça cache'siz ${f(2)} birim, cache'le ${f((yazma+okuma)/girdi)} birim tutar.`,
+      `Writing to the cache costs ${f(yazma/girdi)}× regular input, but the written part is read at ${f(okuma/girdi)}× in the next call. A chunk sent twice costs ${f(2)} units without the cache and ${f((yazma+okuma)/girdi)} units with it.`)));
   }
-  notlar.push(el("p",{class:"note"},"Dönüşüm: logdaki nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesi), 1 AI kredisi = 0,01 $ (GitHub fatura belgesi). "
+  notlar.push(el("p",{class:"note"},T("Dönüşüm: logdaki nanoAIU ÷ 10⁹ = AI kredisi (GitHub Copilot SDK belgesi), 1 AI kredisi = 0,01 $ (GitHub fatura belgesi). "
     + (DATA.aylik_kredi ? `Aylık hak: ${fmt(DATA.aylik_kredi)} kredi. ` : "")
-    + "Kesin tutar için GitHub'daki kullanım sayfanızla karşılaştırın."));
+    + "Kesin tutar için GitHub'daki kullanım sayfanızla karşılaştırın.",
+    "Conversion: nanoAIU in the log ÷ 10⁹ = AI credits (GitHub Copilot SDK docs), 1 AI credit = $0.01 (GitHub billing docs). "
+    + (DATA.aylik_kredi ? `Monthly allowance: ${fmt(DATA.aylik_kredi)} credits. ` : "")
+    + "For the exact amount, compare with your usage page on GitHub.")));
   return notlar;
 }
 function ozetBlock(b){
-  return el("div",{class:"block"},el("div",{class:"t"},b.etiket),
-    el("table",{class:"ktable ozet"},el("tbody",{},...b.satirlar.map(([k,v])=>el("tr",{},el("th",{scope:"row"},k),el("td",{},v))))));
+  return el("div",{class:"block"},el("div",{class:"t"},C(b.etiket)),
+    el("table",{class:"ktable ozet"},el("tbody",{},...b.satirlar.map(([k,v])=>el("tr",{},el("th",{scope:"row"},C(k)),el("td",{},C(v)))))));
 }
 function contextBlock(b){
   const wrap=el("div",{class:"block"});
   if(st.lvl>=3){
-    const parts=[["System prompt",b.sistem,"var(--c-backend)"],["Tool tanımları",b.araclar,"var(--c-messagebus)"],["Konuşma",b.gecmis,"var(--c-cloud)"]];
+    const parts=[["System prompt",b.sistem,"var(--c-backend)"],[T("Tool tanımları","Tool definitions"),b.araclar,"var(--c-messagebus)"],[T("Konuşma","Conversation"),b.gecmis,"var(--c-cloud)"]];
+    const tk=T("token","tokens");
     // Token özeti panelin üstüne yapışık kalır; mesajlar kaydırılırken hep görünür
     wrap.append(el("div",{class:"ctxhead"},
-      el("div",{class:"t"},`LLM'e giden toplam: ${fmt(b.toplam)} token · ${fmt(b.onbellek)} cache'ten`),
-      el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${fmt(v)} token`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
-      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} token (${yuzde(v,b.toplam,1)})`))),
+      el("div",{class:"t"},T(`LLM'e giden toplam: ${fmt(b.toplam)} token · ${fmt(b.onbellek)} cache'ten`,`Total sent to the LLM: ${fmt(b.toplam)} tokens · ${fmt(b.onbellek)} from cache`)),
+      el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${fmt(v)} ${tk}`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.toplam>.12?`${n} ${fmt(v)}`:""))),
+      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${fmt(v)} ${tk} (${yuzde(v,b.toplam,1)})`))),
       ozetSatir(b)));
-    const det=el("details",{},el("summary",{},`System prompt'un içi (her çağrıda aynı, ≈${fmt(b.sistem)} token) ve ${b.arac_sayisi} tool tanımı (${fmt(b.araclar)} token)`),
+    const det=el("details",{},el("summary",{},T(`System prompt'un içi (her çağrıda aynı, ≈${fmt(b.sistem)} token) ve ${b.arac_sayisi} tool tanımı (${fmt(b.araclar)} token)`,
+        `Inside the system prompt (same on every call, ≈${fmt(b.sistem)} tokens) and ${b.arac_sayisi} tool definitions (${fmt(b.araclar)} tokens)`)),
       el("div",{class:"sections"},...sistemBolumSatirlari(b.sistem_bolumleri)));
     wrap.append(det);
     // 1.0.122+: session.tool_baseline. Ertelenen (deferred) tool tanımları baştan context'te değildir;
@@ -629,31 +869,37 @@ function contextBlock(b){
     const tl=b.tool_listesi;
     if(tl){
       const grup=(baslik,adlar,sinif)=>[el("div",{class:"t",style:"font-size:12.5px;color:var(--muted);margin-top:6px"},baslik),
-        adlar.length ? el("div",{class:"toollar"+(sinif?" "+sinif:"")},...adlar.map(a=>el("code",{},a))) : el("p",{class:"note",style:"margin:2px 0 6px"},"Yok.")];
-      wrap.append(el("details",{},el("summary",{},`Tool listesi: ${tl.yuklu.length} tool tanımıyla context'te · ${tl.ertelenen.length} ertelenen (deferred)`),
-        ...grup("Tanımı context'te olanlar",tl.yuklu,""),
-        ...grup("Ertelenenler: context'te değil, model tool_search_tool ile arayınca tanımı eklenir",tl.ertelenen,"ertelenen")));
+        adlar.length ? el("div",{class:"toollar"+(sinif?" "+sinif:"")},...adlar.map(a=>el("code",{},a))) : el("p",{class:"note",style:"margin:2px 0 6px"},T("Yok.","None."))];
+      wrap.append(el("details",{},el("summary",{},T(`Tool listesi: ${tl.yuklu.length} tool tanımıyla context'te · ${tl.ertelenen.length} ertelenen (deferred)`,
+          `Tool list: ${tl.yuklu.length} tools with their definitions in context · ${tl.ertelenen.length} deferred`)),
+        ...grup(T("Tanımı context'te olanlar","Definitions in context"),tl.yuklu,""),
+        ...grup(T("Ertelenenler: context'te değil, model tool_search_tool ile arayınca tanımı eklenir","Deferred: not in context; the definition is added when the model searches with tool_search_tool"),tl.ertelenen,"ertelenen")));
     }
   }
   const msgs=el("div",{class:"msgs"});
-  msgs.append(el("div",{class:"t",style:"font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em"},"LLM'e giden mesajlar (sırasıyla)"));
+  msgs.append(el("div",{class:"t",style:"font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em"},T("LLM'e giden mesajlar (sırasıyla)","Messages sent to the LLM (in order)")));
   if(st.lvl>=3 && b.olcekli) msgs.append(el("p",{class:"note",style:"margin:0 0 4px"},
     b.olcekli==="fark"
-      ? `Mesaj token'ları karakter sayısından tahmin. Ölçülen konuşma toplamına (${fmt(b.gecmis)} token) kalan fark, en alttaki "görünmeyen kısım" satırında.`
-      : `Mesaj token'ları karakter sayısından tahmin edilip ölçülen konuşma toplamına (${fmt(b.gecmis)} token) göre küçültüldü.`));
-  if(st.lvl<3) msgs.append(el("div",{class:"msg gizli"},"+ gizli system prompt ve kullanılabilir tool listesi (Seviye 3'te açılır)"));
-  else msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},"system"),el("b",{},"System prompt + tool tanımları"),el("span",{class:"tk"},`≈${fmt(b.sistem+b.araclar)} token`))));
+      ? T(`Mesaj token'ları karakter sayısından tahmin. Ölçülen konuşma toplamına (${fmt(b.gecmis)} token) kalan fark, en alttaki "görünmeyen kısım" satırında.`,
+          `Message tokens are estimated from character counts. The rest of the measured conversation total (${fmt(b.gecmis)} tokens) is in the "not visible" row at the bottom.`)
+      : T(`Mesaj token'ları karakter sayısından tahmin edilip ölçülen konuşma toplamına (${fmt(b.gecmis)} token) göre küçültüldü.`,
+          `Message tokens were estimated from character counts and scaled down to the measured conversation total (${fmt(b.gecmis)} tokens).`)));
+  if(st.lvl<3) msgs.append(el("div",{class:"msg gizli"},T("+ gizli system prompt ve kullanılabilir tool listesi (Seviye 3'te açılır)","+ hidden system prompt and list of available tools (opens at Level 3)")));
+  else msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},"system"),el("b",{},T("System prompt + tool tanımları","System prompt + tool definitions")),el("span",{class:"tk"},`≈${fmt(b.sistem+b.araclar)} ${T("token","tokens")}`))));
   for(const it of b.ogeler){
     if(it.rol==="gizli" && st.lvl<3) continue; // token hesabı ayrıntısı: yalnızca Seviye 3+
-    const [rn,rc]=ROLE[it.rol]||[it.rol,"external"];
+    const [rn0,rc]=ROLE[it.rol]||[it.rol,"external"], rn=NN(rn0), bas=C(it.baslik);
+    const ham = st.lvl>=3 && it.tam ? it.tam : it.metin;
+    // "görünmeyen kısım" ve yeniden yüklenen skill'in metni ayrıştırıcının yazdığı açıklamadır; ötekiler logdan
+    const icm = it.rol==="gizli" || /^\(Log içeriği/.test(ham||"") ? C(ham) : IC(ham);
     // Mesaj kutusu: tıklama ya da Enter/Space ile açılır/kapanır
     const toggle = p => { const o=p.classList.toggle("open"); p.setAttribute("aria-expanded",String(o)); };
-    const pre=el("pre",{role:"button",tabindex:"0","aria-expanded":"false","aria-label":`${it.baslik}: tamamını göster`,
+    const pre=el("pre",{role:"button",tabindex:"0","aria-expanded":"false","aria-label":`${bas}: ${T("tamamını göster","show all")}`,
         onclick:e=>toggle(e.currentTarget),
         onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); toggle(e.currentTarget); } }},
-      st.lvl>=3 && it.tam ? it.tam : it.metin);
+      icm);
     msgs.append(el("div",{class:"msg"+(it.yeni?" yeni":"")+(it.rol==="gizli"?" gorunmez":"")},
-      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},it.baslik+(it.yeni?"  · yeni":"")),st.lvl>=3?el("span",{class:"tk",title:it.tahmin!=null?`Karakterden tahmin: ≈${fmt(it.tahmin)} · ölçülen konuşma toplamına göre ölçeklendi`:"Karakter sayısından tahmin"},`≈${fmt(it.token)} token`):null),pre));
+      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},bas+(it.yeni?T("  · yeni","  · new"):"")),st.lvl>=3?el("span",{class:"tk",title:it.tahmin!=null?T(`Karakterden tahmin: ≈${fmt(it.tahmin)} · ölçülen konuşma toplamına göre ölçeklendi`,`Estimated from characters: ≈${fmt(it.tahmin)} · scaled to the measured conversation total`):T("Karakter sayısından tahmin","Estimated from character count")},`≈${fmt(it.token)} ${T("token","tokens")}`):null),pre));
   }
   wrap.append(msgs);
   // Ayrıntılı önbellek ve maliyet tabloları mesajların altında (özetleri yapışık başlıkta)
@@ -667,8 +913,8 @@ function sistemBolumSatirlari(bl){
   const goster=bl.filter((x,i)=>i<14||x.ad.startsWith("Skill listesi"));
   const kalan=bl.filter(x=>!goster.includes(x));
   const satir=(ad,t)=>el("span",{},el("em",{},ad),`≈${fmt(t)}`);
-  const r=goster.map(x=>satir(x.ad,x.token));
-  if(kalan.length) r.push(satir(`${kalan.length} küçük bölüm daha`,kalan.reduce((t,x)=>t+x.token,0)));
+  const r=goster.map(x=>satir(C(x.ad),x.token));
+  if(kalan.length) r.push(satir(T(`${kalan.length} küçük bölüm daha`,`${kalan.length} more small sections`),kalan.reduce((t,x)=>t+x.token,0)));
   return r;
 }
 function ozetSatir(b){
@@ -676,15 +922,17 @@ function ozetSatir(b){
   // Context window: logdaki maxPromptTokens (modelin girdi sınırı); eski loglarda yok
   if(b.sinir && b.toplam){
     const oran=Math.min(b.toplam/b.sinir,1);
-    parcalar.push(el("span",{title:`Boş: ${fmt(Math.max(b.sinir-b.toplam,0))} token`},el("b",{},"Context window: "),
-      el("span",{class:"doluluk",role:"img","aria-label":`${yuzde(b.toplam,b.sinir,1)} dolu`},el("i",{style:`width:${(oran*100).toFixed(2)}%`})),
-      `${yuzde(b.toplam,b.sinir,1)} dolu (sınır ${fmt(b.sinir)} token)`));
+    const y=yuzde(b.toplam,b.sinir,1);
+    parcalar.push(el("span",{title:T(`Boş: ${fmt(Math.max(b.sinir-b.toplam,0))} token`,`Free: ${fmt(Math.max(b.sinir-b.toplam,0))} tokens`)},el("b",{},"Context window: "),
+      el("span",{class:"doluluk",role:"img","aria-label":T(`${y} dolu`,`${y} full`)},el("i",{style:`width:${(oran*100).toFixed(2)}%`})),
+      T(`${y} dolu (sınır ${fmt(b.sinir)} token)`,`${y} full (limit ${fmt(b.sinir)} tokens)`)));
   }
   if(b.yazilan!=null && b.toplam) parcalar.push(el("span",{},el("b",{},"Cache: "),
-    b.onbellek ? `girdinin ${yuzde(b.onbellek,b.toplam)} kadarı cache'ten` : "ilk çağrı, tamamı cache'e yazıldı"));
-  if(b.kredi) parcalar.push(el("span",{},el("b",{},"Maliyet: "),`${aiu(b.kredi.toplam)} AI kredisi (≈ ${usd(b.kredi.toplam)})`));
+    b.onbellek ? T(`girdinin ${yuzde(b.onbellek,b.toplam)} kadarı cache'ten`,`${yuzde(b.onbellek,b.toplam)} of the input from cache`)
+               : T("ilk çağrı, tamamı cache'e yazıldı","first call, all written to cache")));
+  if(b.kredi) parcalar.push(el("span",{},el("b",{},T("Maliyet: ","Cost: ")),`${aiu(b.kredi.toplam)} ${KREDI()} (≈ ${usd(b.kredi.toplam)})`));
   if(!parcalar.length) return null;
-  parcalar.push(el("span",{class:"alt"},"ayrıntılar mesajların altında"));
+  parcalar.push(el("span",{class:"alt"},T("ayrıntılar mesajların altında","details below the messages")));
   return el("div",{class:"ozetsatir"},...parcalar);
 }
 function renderBlock(b){ return b.tur==="baglam" ? contextBlock(b) : b.tur==="ozet" ? ozetBlock(b) : textBlock(b); }
@@ -696,19 +944,20 @@ function applyTumu(P){
 function toggleTumu(){
   ui.tumuAcik=!ui.tumuAcik; saveUi();
   applyTumu(document.getElementById("panel")); syncTumuBtn();
-  document.getElementById("live").textContent = ui.tumuAcik ? "Tüm ayrıntılar açıldı" : "Ayrıntılar kapatıldı";
+  document.getElementById("live").textContent = ui.tumuAcik ? T("Tüm ayrıntılar açıldı","All details expanded") : T("Ayrıntılar kapatıldı","Details collapsed");
 }
 function syncTumuBtn(){
   const b=document.getElementById("btn-tumu");
-  b.textContent=ui.tumuAcik?"Tümünü kapat":"Tümünü aç"; b.setAttribute("aria-pressed",String(!!ui.tumuAcik));
+  b.textContent=ui.tumuAcik?T("Tümünü kapat","Collapse all"):T("Tümünü aç","Expand all"); b.setAttribute("aria-pressed",String(!!ui.tumuAcik));
+  b.title=T("Bu paneldeki tüm mesaj kutularını ve ayrıntıları aç/kapat (A)","Expand or collapse every message box and detail in this panel (A)");
 }
 function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
   // replaceChildren null'ı "null" metnine çevirir; modeli olmayan adımda satır hiç eklenmez
-  P.replaceChildren(el("h2",{},x.baslik),
-    ...(x.model ? [el("p",{class:"model"},"Model: ",el("b",{},x.model))] : []),
-    el("p",{class:"exp"},x.aciklama),
+  P.replaceChildren(el("h2",{},C(x.baslik)),
+    ...(x.model ? [el("p",{class:"model"},"Model: ",el("b",{},C(x.model)))] : []),
+    el("p",{class:"exp"},C(x.aciklama)),
     ...x.detay.filter(b=>!b.seviye||b.seviye<=st.lvl).map(renderBlock));
   // Tamamı zaten görünen kısa mesajlar açılır düğme gibi davranmasın
   P.querySelectorAll(".msg pre").forEach(p=>{
@@ -724,7 +973,7 @@ function renderPanel(x){
 }
 
 // ── Tema ve sunum modu ──
-const THEMES=["auto","light","dark"], THEME_AD={auto:"Tema: otomatik",light:"Tema: açık",dark:"Tema: koyu"};
+const THEMES=["auto","light","dark"], THEME_AD={auto:["Tema: otomatik","Theme: auto"],light:["Tema: açık","Theme: light"],dark:["Tema: koyu","Theme: dark"]};
 // Phosphor çizgi stiline uygun, satır içi SVG ikonlar (tek ikon ailesi)
 const ICON={
   auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>',
@@ -746,20 +995,25 @@ function setBtn(id, svg, label, pressed){
   b.innerHTML=svg; b.setAttribute("aria-label",label); b.title=label;
   if(pressed!=null) b.setAttribute("aria-pressed",String(pressed));
 }
-let ui={theme:"auto", zoom:1.3};
+// Dil: önce tarayıcının dili (Türkçe değilse İngilizce), sonra kayıtlı tercih, en son URL (#dil=en)
+let ui={theme:"auto", zoom:1.3, dil:/^tr\b/i.test(navigator.language||"")?"tr":"en"};
 try{ Object.assign(ui, JSON.parse(localStorage.getItem("copilot-player-ui")||"{}")); }catch(e){}
 function saveUi(){ try{ localStorage.setItem("copilot-player-ui", JSON.stringify(ui)); }catch(e){} }
 function applyTheme(){
   if(ui.theme==="auto") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", ui.theme);
-  setBtn("btn-theme", ICON[ui.theme], `${THEME_AD[ui.theme]} — değiştir (T)`);
+  setBtn("btn-theme", ICON[ui.theme], `${NN(THEME_AD[ui.theme])} — ${T("değiştir","change")} (T)`);
 }
 function cycleTheme(){ ui.theme=THEMES[(THEMES.indexOf(ui.theme)+1)%THEMES.length]; saveUi(); applyTheme(); }
 function applyZoom(){ document.documentElement.style.setProperty("--zoom", ui.zoom); }
+function sunumBtn(){
+  const on=document.documentElement.classList.contains("sunum");
+  setBtn("btn-sunum", on?ICON.sunumKapa:ICON.sunumAc, on?T("Sunum modundan çık (F)","Exit presentation mode (F)"):T("Sunum modu: tam ekran + büyük yazı (F)","Presentation mode: full screen + large text (F)"), on);
+}
 function setSunum(on){
   const H=document.documentElement;
   H.classList.toggle("sunum", on);
-  setBtn("btn-sunum", on?ICON.sunumKapa:ICON.sunumAc, on?"Sunum modundan çık (F)":"Sunum modu: tam ekran + büyük yazı (F)", on);
+  sunumBtn();
   if(on && !document.fullscreenElement) H.requestFullscreen?.().catch(()=>{});
   if(!on && document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
   render();
@@ -769,32 +1023,59 @@ document.getElementById("btn-theme").onclick=cycleTheme;
 document.getElementById("btn-sunum").onclick=()=>setSunum(!document.documentElement.classList.contains("sunum"));
 function applyPanel(){
   document.documentElement.classList.toggle("panel-gizli", !!ui.panelGizli);
-  setBtn("btn-panel", ui.panelGizli?ICON.panelKapali:ICON.panelAcik, ui.panelGizli?"Alt paneli göster (H)":"Alt paneli gizle (H)", !ui.panelGizli);
+  setBtn("btn-panel", ui.panelGizli?ICON.panelKapali:ICON.panelAcik, ui.panelGizli?T("Alt paneli göster (H)","Show the bottom panel (H)"):T("Alt paneli gizle (H)","Hide the bottom panel (H)"), !ui.panelGizli);
 }
 function togglePanel(){ ui.panelGizli=!ui.panelGizli; saveUi(); applyPanel(); render(); }
 document.getElementById("btn-panel").onclick=togglePanel;
 // Açıklamalar: tablo ve çubukların altındaki gri notlar (.note). Veri her zaman görünür kalır.
 function applyNot(){
   document.documentElement.classList.toggle("aciklama-gizli", !!ui.notGizli);
-  setBtn("btn-not", ui.notGizli?ICON.notKapali:ICON.notAcik, ui.notGizli?"Açıklamaları göster (N)":"Açıklamaları gizle (N)", !ui.notGizli);
+  setBtn("btn-not", ui.notGizli?ICON.notKapali:ICON.notAcik, ui.notGizli?T("Açıklamaları göster (N)","Show explanations (N)"):T("Açıklamaları gizle (N)","Hide explanations (N)"), !ui.notGizli);
 }
 function toggleNot(){
   ui.notGizli=!ui.notGizli; saveUi(); applyNot();
-  document.getElementById("live").textContent = ui.notGizli ? "Açıklamalar gizlendi" : "Açıklamalar gösteriliyor";
+  document.getElementById("live").textContent = ui.notGizli ? T("Açıklamalar gizlendi","Explanations hidden") : T("Açıklamalar gösteriliyor","Explanations shown");
 }
 document.getElementById("btn-not").onclick=toggleNot;
 // Görünüm: sequence diagram (varsayılan) ya da harita (2D yerleşim). Düğme, geçilecek görünümün ikonunu gösterir.
 function applyGorunum(){
   const h=ui.gorunum==="harita";
   document.documentElement.classList.toggle("harita", h);
-  setBtn("btn-gorunum", h?ICON.sira:ICON.harita, h?"Sequence diagram'a geç (G)":"Harita görünümüne geç (G)", h);
+  setBtn("btn-gorunum", h?ICON.sira:ICON.harita, h?T("Sequence diagram'a geç (G)","Switch to the sequence diagram (G)"):T("Harita görünümüne geç (G)","Switch to the map view (G)"), h);
 }
 function toggleGorunum(){
   ui.gorunum = ui.gorunum==="harita" ? "sira" : "harita"; saveUi(); applyGorunum(); render();
-  document.getElementById("live").textContent = ui.gorunum==="harita" ? "Harita görünümü" : "Sequence diagram görünümü";
+  document.getElementById("live").textContent = ui.gorunum==="harita" ? T("Harita görünümü","Map view") : T("Sequence diagram görünümü","Sequence diagram view");
 }
 document.getElementById("btn-gorunum").onclick=toggleGorunum;
-// URL ile açılış: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita (hepsi isteğe bağlı)
+// Dil (L): Türkçe ↔ İngilizce. Düğme, geçilecek dilin kısaltmasını gösterir.
+const HINT={
+  tr:'<kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> örnek · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>L</kbd> dil · <kbd>+</kbd><kbd>−</kbd> yazı',
+  en:'<kbd>←</kbd><kbd>→</kbd> step · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM call · <kbd>1</kbd>–<kbd>5</kbd> level · <kbd>P</kbd> example · <kbd>G</kbd> view · <kbd>F</kbd> present · <kbd>H</kbd> panel · <kbd>N</kbd> notes · <kbd>A</kbd> expand all · <kbd>T</kbd> theme · <kbd>L</kbd> language · <kbd>+</kbd><kbd>−</kbd> text size',
+};
+function applyDil(){
+  const H=document.documentElement, $=id=>document.getElementById(id);
+  H.lang=ui.dil;
+  document.title=T("Copilot CLI oynatıcı","Copilot CLI player");
+  $("l-ornek").textContent=T("Örnek","Example");
+  $("prompt-select").title=T("Örnek (P: sonraki)","Example (P: next)");
+  $("l-seviye").textContent=T("Seviye","Level"); $("levels").setAttribute("aria-label",T("Seviye","Level"));
+  $("prev").title=T("Önceki (←)","Previous (←)"); $("next").title=T("Sonraki (→)","Next (→)");
+  $("hint").innerHTML=HINT[ui.dil];
+  $("resizer").setAttribute("aria-label",T("Alt paneli yeniden boyutlandır: sürükleyin ya da ↑ ↓ tuşları","Resize the bottom panel: drag, or use ↑ ↓"));
+  $("resizer").title=T("Sürükleyerek boyutlandırın (↑ ↓)","Drag to resize (↑ ↓)");
+  $("panel").setAttribute("aria-label",T("Adım ayrıntısı","Step details"));
+  const d=$("btn-dil"); d.textContent=EN()?"TR":"EN";
+  d.setAttribute("aria-label",T("Switch to English (L)","Türkçeye geç (L)")); d.title=d.getAttribute("aria-label");
+  d.lang=EN()?"tr":"en";
+  applyTheme(); applyPanel(); applyNot(); applyGorunum(); sunumBtn(); syncTumuBtn();
+}
+function toggleDil(){
+  ui.dil=EN()?"tr":"en"; saveUi(); applyDil(); render();
+  document.getElementById("live").textContent=T("Dil: Türkçe","Language: English");
+}
+document.getElementById("btn-dil").onclick=toggleDil;
+// URL ile açılış: #ornek=3&seviye=4&adim=12&panel=0&aciklama=0&tema=light&sunum=1&gorunum=harita&dil=en (hepsi isteğe bağlı)
 (function(){
   const h=new URLSearchParams(location.hash.slice(1));
   const n=(k)=>h.has(k)?parseInt(h.get(k),10):null;
@@ -806,9 +1087,9 @@ document.getElementById("btn-gorunum").onclick=toggleGorunum;
   if(THEMES.includes(h.get("tema"))) ui.theme=h.get("tema");
   if(h.get("sunum")==="1") document.documentElement.classList.add("sunum");
   if(["harita","sira"].includes(h.get("gorunum"))) ui.gorunum=h.get("gorunum");
+  if(["tr","en"].includes(h.get("dil"))) ui.dil=h.get("dil");
 })();
-applyTheme(); applyZoom(); applyPanel(); applyNot(); applyGorunum();
-setBtn("btn-sunum", ICON.sunumAc, "Sunum modu: tam ekran + büyük yazı (F)", false);
+applyZoom(); applyDil();
 
 // ── Alt panel boyutlandırma: üst kenardaki tutamaç (fare/dokunma ve ↑ ↓ tuşları) ──
 function applyPanelH(){ if(ui.panelH) document.documentElement.style.setProperty("--panel-h", ui.panelH+"vh"); }
@@ -829,7 +1110,7 @@ function applyPanelH(){ if(ui.panelH) document.documentElement.style.setProperty
   });
 })();
 applyPanelH();
-document.getElementById("btn-tumu").onclick=toggleTumu; syncTumuBtn();
+document.getElementById("btn-tumu").onclick=toggleTumu;
 
 document.getElementById("prev").onclick=()=>{st.i--;render();};
 document.getElementById("next").onclick=()=>{st.i++;render();};
@@ -838,7 +1119,7 @@ function llmeGit(s, yon){
   for(let j=st.i+yon; j>=0 && j<s.length; j+=yon){
     if(s[j].to==="llm"){ st.i=j; render(); return; }
   }
-  document.getElementById("live").textContent = yon>0 ? "Bu prompt'ta sonraki LLM çağrısı yok" : "Bu prompt'ta önceki LLM çağrısı yok";
+  document.getElementById("live").textContent = yon>0 ? T("Bu prompt'ta sonraki LLM çağrısı yok","No next LLM call in this prompt") : T("Bu prompt'ta önceki LLM çağrısı yok","No previous LLM call in this prompt");
 }
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.("input,textarea,select")) return;
@@ -858,6 +1139,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="g"||e.key==="G"){toggleGorunum();}
   else if(e.key==="n"||e.key==="N"){toggleNot();}
   else if(e.key==="a"||e.key==="A"){toggleTumu();}
+  else if(e.key==="l"||e.key==="L"){toggleDil();}
   else if(e.key==="+"||e.key==="="){ui.zoom=Math.min(2,+(ui.zoom+0.1).toFixed(2));saveUi();applyZoom();render();}
   else if(e.key==="-"||e.key==="_"){ui.zoom=Math.max(1,+(ui.zoom-0.1).toFixed(2));saveUi();applyZoom();render();}
 });

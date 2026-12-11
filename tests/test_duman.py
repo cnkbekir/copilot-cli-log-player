@@ -39,7 +39,8 @@ def sablon_sutunlari(t=None):
 
     def anahtarlar(ad):
         govde = re.search(rf"const {ad} = \{{(.*?)\n\}};", t, re.S).group(1)
-        return set(re.findall(r"(\w+):\s*[\[{]", govde))
+        # Anahtar satır başında ya da virgülden sonra gelir; LANES içindeki ad:[…] gibi alanlar sayılmaz
+        return set(re.findall(r"(?:^|,)\s*(\w+):\s*[\[{]", re.sub(r"\{[^{}]*\}", "{}", govde), re.M))
 
     return order, anahtarlar("LANES"), anahtarlar("HARITA")
 
@@ -198,6 +199,49 @@ class PluginYolu(unittest.TestCase):
         self.assertEqual(satir, core.oku(DEMO), "log değişmeden gömülmeli")
         ayar = json.loads(re.search(r'id="ayarlar">\n(.*?)\n</script>', html, re.S).group(1))
         self.assertEqual(ayar["promptlar"], "2,4")
+
+
+# Ayrıştırıcının yazdığı metinler (etiket, başlık, açıklama, tablo satırları…) İngilizceye çevrilince
+# içinde Türkçe kalmamalı. Kullanıcının “tırnak içindeki” sözleri ve logdan gelen içerik çevrilmez.
+CEVIRI_DENETIMI = r"""
+const kod = require("fs").readFileSync(process.argv[1], "utf8");
+eval(/<script id="ceviri">\n([\s\S]*?)<\/script>/.exec(kod)[1]);
+const { cevir } = globalThis.CopilotCeviri;
+const d = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const tr = /[çğıöşüÇĞİÖŞÜ]|\b(bitti|hata|kez|sn|ve|bir|Bu|yok|tane|kadar|kredi|dakika)\b/;
+const kalan = new Set();
+const bak = (s) => { if (typeof s !== "string") return; const x = cevir(s).replace(/“[^”]*”/g, "“…”"); if (tr.test(x)) kalan.add(x.slice(0, 160)); };
+bak(d.baslik);
+for (const p of d.promptlar) for (const a of p.adimlar) {
+  for (const k of ["etiket", "baslik", "aciklama", "model"]) bak(a[k]);
+  for (const b of a.detay) {
+    bak(b.etiket);
+    if (b.tur === "ozet") for (const [k, v] of b.satirlar) { bak(k); bak(v); }
+    if (b.tur === "baglam") {
+      for (const o of b.ogeler) { bak(o.baslik); if (o.rol === "gizli") bak(o.metin); }
+      for (const x of b.sistem_bolumleri) bak(x.ad);
+      if (b.kredi) for (const r of b.kredi.satirlar) bak(r.tur);
+    }
+  }
+}
+console.log(JSON.stringify([...kalan]));
+"""
+
+
+class Ceviri(unittest.TestCase):
+    """Şablondaki <script id="ceviri"> bloğu: arayüzün İngilizcesi."""
+
+    def test_blok_htmle_gomulebilir(self):
+        blok = re.search(r'<script id="ceviri">\n(.*?)</script>', oku(SABLON), re.S).group(1)
+        self.assertNotIn("<!--", blok)
+
+    @unittest.skipUnless(NODE, "node yok")
+    def test_demodaki_her_metin_cevriliyor(self):
+        veri = json.dumps(oynatici.uret(core.oku(DEMO)), ensure_ascii=False)
+        r = subprocess.run([NODE, "-e", CEVIRI_DENETIMI, SABLON], input=veri,
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [], "çeviri kuralı eksik")
 
 
 if __name__ == "__main__":
