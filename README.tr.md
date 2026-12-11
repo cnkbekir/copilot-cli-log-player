@@ -32,7 +32,7 @@ Copilot'ın "nasıl çalıştığını" anlatan şemalar genelde temsilîdir. Oy
 - **Token dökümü.** Girdinin ne kadarı system prompt, ne kadarı tool tanımları, ne kadarı konuşma geçmişi; system prompt'un bölümleri (copilot-instructions.md, AGENTS.md, skill listesi…).
 - **5 seviye, basitten zora.** Seviye değiştirince aynı adımda kalırsınız; ayrıntı açılır veya kapanır.
 - **Sunum modu.** Tam ekran, büyük yazı, açık/koyu tema, alt paneli gizleme.
-- **Türkçe ve İngilizce.** Sayfa tarayıcının dilini izler; TR/EN düğmesi ya da `L` tuşuyla değişir. Log içeriği (prompt'lar, tool çıktıları) yazıldığı dilde kalır.
+- **Türkçe ve İngilizce.** Sayfa tarayıcının dilini izler; TR/EN düğmesi ya da `L` tuşuyla değişir. Log içeriği (prompt'lar, tool çıktıları) yazıldığı dilde kalır. Bütün metinler dil başına bir JSON dosyasında (`locales/`); yeni bir dil için tek bir dosya eklemek yeter (bkz. `AGENTS.md`).
 - **Bağımlılık yok.** Komut satırı için Node 18+; plugin olarak kurulduğunda o da gerekmez. Çıktı tek bir HTML dosyası, internet gerektirmez.
 
 ## Plugin olarak: `/replay`
@@ -154,7 +154,7 @@ egitim.html#ornek=3&seviye=4&adim=8&panel=0&aciklama=0&tema=light&sunum=1&gorunu
 | `F` | Sunum modu (tam ekran + büyük yazı) |
 | `+` `−` | Sunum modunda yazı boyutu |
 | `T` | Tema: otomatik → açık → koyu |
-| `L` | Dil: Türkçe ↔ İngilizce |
+| `L` | Dil: Türkçe ↔ İngilizce (`locales/` içindeki diller arasında sırayla) |
 | `H` | Alt paneli gizle / göster |
 | `N` | Açıklama notlarını gizle / göster (sayılar ve tablolar kalır) |
 | `A` | Alt paneldeki tüm mesaj kutularını ve ayrıntıları aç / kapat (adımlar arasında korunur) |
@@ -193,7 +193,8 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 ```
 copilot_log_player.mjs        Oynatıcıyı üretir (ana giriş noktası)
 copilot_log_ayristirici.js    Ayrıştırıcı (Node'da ve tarayıcıda çalışır)
-copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu (İngilizce çeviri dahil)
+copilot_player_template.html  Oynatıcının HTML/CSS/JS şablonu
+locales/tr.json, en.json      Arayüzün bütün metinleri, dil başına bir dosya
 plugin.json, skills/replay/   Copilot plugin'i: /replay skill'i ve betikleri
 .github/plugin/               marketplace.json: bu repo bir plugin marketplace'i olarak
 examples/make_demo_log.mjs    Uydurma demo logu üretir

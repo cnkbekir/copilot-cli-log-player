@@ -32,7 +32,7 @@ Diagrams that explain "how Copilot works" are usually illustrative. Yet Copilot 
 - **Token breakdown.** How much of the input is the system prompt, tool definitions and conversation history; the sections of the system prompt (copilot-instructions.md, AGENTS.md, the skill list…).
 - **5 levels, simple to advanced.** Changing the level keeps you on the same step; detail opens or closes.
 - **Presentation mode.** Full screen, large text, light/dark theme, hideable bottom panel.
-- **English and Turkish.** The page follows the browser language; switch with the TR/EN button or the `L` key. Log content (prompts, tool output) stays as it was written.
+- **English and Turkish.** The page follows the browser language; switch with the TR/EN button or the `L` key. Log content (prompts, tool output) stays as it was written. All text lives in one JSON file per language (`locales/`), so adding a language means adding one file (see `AGENTS.md`).
 - **No dependencies.** Node 18+ for the command line; installed as a plugin, not even that. The output is one HTML file that works offline.
 
 ## As a plugin: `/replay`
@@ -159,7 +159,7 @@ Tip: explain Level 1 with an example that uses no tools (e.g. "hello"); examples
 | `F` | Presentation mode (full screen + large text) |
 | `+` `−` | Text size in presentation mode |
 | `T` | Theme: auto → light → dark |
-| `L` | Language: English ↔ Turkish |
+| `L` | Language: English ↔ Turkish (cycles through every language in `locales/`) |
 | `H` | Hide / show the bottom panel |
 | `N` | Hide / show the explanation notes (numbers and tables stay) |
 | `A` | Expand / collapse every message box and detail in the bottom panel (kept across steps) |
@@ -199,7 +199,8 @@ The generated HTML carries the **real content** of the log: tool output (e.g. `l
 ```
 copilot_log_player.mjs        Builds the player (main entry point)
 copilot_log_ayristirici.js    The parser (runs in Node and the browser)
-copilot_player_template.html  The player's HTML/CSS/JS template, including the English translation
+copilot_player_template.html  The player's HTML/CSS/JS template
+locales/tr.json, en.json      All UI text, one file per language
 plugin.json, skills/replay/   Copilot plugin: the /replay skill and its scripts
 .github/plugin/               marketplace.json: this repo as a plugin marketplace
 examples/make_demo_log.mjs    Generates the made-up demo log
