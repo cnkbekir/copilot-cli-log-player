@@ -139,7 +139,7 @@ html.map #map{display:block}
 
 #dock{display:grid;grid-template-rows:auto minmax(0,1fr);height:var(--panel-h,44vh);min-height:120px;max-height:80vh}
 #resizer{height:10px;cursor:ns-resize;background:var(--panel);border-top:1px solid var(--line);display:grid;place-items:center;touch-action:none}
-#resizer::before{content:"";width:48px;height:4px;border-radius:2px;background:var(--line)}
+#resizer::before{content:"";width:48px;height:4px;border-radius:2px;background:var(--muted)}
 #resizer:hover::before,#resizer:focus-visible::before{background:var(--accent)}
 #panel{background:var(--panel);overflow:auto;padding:8px 68px 22px 22px}
 html.panel-hidden #dock{display:none}
@@ -1121,6 +1121,8 @@ function applyPanelH(){ if(ui.panelHeight) document.documentElement.style.setPro
   const clamp=v=>Math.min(80,Math.max(15,v));
   const set=v=>{ ui.panelHeight=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelHeight)); fitCtxHead(); };
   R.setAttribute("aria-valuemin","15"); R.setAttribute("aria-valuemax","80");
+  // The value before the first resize: the saved height, or the default in the style sheet (44vh; 38vh while presenting)
+  R.setAttribute("aria-valuenow",String(ui.panelHeight||(document.documentElement.classList.contains("present")?38:44)));
   R.addEventListener("pointerdown",e=>{
     R.setPointerCapture(e.pointerId);
     const move=ev=>set((window.innerHeight-ev.clientY)/window.innerHeight*100);
