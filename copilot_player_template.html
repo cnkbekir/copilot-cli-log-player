@@ -86,6 +86,9 @@ header.wrap>label.group{min-width:0} header.wrap #prompt-select{min-width:auto}
 .nav{display:flex;gap:6px;align-items:center}
 .nav button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-width:44px;min-height:40px;padding:4px 12px;cursor:pointer;font-size:16px}
 .nav button:hover{background:var(--soft)}
+/* First / last step: dimmed but still focusable (keyboard focus isn't lost when the end is reached) */
+.nav button[aria-disabled="true"]{opacity:.45;cursor:default}
+.nav button[aria-disabled="true"]:hover{background:var(--panel)}
 .counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;min-width:96px;text-align:center}
 
 #flow{overflow:auto;position:relative;padding:0 18px 24px}
@@ -613,6 +616,8 @@ function render(){
 // The end both views share: counter, screen reader announcement, bottom panel
 function renderCommon(s){
   document.getElementById("counter").textContent=t("ui.step",{n:st.i+1,total:s.length});
+  document.getElementById("prev").setAttribute("aria-disabled",String(st.i<=0));
+  document.getElementById("next").setAttribute("aria-disabled",String(st.i>=s.length-1));
   if(s[st.i]) document.getElementById("live").textContent=t("ui.stepLive",{n:st.i+1,total:s.length,title:tx(s[st.i].title)});
   renderPanel(s[st.i]);
 }
@@ -1056,7 +1061,7 @@ function applyLang(){
   $("l-example").textContent=t("ui.example");
   $("prompt-select").title=t("ui.exampleTitle");
   $("l-level").textContent=t("ui.level"); $("levels").setAttribute("aria-label",t("ui.level"));
-  $("prev").title=t("ui.prev"); $("next").title=t("ui.next");
+  for(const [id,label] of [["prev",t("ui.prev")],["next",t("ui.next")]]){ $(id).title=label; $(id).setAttribute("aria-label",label); }
   // Shortcuts: the list lives in the language file (ui.hint, items separated by " · "); the dialog shows one per line
   $("help-title").textContent=t("ui.shortcuts");
   $("help-list").innerHTML=t("ui.hint").split(" · ").map(x=>`<li>${x}</li>`).join("");
