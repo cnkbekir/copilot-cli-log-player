@@ -75,6 +75,8 @@ header.wrap>label.group{min-width:0} header.wrap #prompt-select{min-width:auto}
 #levels .chip{min-width:40px;min-height:40px;padding:4px 0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
 .lvlname{font-size:13px;color:var(--muted);min-width:110px}
 .ctxhead{position:sticky;top:-14px;z-index:2;background:var(--panel);padding:8px 0 10px;margin-top:-4px;border-bottom:1px solid var(--line)}
+/* When the summary would take almost half of the panel (presentation mode, short windows) it scrolls with the content */
+.ctxhead.unstuck{position:static}
 .group>span{font-size:12px;color:var(--muted);margin-right:4px}
 .chip{border:1px solid var(--line);background:var(--soft);padding:4px 10px;border-radius:999px;cursor:pointer;font-size:13px;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
@@ -950,10 +952,21 @@ function renderPanel(x){
   });
   applyExpand(P);
   P.scrollTop=0;
+  const stuck=fitCtxHead();
   const fresh=P.querySelector(".msg.new");
   const head=P.querySelector(".ctxhead");
-  if(fresh) P.scrollTop = Math.max(0, fresh.offsetTop - P.offsetTop - (head?head.offsetHeight:0) - 90);
+  if(fresh) P.scrollTop = Math.max(0, fresh.offsetTop - P.offsetTop - (stuck?head.offsetHeight:0) - 90);
 }
+// The context summary sticks to the top of the panel only while it leaves more than half of the panel to the messages
+function fitCtxHead(){
+  const P=document.getElementById("panel"), head=P.querySelector(".ctxhead");
+  if(!head || !P.clientHeight) return false;
+  head.classList.remove("unstuck");
+  const stuck = head.offsetHeight <= P.clientHeight*.45;
+  head.classList.toggle("unstuck", !stuck);
+  return stuck;
+}
+window.addEventListener("resize",fitCtxHead);
 
 // ── Theme and presentation mode ──
 const THEMES=["auto","light","dark"]; // names: theme.<theme>
@@ -1097,7 +1110,7 @@ function applyPanelH(){ if(ui.panelHeight) document.documentElement.style.setPro
 (function(){
   const R=document.getElementById("resizer");
   const clamp=v=>Math.min(80,Math.max(15,v));
-  const set=v=>{ ui.panelHeight=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelHeight)); };
+  const set=v=>{ ui.panelHeight=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelHeight)); fitCtxHead(); };
   R.setAttribute("aria-valuemin","15"); R.setAttribute("aria-valuemax","80");
   R.addEventListener("pointerdown",e=>{
     R.setPointerCapture(e.pointerId);
