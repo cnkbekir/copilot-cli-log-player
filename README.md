@@ -110,7 +110,7 @@ node copilot_log_player.mjs <events.jsonl> --monthly-credits 1500 -o training.ht
 
 ### Long sessions
 
-A session can hold dozens of prompts. All of them are in the page's **Example** list; to keep only the ones you will use:
+A session can hold dozens of prompts. All of them are in the page's prompt list (the button next to the title, which shows "Prompt 2 / 4" and the prompt's text); to keep only the ones you will use:
 
 ```bash
 node copilot_log_player.mjs <events.jsonl> --list                  # list them with numbers
@@ -150,7 +150,7 @@ Switch with the `G` key or the button at the top; the selected step and the bott
 
 Tip: explain Level 1 with an example that uses no tools (e.g. "hello"); examples with tools make sense from Level 2 on.
 
-The first time the page is opened in a browser, a short guide comes up by itself: it says how to move through the steps, lists what each level adds in the current example (columns and step counts, counted from the log) and lets you pick the language, the level and the view. Each choice changes the page behind it at once; "Start" closes the guide. After that it opens with `?`. A page opened with parameters in its address doesn't show it.
+The first time the page is opened in a browser, a short guide comes up by itself: it says how to move through the steps, lists what each level adds in the current example (columns and step counts, counted from the log) and lets you pick the language, the prompt, the level and the view. Each choice changes the page behind it at once; "Start" closes the guide. After that it opens with `?`. A page opened with parameters in its address doesn't show it.
 
 ## Keys
 
@@ -160,7 +160,7 @@ The first time the page is opened in a browser, a short guide comes up by itself
 | `Shift` + `←` `→` | Previous / next LLM call (to compare context quickly) |
 | `Home` `End` | First / last step |
 | `1` – `5` | Level |
-| `P` | Next example (prompt); the **Example** list at the top has them all |
+| `P` | Next prompt; the prompt button at the top opens the list of all of them |
 | `G` | View: sequence diagram ↔ map |
 | `F` | Presentation mode (full screen + large text) |
 | `+` `−` | Text size in presentation mode |

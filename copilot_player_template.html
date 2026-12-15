@@ -32,7 +32,7 @@ html.panel-hidden #panel{display:none}
 html.present body{height:calc(100vh / var(--zoom,1.3))}
 html.present #dock{height:calc(var(--panel-h,38vh) / var(--zoom,1.3))}
 html.present header{padding:6px 14px;gap:6px 12px}
-html.present header>label.group{min-width:110px}
+html.present header>#prompt-btn{min-width:170px}
 html.present h1{font-size:15px}
 html.present .group>span{display:none}
 html.present #lanes{padding:6px 0}
@@ -64,17 +64,23 @@ header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px
 /* padding-right: without it a fraction of a pixel can cut the title with "…" although it fits */
 h1{font-size:17px;margin:0;padding-right:2px;font-weight:650;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .group{display:flex;gap:4px;align-items:center}
-#prompt-select{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;
-  padding:6px 30px 6px 10px;width:min(340px,26vw);min-height:40px;text-overflow:ellipsis}
+/* The prompt picker: a button that looks like a chat entry (bubble icon, "Prompt 2 / 4", the prompt's text) and opens the list */
+#prompt-btn{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;
+  padding:6px 10px;width:min(380px,30vw);min-height:40px;gap:8px;cursor:pointer;text-align:left}
+#prompt-btn:hover{border-color:var(--muted)}
+#prompt-btn svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#prompt-btn>span{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+#prompt-btn>b{flex:1 1 0;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prompt-btn>i{flex:none;font-style:normal;color:var(--muted)}
 /* The header stays on one line and decides by measuring itself, not by screen width (fonts, languages and the presentation
-   zoom differ): fitHeader() drops the "Example"/"Level" words, then the level name; the example list narrows before the
+   zoom differ): fitHeader() drops the "Prompt 2 / 4"/"Level" words, then the level name; the prompt button narrows before the
    title is cut (its text is already cut with "…"); if even that doesn't fit, the header wraps onto two lines. */
 header{flex-wrap:nowrap} header>*{flex-shrink:0} header>h1{flex-shrink:1}
-header>label.group{flex-shrink:100000;min-width:190px} #prompt-select{min-width:0;max-width:100%}
-header.no-labels .group>span{display:none}
+header>#prompt-btn{flex-shrink:100000;min-width:240px}
+header.no-labels #levels>span{display:none}
 header.no-lvl .lvlname{display:none}
 header.wrap{flex-wrap:wrap} header.wrap>*{flex-shrink:1} header.wrap>h1{flex-basis:220px}
-header.wrap>label.group{min-width:0} header.wrap #prompt-select{min-width:auto}
+header.wrap>#prompt-btn{min-width:0;max-width:100%} header.wrap>h1{flex-shrink:0;max-width:100%}
 #levels .chip{min-width:40px;min-height:40px;padding:4px 0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
 .lvlname{font-size:13px;color:var(--muted);min-width:110px}
 .ctxhead{position:sticky;top:calc(var(--phead-h,0px) - 9px);z-index:2;background:var(--panel);padding:8px 0 10px;margin-top:-4px;border-bottom:1px solid var(--line)}
@@ -217,6 +223,28 @@ html.present #help{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,c
 #help p.sub{color:var(--muted);font-size:14px}
 #help h3{margin:16px 0 4px;font-size:15px}
 #help ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:7px 16px;font-size:14px}
+/* The prompts of the session, like a chat history: number, the whole text, how much work it took. Used in the guide and in
+   the list the header button opens. In the guide a long list scrolls inside its own box. */
+#prompts{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px 20px 18px;
+  width:620px;max-width:min(620px,92vw);max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+#prompts::backdrop{background:rgba(0,0,0,.4)}
+#prompts .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:8px}
+#prompts h2{margin:0;font-size:17px}
+html.present #prompts{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,calc(92vw / var(--zoom,1.3)))}
+.gprompts{display:grid;gap:4px}
+#guide-prompts{max-height:206px;overflow:auto}
+#guide-prompts .gprompt{grid-template-columns:32px minmax(0,1fr) auto}
+#guide-prompts .txt{display:block;white-space:nowrap;text-overflow:ellipsis}
+#guide-prompts .adds{grid-column:3;grid-row:1;white-space:nowrap}
+#guide-prompts .n{grid-row:1}
+.gprompt{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 12px;align-items:center;text-align:left;font:inherit;color:inherit;
+  background:none;border:1px solid transparent;border-radius:10px;padding:6px 10px;cursor:pointer;min-height:44px}
+.gprompt:hover{background:var(--soft)}
+.gprompt[aria-current="true"]{border-color:var(--accent);background:var(--soft)}
+.gprompt .n{grid-row:1/3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.gprompt[aria-current="true"] .n{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.gprompt .txt{font-size:15px;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gprompt .adds{grid-column:2;color:var(--muted);font-size:13.5px}
 /* One row per level: number, name, what it adds in this example, how many steps it shows. A click picks the level. */
 #guide-levels{display:grid;gap:4px}
 /* Legend: a sample of each arrow kind, drawn like the arrows in the diagram */
@@ -262,9 +290,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <body>
 <header>
   <h1 id="title"></h1>
-  <label class="group" for="prompt-select"><span id="l-example"></span>
-    <select id="prompt-select"></select>
-  </label>
+  <button class="group" id="prompt-btn" type="button" aria-haspopup="dialog"><span id="l-example"></span><b id="prompt-text"></b><i aria-hidden="true">▾</i></button>
   <div class="group" id="levels" role="group"><span id="l-level"></span></div>
   <div class="lvlname" id="lvlname"></div>
   <div class="nav">
@@ -296,6 +322,8 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <div class="hd"><h2 id="help-title"></h2><div id="guide-langs" role="group"></div><button class="ibtn" id="help-close"></button></div>
   <p id="guide-intro"></p>
   <p class="sub" id="guide-legend"></p>
+  <h3 id="guide-prompts-title"></h3>
+  <div id="guide-prompts" class="gprompts"></div>
   <h3 id="guide-levels-title"></h3>
   <p class="sub" id="guide-levels-sub"></p>
   <div id="guide-levels"></div>
@@ -304,6 +332,10 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <details id="guide-keys"><summary id="guide-keys-title"></summary>
   <ul id="help-list"></ul></details>
   <div class="ft"><button class="primary" id="guide-start" autofocus></button></div>
+</dialog>
+<dialog id="prompts" aria-labelledby="prompts-title">
+  <div class="hd"><h2 id="prompts-title"></h2><button class="ibtn" id="prompts-close"></button></div>
+  <div id="prompts-list" class="gprompts"></div>
 </dialog>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
@@ -585,15 +617,11 @@ function el(tag, attrs={}, ...kids){
 
 function renderHeader(){
   document.getElementById("title").textContent = tx(DATA.title);
-  // Example list: there can be many prompts, so a drop-down list (built once)
-  const S=document.getElementById("prompt-select");
-  if(S.dataset.lang!==ui.lang){ // the options are rebuilt when the language changes
-    S.replaceChildren(...DATA.prompts.map((p,k)=>el("option",{value:String(k)},
-      t("ui.promptOption",{no:p.no, text:p.text, llm:p.summary.llm, tool:p.summary.tools}))));
-    if(!S.dataset.lang) S.addEventListener("change",()=>{st.p=+S.value;st.i=0;render();S.blur();});
-    S.dataset.lang=ui.lang;
-  }
-  S.value=String(st.p);
+  // Prompt picker: the button shows where we are ("Prompt 2 / 4") and the prompt's text; the list opens in a dialog
+  const count=t("ui.promptCount",{no:st.p+1, n:DATA.prompts.length}), text=DATA.prompts[st.p].text;
+  document.getElementById("l-example").textContent=count;
+  document.getElementById("prompt-text").textContent=text;
+  document.getElementById("prompt-btn").setAttribute("aria-label",`${count}: ${text}. ${t("ui.exampleTitle")}`);
   // The level buttons are built once; after that only their state is updated (focus isn't lost)
   const L=document.getElementById("levels");
   if(!L.querySelector(".chip")) for(let k=0;k<5;k++) L.append(el("button",{class:"chip",onclick:()=>setLevel(k+1)},String(k+1)));
@@ -605,7 +633,7 @@ function renderHeader(){
   document.getElementById("lvlname").textContent=t(`level.${st.lvl}`);
   fitHeader();
 }
-// The header measures itself: while it overflows or the title is cut, it drops the "Example"/"Level" words, then the
+// The header measures itself: while it overflows or the title is cut, it drops the "Prompt 2 / 4"/"Level" words, then the
 // level name; if it still overflows (narrow window, large presentation zoom) it wraps and the words come back.
 // Outside presentation mode it also wraps when almost nothing of the title is left; while presenting, height matters more.
 function fitHeader(){
@@ -1047,6 +1075,8 @@ window.addEventListener("resize",fitCtxHead);
 const THEMES=["auto","light","dark"]; // names: theme.<theme>
 // Inline SVG icons in the Phosphor line style (a single icon family)
 const ICON={
+  // The prompt picker: a chat bubble
+  prompt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/></svg>',
   auto:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>',
   light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
   dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg>',
@@ -1127,8 +1157,11 @@ function applyLang(){
   const H=document.documentElement, $=id=>document.getElementById(id);
   H.lang=ui.lang;
   document.title=t("ui.docTitle");
-  $("l-example").textContent=t("ui.example");
-  $("prompt-select").title=t("ui.exampleTitle");
+  $("prompt-btn").title=t("ui.exampleTitle");
+  if(!$("prompt-btn").querySelector("svg")) $("prompt-btn").insertAdjacentHTML("afterbegin",ICON.prompt);
+  $("prompts-title").textContent=t("ui.exampleTitle");
+  $("guide-prompts-title").textContent=t("ui.example");
+  setBtn("prompts-close", ICON.close, t("ui.close"));
   $("l-level").textContent=t("ui.level"); $("levels").setAttribute("aria-label",t("ui.level"));
   for(const [id,label] of [["prev",t("ui.prev")],["next",t("ui.next")]]){ $(id).title=label; $(id).setAttribute("aria-label",label); }
   // Shortcuts: the list lives in the language file (ui.hint, items separated by " · "); the dialog shows one per line
@@ -1176,7 +1209,31 @@ function levelRows(){
   }
   st.lvl=keep; return rows;
 }
+// The prompt list (guide and header dialog): a click opens that prompt at its first step, then after(k) decides what happens
+// p.text is cut to 60 characters by the parser (for titles); the list shows what was typed, taken from the prompt's first step
+function promptFull(p){ const s=p.steps[0], d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : p.text; }
+function promptButtons(after){
+  return DATA.prompts.map((p,k)=>el("button",{class:"gprompt","aria-current":String(k===st.p),
+      onclick:()=>{ if(k!==st.p){ st.p=k; st.i=0; render(); } after(k); }},
+    el("span",{class:"n","aria-hidden":"true"},String(p.no)),
+    el("span",{class:"txt"},promptFull(p)),
+    el("span",{class:"adds"},t("ui.promptMeta",{llm:p.summary.llm, tool:p.summary.tools}))));
+}
+function togglePrompts(){
+  const d=document.getElementById("prompts");
+  if(d.open){ d.close(); return; }
+  document.getElementById("prompts-list").replaceChildren(...promptButtons(()=>d.close()));
+  d.showModal?.(); d.querySelector('[aria-current="true"]')?.focus();
+}
+document.getElementById("prompt-btn").onclick=togglePrompts;
+document.getElementById("prompts-close").onclick=togglePrompts;
+document.getElementById("prompts").addEventListener("click",e=>{ if(e.target===e.currentTarget) togglePrompts(); });
+document.getElementById("prompts").addEventListener("close",()=>document.getElementById("prompt-btn").focus());
 function renderGuide(){
+  // In the guide the choice stays open: the level list below is counted again for the picked prompt
+  const GP=document.getElementById("guide-prompts");
+  GP.replaceChildren(...promptButtons(k=>{ renderGuide(); GP.querySelectorAll(".gprompt")[k]?.focus(); }));
+  GP.querySelector('[aria-current="true"]')?.scrollIntoView?.({block:"nearest"});
   document.getElementById("guide-levels").replaceChildren(...levelRows().map(r=>
     el("button",{class:"glvl","aria-current":String(r.l===st.lvl),onclick:()=>{ setLevel(r.l); renderGuide(); document.querySelectorAll("#guide-levels .glvl")[r.l-1]?.focus(); }},
       el("span",{class:"n","aria-hidden":"true"},String(r.l)),
@@ -1268,6 +1325,7 @@ function gotoLlm(s, dir){
 }
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.("input,textarea,select")) return;
+  if(document.getElementById("prompts").open) return; // the prompt list is a modal dialog: it handles its own keys
   if(e.key==="?"){ e.preventDefault(); toggleHelp(); return; }
   if(document.getElementById("help").open) return; // the other shortcuts wait while the dialog is open
   // A focused button/summary/link uses Space and Enter itself

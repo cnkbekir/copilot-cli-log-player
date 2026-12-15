@@ -103,7 +103,7 @@ node copilot_log_player.mjs <events.jsonl> --monthly-credits 1500 -o egitim.html
 
 ### Uzun oturumlar
 
-Bir oturumda onlarca prompt olabilir. Hepsi sayfadaki **Örnek** listesinde yer alır; yalnızca eğitimde kullanacaklarınızı almak için:
+Bir oturumda onlarca prompt olabilir. Hepsi sayfadaki prompt listesinde yer alır (başlığın yanındaki düğme; "Prompt 2 / 4" ve prompt'un metnini gösterir); yalnızca eğitimde kullanacaklarınızı almak için:
 
 ```bash
 node copilot_log_player.mjs <events.jsonl> --list                # numaralarıyla listele
@@ -145,7 +145,7 @@ Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum
 
 İpucu: Seviye 1'i tool kullanmayan bir örnekle (ör. "merhaba") anlatın; tool'lu örnekler Seviye 2'den itibaren anlamlıdır.
 
-Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden gelir: adımlar arasında nasıl gezileceğini söyler, seçili örnekte her seviyenin ne eklediğini listeler (sütunlar ve adım sayıları logdan sayılır); dili, seviyeyi ve görünümü seçtirir. Her seçim arkadaki sayfayı hemen değiştirir; "Başla" rehberi kapatır. Sonrasında `?` ile açılır. Adresinde parametre olan sayfada kendiliğinden açılmaz.
+Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden gelir: adımlar arasında nasıl gezileceğini söyler, seçili örnekte her seviyenin ne eklediğini listeler (sütunlar ve adım sayıları logdan sayılır); dili, prompt'u, seviyeyi ve görünümü seçtirir. Her seçim arkadaki sayfayı hemen değiştirir; "Başla" rehberi kapatır. Sonrasında `?` ile açılır. Adresinde parametre olan sayfada kendiliğinden açılmaz.
 
 ## Tuşlar
 
@@ -155,7 +155,7 @@ Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden 
 | `Shift` + `←` `→` | Önceki / sonraki LLM çağrısı (context'i hızlı karşılaştırmak için) |
 | `Home` `End` | İlk / son adım |
 | `1` – `5` | Seviye |
-| `P` | Sonraki örnek (prompt); tümü için üstteki **Örnek** listesi |
+| `P` | Sonraki prompt; üstteki prompt düğmesi hepsinin listesini açar |
 | `G` | Görünüm: sequence diagram ↔ harita |
 | `F` | Sunum modu (tam ekran + büyük yazı) |
 | `+` `−` | Sunum modunda yazı boyutu |
