@@ -203,7 +203,37 @@ html.notes-hidden .note{display:none}
 #help::backdrop{background:rgba(0,0,0,.4)}
 #help .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:8px}
 #help h2{margin:0;font-size:17px}
-#help ul{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:15px}
+#help{max-width:min(620px,92vw);max-height:90vh;overflow:auto}
+/* While presenting, the body is zoomed: vh/vw must be divided by the zoom, or the dialog is taller than the screen */
+html.present #help{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,calc(92vw / var(--zoom,1.3)))}
+#help p{margin:0 0 6px;font-size:15px;line-height:1.5}
+#help p.sub{color:var(--muted);font-size:14px}
+#help h3{margin:16px 0 4px;font-size:15px}
+#help ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:7px 16px;font-size:14px}
+/* One row per level: number, name, what it adds in this example, how many steps it shows. A click picks the level. */
+#guide-levels{display:grid;gap:4px}
+.glvl{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;font:inherit;color:inherit;
+  background:none;border:1px solid transparent;border-radius:10px;padding:6px 10px;cursor:pointer;min-height:44px}
+.glvl:hover{background:var(--soft)}
+.glvl[aria-current="true"]{border-color:var(--accent);background:var(--soft)}
+.glvl .n{grid-row:1/3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.glvl[aria-current="true"] .n{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.glvl b{font-size:15px}
+.glvl .adds{grid-column:2;color:var(--muted);font-size:13.5px}
+.glvl .cnt{grid-row:1/3;grid-column:3;color:var(--muted);font-size:13.5px;white-space:nowrap}
+/* The two views side by side: icon, name, one line on what it is good for. A click switches the page behind the dialog. */
+#guide-views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gview{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;font:inherit;color:inherit;
+  background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+.gview:hover{background:var(--soft)}
+.gview[aria-pressed="true"]{border-color:var(--accent);background:var(--soft)}
+.gview svg{grid-row:1/3;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.gview small{grid-column:2;color:var(--muted);font-size:13.5px}
+#help .ft{display:flex;justify-content:flex-end;margin-top:12px;position:sticky;bottom:-18px;padding:8px 0 18px;margin-bottom:-18px;background:var(--panel)}
+#help .primary{font:inherit;font-weight:600;min-height:40px;padding:6px 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer}
+/* After the last row: steps the current level leaves out, and the way to see them */
+.more-steps{display:block;margin:8px auto 14px;font:inherit;font-size:14px;color:var(--muted);background:var(--bg);position:relative;border:1px dashed var(--line);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.more-steps:hover{background:var(--soft);color:var(--ink)}
 #help kbd{font-size:13px;padding:1px 6px;margin-right:3px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:var(--soft)}
 </style>
@@ -243,7 +273,15 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 </div>
 <dialog id="help" aria-labelledby="help-title">
   <div class="hd"><h2 id="help-title"></h2><button class="ibtn" id="help-close"></button></div>
+  <p id="guide-intro"></p>
+  <h3 id="guide-levels-title"></h3>
+  <p class="sub" id="guide-levels-sub"></p>
+  <div id="guide-levels"></div>
+  <h3 id="guide-view-title"></h3>
+  <div id="guide-views" role="group" aria-labelledby="guide-view-title"></div>
+  <h3 id="guide-keys-title"></h3>
   <ul id="help-list"></ul>
+  <div class="ft"><button class="primary" id="guide-start"></button></div>
 </dialog>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
@@ -605,6 +643,8 @@ function render(){
       el("div",{class:"lbl","aria-hidden":"true",title:lbl,style:`left:${(a+b)/2}%`},lbl));
     R.append(row);
   });
+  const all=DATA.prompts[st.p].steps.length;
+  if(all>s.length) R.append(el("button",{class:"more-steps",onclick:()=>setLevel(5)},t("ui.moreSteps",{n:all-s.length})));
   const cur=R.querySelectorAll(".row")[st.i];
   if(cur){
     const F=document.getElementById("flow"); const top=cur.offsetTop - F.clientHeight/2 + 60;
@@ -1063,7 +1103,13 @@ function applyLang(){
   $("l-level").textContent=t("ui.level"); $("levels").setAttribute("aria-label",t("ui.level"));
   for(const [id,label] of [["prev",t("ui.prev")],["next",t("ui.next")]]){ $(id).title=label; $(id).setAttribute("aria-label",label); }
   // Shortcuts: the list lives in the language file (ui.hint, items separated by " · "); the dialog shows one per line
-  $("help-title").textContent=t("ui.shortcuts");
+  $("help-title").textContent=t("ui.guideTitle");
+  $("guide-intro").textContent=t("ui.guideIntro");
+  $("guide-levels-title").textContent=t("ui.guideLevels");
+  $("guide-levels-sub").textContent=t("ui.guideLevelsSub");
+  $("guide-keys-title").textContent=t("ui.shortcuts");
+  $("guide-view-title").textContent=t("ui.guideView");
+  $("guide-start").textContent=t("ui.guideStart");
   $("help-list").innerHTML=t("ui.hint").split(" · ").map(x=>`<li>${x}</li>`).join("");
   setBtn("btn-help", ICON.help, t("ui.shortcutsOpen"));
   setBtn("help-close", ICON.close, t("ui.close"));
@@ -1086,7 +1132,41 @@ function toggleLang(){
 }
 document.getElementById("btn-lang").onclick=toggleLang;
 // Shortcuts dialog (?): a native modal dialog, so focus stays inside and Esc closes it
-function toggleHelp(){ const d=document.getElementById("help"); if(d.open) d.close(); else d.showModal?.(); }
+// It is also the guide: what the page is, and what each level shows in the current example (columns and step counts are
+// counted from the log, so they stay right when the log format grows). It opens by itself once, on the first visit.
+function levelRows(){
+  const all=DATA.prompts[st.p].steps, keep=st.lvl, seen=new Set(), rows=[];
+  for(let l=1;l<=5;l++){
+    st.lvl=l; // lane() folds columns by the level
+    const s=all.filter(x=>x.level<=l), now=new Set(); s.forEach(x=>{now.add(lane(x.from));now.add(lane(x.to));});
+    const added=ORDER.filter(x=>now.has(x)&&!seen.has(x)).map(laneName); added.forEach(()=>{}); now.forEach(x=>seen.add(x));
+    if(l===3) added.push(t("ui.guideLevel3"));
+    rows.push({l, added, n:s.length});
+  }
+  st.lvl=keep; return rows;
+}
+function renderGuide(){
+  document.getElementById("guide-levels").replaceChildren(...levelRows().map(r=>
+    el("button",{class:"glvl","aria-current":String(r.l===st.lvl),onclick:()=>{ setLevel(r.l); toggleHelp(); }},
+      el("span",{class:"n","aria-hidden":"true"},String(r.l)),
+      el("b",{},t(`level.${r.l}`)),
+      el("span",{class:"cnt"},t("ui.guideSteps",{n:r.n})),
+      el("span",{class:"adds"},r.added.length ? (r.l>1?"+ ":"")+r.added.join(" · ") : t("ui.guideNothing")))));
+}
+function renderGuideViews(){
+  const V=document.getElementById("guide-views");
+  const btn=(v,name,sub)=>{ const b=el("button",{class:"gview","aria-pressed":String((ui.view==="map")===(v==="map")),
+      onclick:()=>{ if((ui.view==="map")!==(v==="map")) toggleView(); renderGuideViews(); }}, el("b",{},name), el("small",{},sub));
+    b.insertAdjacentHTML("afterbegin",ICON[v]); return b; };
+  V.replaceChildren(btn("sequence",t("ui.sequenceView"),t("ui.guideSequenceSub")), btn("map",t("ui.mapView"),t("ui.guideMapSub")));
+}
+function toggleHelp(){
+  const d=document.getElementById("help");
+  if(d.open){ d.close(); return; }
+  renderGuide(); renderGuideViews(); d.showModal?.();
+}
+document.getElementById("help").addEventListener("close",()=>{ try{ localStorage.setItem("copilot-player-guide","1"); }catch(e){} });
+document.getElementById("guide-start").onclick=toggleHelp;
 document.getElementById("btn-help").onclick=toggleHelp;
 document.getElementById("help-close").onclick=toggleHelp;
 document.getElementById("help").addEventListener("click",e=>{ if(e.target===e.currentTarget) toggleHelp(); }); // a click on the backdrop
@@ -1171,6 +1251,9 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="-"||e.key==="_"){ui.zoom=Math.max(1,+(ui.zoom-0.1).toFixed(2));saveUi();applyZoom();render();}
 });
 render();
+// First visit (nothing saved, no #… address): the guide opens once. Pages opened with an address (slides, screenshots) skip it.
+// #guide=1 opens it on purpose.
+try{ if(hashParams(location.hash)("guide")==="1" || (!localStorage.getItem("copilot-player-guide") && location.hash.length<2)) toggleHelp(); }catch(e){}
 </script>
 </body>
 </html>
