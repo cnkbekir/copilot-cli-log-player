@@ -6,6 +6,8 @@
 <title>Copilot CLI</title>
 <style>
 :root{
+  /* color-scheme: scrollbars and the list's pop-up follow the theme (visible on Windows, where scrollbars are always shown) */
+  color-scheme:light;
   --bg:#f6f7f9; --panel:#ffffff; --ink:#15181d; --muted:#5d6672; --line:#d9dde3; --soft:#eef0f3;
   --accent:#2f6fde; --on-accent:#ffffff; --cur:#fff7d6; --new:#fff1b8; --newline:#e0b300;
   /* Role colours are used both as lines and as text: at least 5:1 against the background */
@@ -13,12 +15,12 @@
   --c-database:#6f3fae; --c-external:#4b5563; --c-side:#7d5f0a; --on-c:#ffffff;
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ --bg:#111317; --panel:#181b21; --ink:#e9ecf1; --muted:#9aa3ae; --line:#2c313a; --soft:#20242b;
+  :root:not([data-theme="light"]){ color-scheme:dark; --bg:#111317; --panel:#181b21; --ink:#e9ecf1; --muted:#9aa3ae; --line:#2c313a; --soft:#20242b;
     --accent:#6ea0ff; --on-accent:#0b1220; --cur:#2e2a16; --new:#3a3214; --newline:#d4a514;
     --c-frontend:#6aa8ff; --c-backend:#4fc488; --c-security:#ff8290; --c-cloud:#f0a35c; --c-messagebus:#a990ff;
     --c-database:#c7a2ff; --c-external:#a7b0bb; --c-side:#e2bd4f; --on-c:#0b1220; }
 }
-:root[data-theme="dark"]{ --bg:#111317; --panel:#181b21; --ink:#e9ecf1; --muted:#9aa3ae; --line:#2c313a; --soft:#20242b;
+:root[data-theme="dark"]{ color-scheme:dark; --bg:#111317; --panel:#181b21; --ink:#e9ecf1; --muted:#9aa3ae; --line:#2c313a; --soft:#20242b;
   --accent:#6ea0ff; --on-accent:#0b1220; --cur:#2e2a16; --new:#3a3214; --newline:#d4a514;
   --c-frontend:#6aa8ff; --c-backend:#4fc488; --c-security:#ff8290; --c-cloud:#f0a35c; --c-messagebus:#a990ff;
   --c-database:#c7a2ff; --c-external:#a7b0bb; --c-side:#e2bd4f; --on-c:#0b1220; }
