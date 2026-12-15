@@ -127,7 +127,7 @@ Parameters added to the page address open an example, level and step directly (a
 training.html#example=3&level=4&step=8&panel=0&notes=0&theme=light&present=1&view=map&lang=en
 ```
 
-`view` is `sequence` or `map`. Up to 0.3.0 these names were Turkish (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` with `harita`/`sira`, `dil`); old links still work.
+`view` is `sequence` or `map`. `guide=1` opens the guide. Up to 0.3.0 these names were Turkish (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` with `harita`/`sira`, `dil`); old links still work.
 
 ## Two views
 
@@ -150,6 +150,8 @@ Switch with the `G` key or the button at the top; the selected step and the bott
 
 Tip: explain Level 1 with an example that uses no tools (e.g. "hello"); examples with tools make sense from Level 2 on.
 
+The first time the page is opened in a browser, a short guide comes up by itself: it says how to move through the steps, lists what each level adds in the current example (columns and step counts, counted from the log) and lets you pick the view. After that it opens with `?`. A page opened with parameters in its address doesn't show it.
+
 ## Keys
 
 | Key | Action |
@@ -167,7 +169,7 @@ Tip: explain Level 1 with an example that uses no tools (e.g. "hello"); examples
 | `H` | Hide / show the bottom panel |
 | `N` | Hide / show the explanation notes (numbers and tables stay) |
 | `A` | Expand / collapse every message box and detail in the bottom panel (kept across steps) |
-| `?` | Show this list of shortcuts on the page (also the `?` button at the top) |
+| `?` | Open the guide: what the page is, what each level shows in the current example, the two views, and this list of shortcuts (also the `?` button at the top) |
 
 Click a row to go to that step; click a long text box in the bottom panel to open all of it.
 

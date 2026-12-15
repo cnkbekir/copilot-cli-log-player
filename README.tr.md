@@ -120,7 +120,7 @@ Sayfa adresine eklenen parametrelerle doğrudan bir örnek, seviye ve adım aç�
 egitim.html#example=3&level=4&step=8&panel=0&notes=0&theme=light&present=1&view=map&lang=tr
 ```
 
-Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum modu, görünüm (`sequence` ya da `map`), dil. 0.3.0'a kadar adları Türkçeydi (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` ile `harita`/`sira`, `dil`); eski linkler hâlâ çalışır.
+Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum modu, görünüm (`sequence` ya da `map`), dil. `guide=1` rehberi açar. 0.3.0'a kadar adları Türkçeydi (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` ile `harita`/`sira`, `dil`); eski linkler hâlâ çalışır.
 
 ## İki görünüm
 
@@ -145,6 +145,8 @@ Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum
 
 İpucu: Seviye 1'i tool kullanmayan bir örnekle (ör. "merhaba") anlatın; tool'lu örnekler Seviye 2'den itibaren anlamlıdır.
 
+Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden gelir: adımlar arasında nasıl gezileceğini söyler, seçili örnekte her seviyenin ne eklediğini listeler (sütunlar ve adım sayıları logdan sayılır) ve görünümü seçtirir. Sonrasında `?` ile açılır. Adresinde parametre olan sayfada kendiliğinden açılmaz.
+
 ## Tuşlar
 
 | Tuş | İşlev |
@@ -162,7 +164,7 @@ Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum
 | `H` | Alt paneli gizle / göster |
 | `N` | Açıklama notlarını gizle / göster (sayılar ve tablolar kalır) |
 | `A` | Alt paneldeki tüm mesaj kutularını ve ayrıntıları aç / kapat (adımlar arasında korunur) |
-| `?` | Bu kısayol listesini sayfada göster (üstteki `?` düğmesi de açar) |
+| `?` | Rehberi aç: sayfanın ne olduğu, seçili örnekte her seviyenin ne gösterdiği, iki görünüm ve bu kısayol listesi (üstteki `?` düğmesi de açar) |
 
 Bir satıra tıklamak o adıma gider; alt paneldeki uzun metin kutularına tıklamak tamamını açar.
 
