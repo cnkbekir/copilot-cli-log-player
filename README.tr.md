@@ -162,6 +162,7 @@ Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum
 | `H` | Alt paneli gizle / göster |
 | `N` | Açıklama notlarını gizle / göster (sayılar ve tablolar kalır) |
 | `A` | Alt paneldeki tüm mesaj kutularını ve ayrıntıları aç / kapat (adımlar arasında korunur) |
+| `?` | Bu kısayol listesini sayfada göster (üstteki `?` düğmesi de açar) |
 
 Bir satıra tıklamak o adıma gider; alt paneldeki uzun metin kutularına tıklamak tamamını açar.
 

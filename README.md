@@ -167,6 +167,7 @@ Tip: explain Level 1 with an example that uses no tools (e.g. "hello"); examples
 | `H` | Hide / show the bottom panel |
 | `N` | Hide / show the explanation notes (numbers and tables stay) |
 | `A` | Expand / collapse every message box and detail in the bottom panel (kept across steps) |
+| `?` | Show this list of shortcuts on the page (also the `?` button at the top) |
 
 Click a row to go to that step; click a long text box in the bottom panel to open all of it.
 
