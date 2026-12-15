@@ -77,7 +77,7 @@ header.wrap{flex-wrap:wrap} header.wrap>*{flex-shrink:1} header.wrap>h1{flex-bas
 header.wrap>label.group{min-width:0} header.wrap #prompt-select{min-width:auto}
 #levels .chip{min-width:40px;min-height:40px;padding:4px 0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
 .lvlname{font-size:13px;color:var(--muted);min-width:110px}
-.ctxhead{position:sticky;top:-14px;z-index:2;background:var(--panel);padding:8px 0 10px;margin-top:-4px;border-bottom:1px solid var(--line)}
+.ctxhead{position:sticky;top:calc(var(--phead-h,0px) - 9px);z-index:2;background:var(--panel);padding:8px 0 10px;margin-top:-4px;border-bottom:1px solid var(--line)}
 /* When the summary would take almost half of the panel (presentation mode, short windows) it scrolls with the content */
 .ctxhead.unstuck{position:static}
 .group>span{font-size:12px;color:var(--muted);margin-right:4px}
@@ -143,7 +143,10 @@ html.map #map{display:block}
 #resizer:hover::before,#resizer:focus-visible::before{background:var(--accent)}
 #panel{background:var(--panel);overflow:auto;padding:8px 68px 22px 22px}
 html.panel-hidden #dock{display:none}
-#panel h2{margin:0 0 4px;font-size:18px}
+#panel h2{margin:0;font-size:18px}
+/* The step's title and model stay in sight while the panel scrolls (it jumps to the new message on LLM call steps) */
+.phead{position:sticky;top:-8px;z-index:3;background:var(--panel);padding:8px 0 4px;margin-top:-8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
+.phead .model{margin:0}
 #dock{position:relative}
 /* "Expand all": an icon button that stays at the bottom right while the panel scrolls, in a gutter of its own
    (the panel's right padding) so it never covers the content */
@@ -986,8 +989,9 @@ function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
   // replaceChildren turns null into the text "null"; a step without a model gets no model line at all
-  P.replaceChildren(el("h2",{},tx(x.title)),
-    ...(x.model ? [el("p",{class:"model"},t("ui.model"),el("b",{},tx(x.model)))] : []),
+  const PH=el("div",{class:"phead"},el("h2",{},tx(x.title)),
+    ...(x.model ? [el("p",{class:"model"},t("ui.model"),el("b",{},tx(x.model)))] : []));
+  P.replaceChildren(PH,
     el("p",{class:"exp"},tx(x.description)),
     ...x.details.filter(b=>!b.level||b.level<=st.lvl).map(renderBlock));
   // Short messages that already show in full shouldn't act like an expand button
@@ -998,17 +1002,19 @@ function renderPanel(x){
   });
   applyExpand(P);
   P.scrollTop=0;
+  P.style.setProperty("--phead-h", PH.offsetHeight+"px");
   const stuck=fitCtxHead();
   const fresh=P.querySelector(".msg.new");
   const head=P.querySelector(".ctxhead");
-  if(fresh) P.scrollTop = Math.max(0, fresh.offsetTop - P.offsetTop - (stuck?head.offsetHeight:0) - 90);
+  if(fresh) P.scrollTop = Math.max(0, fresh.offsetTop - P.offsetTop - (stuck?head.offsetHeight:0) - PH.offsetHeight - 60);
 }
-// The context summary sticks to the top of the panel only while it leaves more than half of the panel to the messages
+// The context summary sticks below the step title only while the two together leave at least half of the panel to the messages
 function fitCtxHead(){
   const P=document.getElementById("panel"), head=P.querySelector(".ctxhead");
   if(!head || !P.clientHeight) return false;
   head.classList.remove("unstuck");
-  const stuck = head.offsetHeight <= P.clientHeight*.45;
+  const ph=P.querySelector(".phead")?.offsetHeight||0;
+  const stuck = head.offsetHeight+ph <= P.clientHeight*.5;
   head.classList.toggle("unstuck", !stuck);
   return stuck;
 }
