@@ -150,7 +150,7 @@ Switch with the `G` key or the button at the top; the selected step and the bott
 
 Tip: explain Level 1 with an example that uses no tools (e.g. "hello"); examples with tools make sense from Level 2 on.
 
-The first time the page is opened in a browser, a short guide comes up by itself: it says how to move through the steps, lists what each level adds in the current example (columns and step counts, counted from the log) and lets you pick the view. After that it opens with `?`. A page opened with parameters in its address doesn't show it.
+The first time the page is opened in a browser, a short guide comes up by itself: it says how to move through the steps, lists what each level adds in the current example (columns and step counts, counted from the log) and lets you pick the language, the level and the view. Each choice changes the page behind it at once; "Start" closes the guide. After that it opens with `?`. A page opened with parameters in its address doesn't show it.
 
 ## Keys
 

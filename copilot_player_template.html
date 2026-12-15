@@ -1178,7 +1178,7 @@ function levelRows(){
 }
 function renderGuide(){
   document.getElementById("guide-levels").replaceChildren(...levelRows().map(r=>
-    el("button",{class:"glvl","aria-current":String(r.l===st.lvl),onclick:()=>{ setLevel(r.l); toggleHelp(); }},
+    el("button",{class:"glvl","aria-current":String(r.l===st.lvl),onclick:()=>{ setLevel(r.l); renderGuide(); document.querySelectorAll("#guide-levels .glvl")[r.l-1]?.focus(); }},
       el("span",{class:"n","aria-hidden":"true"},String(r.l)),
       el("b",{},t(`level.${r.l}`)),
       el("span",{class:"cnt"},t("ui.guideSteps",{n:r.n})),

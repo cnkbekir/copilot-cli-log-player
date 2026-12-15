@@ -145,7 +145,7 @@ Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum
 
 İpucu: Seviye 1'i tool kullanmayan bir örnekle (ör. "merhaba") anlatın; tool'lu örnekler Seviye 2'den itibaren anlamlıdır.
 
-Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden gelir: adımlar arasında nasıl gezileceğini söyler, seçili örnekte her seviyenin ne eklediğini listeler (sütunlar ve adım sayıları logdan sayılır) ve görünümü seçtirir. Sonrasında `?` ile açılır. Adresinde parametre olan sayfada kendiliğinden açılmaz.
+Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden gelir: adımlar arasında nasıl gezileceğini söyler, seçili örnekte her seviyenin ne eklediğini listeler (sütunlar ve adım sayıları logdan sayılır); dili, seviyeyi ve görünümü seçtirir. Her seçim arkadaki sayfayı hemen değiştirir; "Başla" rehberi kapatır. Sonrasında `?` ile açılır. Adresinde parametre olan sayfada kendiliğinden açılmaz.
 
 ## Tuşlar
 
