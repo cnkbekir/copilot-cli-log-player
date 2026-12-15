@@ -100,9 +100,9 @@ header.wrap>label.group{min-width:0} header.wrap #prompt-select{min-width:auto}
 #lifelines{position:absolute;inset:0;display:grid;pointer-events:none}
 #lifelines div{border-left:1.5px dashed var(--line);margin-left:50%}
 .row{position:relative;height:46px;cursor:pointer;border-radius:8px}
-/* Upcoming steps are faint but readable: they still feel "not yet" */
-.row.future{opacity:.38}
-.row.future .lbl{font-weight:500}
+/* Upcoming steps: the arrow is faint and the label loses its colour, but the text stays readable (muted is 5:1 or more) */
+.row.future .arrow{opacity:.4}
+.row.future .lbl{font-weight:500;color:var(--muted)}
 .row.cur{background:var(--cur);box-shadow:inset 5px 0 0 var(--accent)}
 .row:hover{background:color-mix(in srgb,var(--cur) 60%, transparent)}
 .row:focus-visible{outline-offset:-2px}
