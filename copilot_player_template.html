@@ -205,7 +205,11 @@ html.notes-hidden .note{display:none}
 #help{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px 20px 18px;max-width:min(460px,90vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
 #help::backdrop{background:rgba(0,0,0,.4)}
 #help .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:8px}
-#help h2{margin:0;font-size:17px}
+#help h2{margin:0;font-size:17px;margin-right:auto}
+#guide-langs{display:flex;gap:4px}
+.glang{font:inherit;font-size:13.5px;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:32px;padding:0 10px;cursor:pointer}
+.glang:hover{background:var(--soft)}
+.glang[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:600}
 #help{max-width:min(620px,92vw);max-height:90vh;overflow:auto}
 /* While presenting, the body is zoomed: vh/vw must be divided by the zoom, or the dialog is taller than the screen */
 html.present #help{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,calc(92vw / var(--zoom,1.3)))}
@@ -289,7 +293,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <section id="panel"></section>
 </div>
 <dialog id="help" aria-labelledby="help-title">
-  <div class="hd"><h2 id="help-title"></h2><button class="ibtn" id="help-close"></button></div>
+  <div class="hd"><h2 id="help-title"></h2><div id="guide-langs" role="group"></div><button class="ibtn" id="help-close"></button></div>
   <p id="guide-intro"></p>
   <p class="sub" id="guide-legend"></p>
   <h3 id="guide-levels-title"></h3>
@@ -299,7 +303,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <div id="guide-views" role="group" aria-labelledby="guide-view-title"></div>
   <details id="guide-keys"><summary id="guide-keys-title"></summary>
   <ul id="help-list"></ul></details>
-  <div class="ft"><button class="primary" id="guide-start"></button></div>
+  <div class="ft"><button class="primary" id="guide-start" autofocus></button></div>
 </dialog>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
@@ -1187,11 +1191,19 @@ function renderGuideViews(){
     b.insertAdjacentHTML("afterbegin",ICON[v]); return b; };
   V.replaceChildren(btn("sequence",t("ui.sequenceView"),t("ui.guideSequenceSub")), btn("map",t("ui.mapView"),t("ui.guideMapSub")));
 }
+// The language choice in the guide: one button per language, named in that language. The page behind changes at once.
+function renderGuideLangs(){
+  const G=document.getElementById("guide-langs");
+  G.hidden = LANG_LIST.length<2;
+  G.replaceChildren(...LANG_LIST.map(l=>el("button",{class:"glang",lang:l,"aria-pressed":String(l===ui.lang),
+    onclick:()=>{ if(l===ui.lang) return; ui.lang=l; saveUi(); applyLang(); render(); renderGuide(); renderGuideViews(); renderGuideLangs();
+      document.getElementById("live").textContent=t("lang.current"); }}, FORMAT.t(l,"lang.name"))));
+}
 function toggleHelp(first){
   const d=document.getElementById("help");
   if(d.open){ d.close(); return; }
   document.getElementById("guide-keys").open = first!==true; // on the first visit the shortcut list is folded: less to read
-  renderGuide(); renderGuideViews(); d.showModal?.();
+  renderGuide(); renderGuideViews(); renderGuideLangs(); d.showModal?.();
 }
 document.getElementById("help").addEventListener("close",()=>{ try{ localStorage.setItem("copilot-player-guide","1"); }catch(e){} });
 document.getElementById("guide-start").onclick=toggleHelp;
