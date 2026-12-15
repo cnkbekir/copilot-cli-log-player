@@ -62,7 +62,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMac
 button{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
 /* padding-right: without it a fraction of a pixel can cut the title with "…" although it fits */
-h1{font-size:17px;margin:0;padding-right:1px;font-weight:650;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{font-size:17px;margin:0;padding-right:2px;font-weight:650;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .group{display:flex;gap:4px;align-items:center}
 #prompt-select{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;
   padding:6px 30px 6px 10px;width:min(340px,26vw);min-height:40px;text-overflow:ellipsis}
@@ -70,7 +70,7 @@ h1{font-size:17px;margin:0;padding-right:1px;font-weight:650;flex:1 1 auto;min-w
    zoom differ): fitHeader() drops the "Example"/"Level" words, then the level name; the example list narrows before the
    title is cut (its text is already cut with "…"); if even that doesn't fit, the header wraps onto two lines. */
 header{flex-wrap:nowrap} header>*{flex-shrink:0} header>h1{flex-shrink:1}
-header>label.group{flex-shrink:1000;min-width:190px} #prompt-select{min-width:0;max-width:100%}
+header>label.group{flex-shrink:100000;min-width:190px} #prompt-select{min-width:0;max-width:100%}
 header.no-labels .group>span{display:none}
 header.no-lvl .lvlname{display:none}
 header.wrap{flex-wrap:wrap} header.wrap>*{flex-shrink:1} header.wrap>h1{flex-basis:220px}
