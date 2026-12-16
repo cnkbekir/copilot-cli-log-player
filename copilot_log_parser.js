@@ -751,8 +751,10 @@
           tlabel = M("tool.harness.label", { name: nameOf(tlabel) });
           text = M("tool.harness.text");
         }
-        add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: nameOf(tlabel) }), text,
+        const call = add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: nameOf(tlabel) }), text,
           [{ label: M("tool.run.args"), text: cut(a, 1500) }], "tool");
+        // An MCP call names its server: the template shows the latest one on the MCP box and lists them all
+        if (tgt === "mcp") Object.assign(call, { server: S(sd.mcpServerName), transport: S(g(sd, "mcpTransport", "?")), tool: S(or_(g(sd, "mcpToolName"), r.name)) });
         let c = comps.get(cid);
         if (c === undefined || c === null) {
           add(tgt, source, lvl, M("tool.noResult.label"), M("tool.noResult.title"), M("tool.noResult.text"), [], "return");

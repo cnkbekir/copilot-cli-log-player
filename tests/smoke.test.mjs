@@ -125,6 +125,13 @@ describe("Demo data", () => {
     assert.ok(new Set(contexts.map(([, b]) => b.limit)).size > 1, "the subagent's limit should differ from the main model's");
   });
 
+  test("MCP steps name their server", () => {
+    const calls = data.prompts.flatMap((p) => p.steps).filter((s) => s.to === "mcp" && s.kind === "tool");
+    assert.ok(calls.length >= 3);
+    for (const s of calls) for (const f of ["server", "transport", "tool"]) assert.equal(typeof s[f], "string", f);
+    assert.deepEqual([...new Set(calls.map((s) => s.server))], ["ui-docs", "issues"]); // two servers: the template draws a stack
+  });
+
   test("tool list", () => {
     // session.tool_baseline is attached only to the main agent's calls; in the demo the ui-docs tools are deferred
     const isSub = (s) => s.label.k.startsWith("subagent.");

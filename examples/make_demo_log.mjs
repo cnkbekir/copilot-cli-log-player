@@ -21,7 +21,8 @@ const CHARS_PER_TOKEN = 4.6;
 // the model finds them with tool_search_tool (example 3).
 const CORE_TOOLS = ["bash", "read_bash", "write_bash", "stop_bash", "list_bash", "view", "edit", "create", "apply_patch",
   "glob", "rg", "web_fetch", "ask_user", "task", "read_agent", "write_agent", "list_agents", "skill",
-  "tool_search_tool", "sql", "report_intent", "update_todo", "read_resource", "fetch_copilot_cli_documentation"];
+  "tool_search_tool", "sql", "report_intent", "update_todo", "read_resource", "fetch_copilot_cli_documentation",
+  "issues-search-issues"]; // the last one is a tool of the issues MCP server, loaded from the start
 const DEFERRED_TOOLS = ["ui-docs-search-components", "ui-docs-get-component", "ui-docs-get-example"];
 const TOOL_TOKENS = 9120, TOOL_COUNT = CORE_TOOLS.length;
 
@@ -175,10 +176,10 @@ function llmCall(turn, content = "", toolRequests = [], { reasoning = "", outTok
   return reqs;
 }
 
-function tool(req, result, { external = false, mcp = null, dur = 120, preMcp = true } = {}) {
+function tool(req, result, { external = false, mcp = null, transport = "http", dur = 120, preMcp = true } = {}) {
   const cid = req.toolCallId, name = req.name;
   const start = { toolCallId: cid, toolName: name, arguments: req.arguments };
-  if (mcp) Object.assign(start, { mcpServerName: mcp, mcpToolName: name.split(`${mcp}-`).slice(1).join(`${mcp}-`) || name, mcpTransport: "http" });
+  if (mcp) Object.assign(start, { mcpServerName: mcp, mcpToolName: name.split(`${mcp}-`).slice(1).join(`${mcp}-`) || name, mcpTransport: transport });
   emit("tool.execution_start", start, 2);
   hook("preToolUse", { toolCalls: [{ id: cid, name, args: req.arguments }] });
   if (mcp && preMcp) hook("preMcpToolCall", { serverName: mcp, toolName: start.mcpToolName }, null, 1);
@@ -252,7 +253,7 @@ wait(15000);
 user("use the react-ui skill to find a suitable confirm dialog component in the ui-docs MCP");
 r = llmCall(0, "", [["skill", { skill: "react-ui" }]], { outTokens: 18, thinkMs: 2100 });
 tool(r[0], 'Skill "react-ui" loaded successfully. Follow the instructions in the skill context.', { dur: 15 });
-const SKILL_BODY = "# React UI\n\nIn this project the UI components come from the `@demo/ui` library.\n\n## Rules\n" + rules("Component", 30) + "\n\n## Finding components\nSearch the component docs with the `search-components` tool of the `ui-docs` MCP server. If the result is too large, narrow it with the `search` parameter.";
+const SKILL_BODY = "# React UI\n\nIn this project the UI components come from the `@demo/ui` library.\n\n## Rules\n" + rules("Component", 30) + "\n\n## Finding components\nSearch the component docs with the `search-components` tool of the `ui-docs` MCP server. If the result is too large, narrow it with the `search` parameter.\n\n## Before adding a component\nCheck the team's tracker for an open request with the `issues-search-issues` tool (the `issues` MCP server).";
 emit("skill.invoked", { name: "react-ui", path: `${CWD}/.github/skills/react-ui/SKILL.md`, content: SKILL_BODY }, 2);
 convChars += L(SKILL_BODY);
 emit("assistant.turn_end", { turnId: "0" });
@@ -270,9 +271,14 @@ tool(r[0], json({ components: [
   { name: "AlertDialog", description: "Information dialog with a single button.", props: ["title", "message", "onClose"] }] }, { indent: 2 }),
 { mcp: "ui-docs", dur: 210 });
 emit("assistant.turn_end", { turnId: "3" });
-llmCall(4, "I searched the `ui-docs` MCP and found the **`ConfirmDialog`** component: a modal with confirm/cancel buttons, and a `danger` prop for actions like deleting.\n\n```tsx\n<ConfirmDialog title=\"Delete this?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```", [],
-  { outTokens: 150, thinkMs: 2900 });
+r = llmCall(4, "", [["issues-search-issues", { query: "confirm dialog", state: "open" }]],
+  { reasoning: "ConfirmDialog fits. The skill says to check the tracker for an open request before adding a component.", outTokens: 35, thinkMs: 2200 });
+tool(r[0], json({ issues: [{ id: 42, title: "Ask before deleting a todo", state: "open", labels: ["ui"] }] }, { indent: 2 }),
+  { mcp: "issues", transport: "stdio", dur: 180 });
 emit("assistant.turn_end", { turnId: "4" });
+llmCall(5, "I searched the `ui-docs` MCP and found the **`ConfirmDialog`** component: a modal with confirm/cancel buttons, and a `danger` prop for actions like deleting. The tracker has an open request for it (#42, \"Ask before deleting a todo\").\n\n```tsx\n<ConfirmDialog title=\"Delete this?\" message={todo.title} danger onConfirm={() => onDelete(todo.id)} onCancel={close} />\n```", [],
+  { outTokens: 170, thinkMs: 2900 });
+emit("assistant.turn_end", { turnId: "5" });
 stop();
 
 // 4) subagent (in the background). The event order imitates the structure of a real Copilot CLI 1.0.114 log:

@@ -140,7 +140,7 @@ Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum
 | 1 · LLM ile konuşma | Geliştirici, Copilot CLI, LLM | İstek → LLM → yanıt. System prompt tek satır "gizli system prompt" olarak görünür. |
 | 2 · Agent loop | + Tools | tool_call → tool → sonuç → tekrar LLM. Skill / VS Code / MCP tool'ları ve subagent'lar da "Tools" sütununda. |
 | 3 · Context | (aynı) | Token çubuğu, cache kullanımı, AI kredisi maliyeti, system prompt'un bölümleri, CLI'ın prompt'a eklediği metinler, modelin düşünce özeti |
-| 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | SKILL.md'nin yüklenmesi, `tool_search_tool`, MCP sunucusu, subagent'ın kendi görevi ve LLM çağrıları |
+| 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | SKILL.md'nin yüklenmesi, `tool_search_tool`, MCP sunucusu (kutu son çağrılan sunucunun adını gösterir; birden fazlaysa sayılı bir yığın olur, tıklayınca hepsi tool'larıyla listelenir), subagent'ın kendi görevi ve LLM çağrıları |
 | 5 · Hooks & dahası | + Hooks, Yan LLM | Tüm hook'lar (girdi/çıktı), ana modelden ayrı çalışan küçük modeller |
 
 İpucu: Seviye 1'i tool kullanmayan bir örnekle (ör. "merhaba") anlatın; tool'lu örnekler Seviye 2'den itibaren anlamlıdır.

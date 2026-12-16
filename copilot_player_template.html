@@ -101,6 +101,14 @@ header.wrap>#prompt-btn{min-width:0;max-width:100%} header.wrap>h1{flex-shrink:0
 #lanes{position:sticky;top:0;z-index:5;display:grid;gap:0;padding:12px 0 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .lane{margin:0 6px;border-radius:10px;padding:7px 6px;text-align:center;background:var(--panel);border:1.5px solid var(--c);}
 .lane b{display:block;font-size:14px}
+/* A column that stands for several things (the MCP servers called so far): a button that opens their list. With two or more
+   it is drawn as a stack of cards, the latest one on top, and a badge says how many. */
+button.lane{font:inherit;color:inherit;cursor:pointer;position:relative}
+button.lane:hover{background:var(--soft)}
+button.lane.stack{box-shadow:4px -4px 0 -1.5px var(--panel),4px -4px 0 0 var(--c)}
+button.lane.stack.deep{box-shadow:4px -4px 0 -1.5px var(--panel),4px -4px 0 0 var(--c),8px -8px 0 -1.5px var(--panel),8px -8px 0 0 var(--c)}
+.lane .cnt{position:absolute;top:-9px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;
+  background:var(--c);color:var(--on-c);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .lane small{display:block;color:var(--muted);font-size:12.5px}
 #rows{position:relative}
 #lifelines{position:absolute;inset:0;display:grid;pointer-events:none}
@@ -132,6 +140,9 @@ html.map #map{display:block}
 .hnode.active rect{stroke-width:4;fill:color-mix(in srgb,var(--c) 14%,var(--panel))}
 .hnode .name{font-size:17px;font-weight:650;fill:var(--ink)}
 .hnode .sub{font-size:13px;fill:var(--muted)}
+.hnode.pick{cursor:pointer} .hnode.pick:hover rect.front{fill:var(--soft)}
+.hnode.pick:focus-visible{outline:none} .hnode.pick:focus-visible rect.front{stroke-width:4}
+.hnode .cntb{fill:var(--c);stroke:none} .hnode .cntt{fill:var(--on-c);font-size:13px;font-weight:700}
 .hedge{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round}
 .hedge.ret{stroke-dasharray:7 6}
 .hedge.past{opacity:.22}
@@ -225,12 +236,20 @@ html.present #help{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,c
 #help ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:7px 16px;font-size:14px}
 /* The prompts of the session, like a chat history: number, the whole text, how much work it took. Used in the guide and in
    the list the header button opens. In the guide a long list scrolls inside its own box. */
-#prompts{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px 20px 18px;
+#prompts,#servers{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px 20px 18px;
   width:620px;max-width:min(620px,92vw);max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.3)}
-#prompts::backdrop{background:rgba(0,0,0,.4)}
-#prompts .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:8px}
-#prompts h2{margin:0;font-size:17px}
-html.present #prompts{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,calc(92vw / var(--zoom,1.3)))}
+#prompts::backdrop,#servers::backdrop{background:rgba(0,0,0,.4)}
+#prompts .hd,#servers .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:8px}
+#prompts h2,#servers h2{margin:0;font-size:17px}
+/* The MCP server list: not a choice, so plain rows. Name, transport and call count, then the tools called on it. */
+.gserver{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.gserver.now{border-color:var(--accent);background:var(--soft)}
+.gserver b{font-size:15px;overflow-wrap:anywhere}
+.gserver .meta{color:var(--muted);font-size:13.5px;white-space:nowrap}
+.gserver .tools{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px 6px;font-size:13.5px}
+.gserver code{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+#servers p.sub{margin:10px 0 0;color:var(--muted);font-size:13.5px}
+html.present #prompts,html.present #servers{max-height:calc(90vh / var(--zoom,1.3));max-width:min(620px,calc(92vw / var(--zoom,1.3)))}
 .gprompts{display:grid;gap:4px}
 #guide-prompts{max-height:206px;overflow:auto}
 #guide-prompts .gprompt{grid-template-columns:32px minmax(0,1fr) auto}
@@ -336,6 +355,11 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 <dialog id="prompts" aria-labelledby="prompts-title">
   <div class="hd"><h2 id="prompts-title"></h2><button class="ibtn" id="prompts-close"></button></div>
   <div id="prompts-list" class="gprompts"></div>
+</dialog>
+<dialog id="servers" aria-labelledby="servers-title">
+  <div class="hd"><h2 id="servers-title"></h2><button class="ibtn" id="servers-close"></button></div>
+  <div id="servers-list" class="gprompts"></div>
+  <p class="sub" id="servers-note"></p>
 </dialog>
 <div id="live" class="sr-only" aria-live="polite"></div>
 
@@ -579,7 +603,18 @@ const LANES = {
 const ORDER = ["user","cli","hooks","llm","side","tools","skill","host","mcp","agent"];
 const laneName = id => t(`lane.${id}.name`);
 const MODEL_SUB = {llm:DATA.model, side:null}; // render() updates this on every step
-const laneSub = id => id in MODEL_SUB ? (MODEL_SUB[id]!=null ? modelText(MODEL_SUB[id]) : t(`lane.${id}.sub`)) : t(`lane.${id}.sub`);
+// The MCP servers called up to the current step, the latest one last (render() updates it). The log names a server only
+// when one of its tools is called, so servers that are configured but never called can't be listed.
+let MCP_SEEN = [];
+function mcpSeen(s){
+  const m=new Map();
+  for(let k=0;k<=st.i && k<s.length;k++){ const x=s[k]; if(x.to!=="mcp" || !x.server) continue;
+    const e=m.get(x.server) || {name:x.server, transport:x.transport, calls:0, tools:new Map()};
+    e.calls++; e.transport=x.transport; e.tools.set(x.tool,(e.tools.get(x.tool)||0)+1);
+    m.delete(x.server); m.set(x.server,e); }
+  return [...m.values()];
+}
+const laneSub = id => id==="mcp" && MCP_SEEN.length ? MCP_SEEN.at(-1).name : id in MODEL_SUB ? (MODEL_SUB[id]!=null ? modelText(MODEL_SUB[id]) : t(`lane.${id}.sub`)) : t(`lane.${id}.sub`);
 // Only the model name in the box; notes like "(requested, did not run)" stay in the bottom panel
 function modelText(m){
   if(m && typeof m==="object" && m.k==="model.requestedNotRun") return tx(m.p.model);
@@ -667,12 +702,19 @@ function render(){
   };
   MODEL_SUB.llm = modelAt(y=>y.to==="llm"||y.from==="llm") || DATA.model;
   MODEL_SUB.side = modelAt(y=>y.to==="side") || null;
+  MCP_SEEN = mcpSeen(s);
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
   if(ui.view==="map"){ renderMap(s, lanes); return renderCommon(s); }
   const n=lanes.length, tmpl=`repeat(${n},1fr)`;
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
-    ...lanes.map(id=>el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},el("b",{},laneName(id)),el("small",{},laneSub(id)))));
+    ...lanes.map(id=>{
+      const kids=[el("b",{},laneName(id)),el("small",{},laneSub(id))], n=MCP_SEEN.length;
+      if(id!=="mcp" || !n) return el("div",{class:"lane",style:`--c:${col(LANES[id].c)}`},...kids);
+      return el("button",{class:"lane"+(n>1?" stack":"")+(n>2?" deep":""),type:"button",style:`--c:${col(LANES[id].c)}`,"aria-haspopup":"dialog",
+        "aria-label":t("ui.serversOpen",{n,name:MCP_SEEN.at(-1).name}),title:t("ui.serversTitle"),onclick:toggleServers},
+        ...kids, n>1 ? el("span",{class:"cnt","aria-hidden":"true"},String(n)) : null);
+    }));
   const hadRowFocus = document.activeElement?.classList?.contains("row"); // look before the rows are removed
   const LL=el("div",{id:"lifelines",style:`grid-template-columns:${tmpl}`},...lanes.map(()=>el("div")));
   const R=document.getElementById("rows"); R.replaceChildren(LL);
@@ -825,10 +867,21 @@ function renderMap(s, lanes){
   for(const id of lanes){
     const [cx,cy]=MAP[id], L=LANES[id];
     const active = x && (lane(x.from)===id || lane(x.to)===id);
-    S.append(sv("g",{class:"hnode"+(active?" active":""),style:`--c:${col(L.c)}`},
-      sv("rect",{x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
+    // The MCP box is a button once a server was called: with two or more it is a stack (the latest on top) with a count
+    const n = id==="mcp" ? MCP_SEEN.length : 0;
+    const G=sv("g",{class:"hnode"+(active?" active":"")+(n?" pick":""),style:`--c:${col(L.c)}`});
+    for(let k=Math.min(n,3)-1;k>=1;k--) G.append(sv("rect",{x:cx-HW+6*k,y:cy-HH-6*k,width:HW*2,height:HH*2,rx:12}));
+    G.append(sv("rect",{class:"front",x:cx-HW,y:cy-HH,width:HW*2,height:HH*2,rx:id==="llm"||id==="side"?HH:12}),
       sv("text",{class:"name",x:cx,y:cy-4,"text-anchor":"middle"},laneName(id)),
-      sv("text",{class:"sub",x:cx,y:cy+16,"text-anchor":"middle"},shortSub(laneSub(id)||""))));
+      sv("text",{class:"sub",x:cx,y:cy+16,"text-anchor":"middle"},shortSub(laneSub(id)||"")));
+    if(n>1) G.append(sv("circle",{class:"cntb",cx:cx+HW+6*Math.min(n-1,2)-4,cy:cy-HH-6*Math.min(n-1,2)+4,r:12,"aria-hidden":"true"}),
+      sv("text",{class:"cntt",x:cx+HW+6*Math.min(n-1,2)-4,y:cy-HH-6*Math.min(n-1,2)+4,"text-anchor":"middle","dominant-baseline":"central","aria-hidden":"true"},String(n)));
+    if(n){
+      for(const [k,v] of Object.entries({role:"button",tabindex:"0","aria-haspopup":"dialog","aria-label":t("ui.serversOpen",{n,name:MCP_SEEN.at(-1).name})})) G.setAttribute(k,v);
+      G.addEventListener("click",toggleServers);
+      G.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); toggleServers(); } });
+    }
+    S.append(G);
   }
   // ×N badges: at the middle of the arrow, pushed to the arrow's own side (the badges of the way there and back stay apart)
   for(const {g,c,n} of badges){
@@ -1162,6 +1215,9 @@ function applyLang(){
   $("prompts-title").textContent=t("ui.exampleTitle");
   $("guide-prompts-title").textContent=t("ui.example");
   setBtn("prompts-close", ICON.close, t("ui.close"));
+  setBtn("servers-close", ICON.close, t("ui.close"));
+  $("servers-title").textContent=t("ui.serversTitle");
+  $("servers-note").textContent=t("ui.serversNote");
   $("l-level").textContent=t("ui.level"); $("levels").setAttribute("aria-label",t("ui.level"));
   for(const [id,label] of [["prev",t("ui.prev")],["next",t("ui.next")]]){ $(id).title=label; $(id).setAttribute("aria-label",label); }
   // Shortcuts: the list lives in the language file (ui.hint, items separated by " · "); the dialog shows one per line
@@ -1225,6 +1281,18 @@ function togglePrompts(){
   document.getElementById("prompts-list").replaceChildren(...promptButtons(()=>d.close()));
   d.showModal?.(); d.querySelector('[aria-current="true"]')?.focus();
 }
+// The MCP servers called so far (opened from the MCP column or box): the latest first, with what was called on each
+function toggleServers(){
+  const d=document.getElementById("servers");
+  if(d.open){ d.close(); return; }
+  document.getElementById("servers-list").replaceChildren(...MCP_SEEN.slice().reverse().map((x,k)=>el("div",{class:"gserver"+(k===0?" now":"")},
+    el("b",{},x.name),
+    el("span",{class:"meta"},t("ui.serverMeta",{transport:x.transport, n:x.calls})),
+    el("div",{class:"tools"},...[...x.tools].map(([name,c])=>el("code",{},c>1?`${name} ×${c}`:name))))));
+  d.showModal?.();
+}
+document.getElementById("servers-close").onclick=toggleServers;
+document.getElementById("servers").addEventListener("click",e=>{ if(e.target===e.currentTarget) toggleServers(); });
 document.getElementById("prompt-btn").onclick=togglePrompts;
 document.getElementById("prompts-close").onclick=togglePrompts;
 document.getElementById("prompts").addEventListener("click",e=>{ if(e.target===e.currentTarget) togglePrompts(); });
@@ -1325,7 +1393,7 @@ function gotoLlm(s, dir){
 }
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.("input,textarea,select")) return;
-  if(document.getElementById("prompts").open) return; // the prompt list is a modal dialog: it handles its own keys
+  if(document.getElementById("prompts").open || document.getElementById("servers").open) return; // the prompt list is a modal dialog: it handles its own keys
   if(e.key==="?"){ e.preventDefault(); toggleHelp(); return; }
   if(document.getElementById("help").open) return; // the other shortcuts wait while the dialog is open
   // A focused button/summary/link uses Space and Enter itself
