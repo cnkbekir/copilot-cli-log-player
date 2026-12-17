@@ -28,7 +28,7 @@ Copilot'ın "nasıl çalıştığını" anlatan şemalar genelde temsilîdir. Oy
 
 - **Üstte akış, altta gerçek metin.** Sütun başlıkları sabit; her adımda alt panelde logda ne yazıyorsa o görünür.
 - **LLM'e giden mesajın kendisi.** Her LLM çağrısında modele giden mesaj listesi sırasıyla gösterilir; o çağrıda yeni eklenenler sarıyla işaretlenir.
-- **Cache ve kredi.** Her çağrıda girdinin ne kadarının cache'ten okunduğu, çağrının AI kredisi maliyeti ve dolar karşılığı, istenirse aylık hakkınızın ne kadarı olduğu, prompt başına premium istek sayısı.
+- **Cache ve kredi.** Her çağrıda girdinin ne kadarının cache'ten okunduğu, çağrının AI kredisi maliyeti ve dolar karşılığı, istenirse aylık hakkınızın ne kadarı olduğu, prompt başına premium istek sayısı. Prompt listesinde her prompt'un AI kredisi ve oturumun toplamı yazar; geri dönen adımda ne kadar sürdüğü görünür (LLM'in yanıtı, tool'un çalışması).
 - **Token dökümü.** Girdinin ne kadarı system prompt, ne kadarı tool tanımları, ne kadarı konuşma geçmişi; system prompt'un bölümleri (copilot-instructions.md, AGENTS.md, skill listesi…).
 - **5 seviye, basitten zora.** Seviye değiştirince aynı adımda kalırsınız; ayrıntı açılır veya kapanır.
 - **Sunum modu.** Tam ekran, büyük yazı, açık/koyu tema, alt paneli gizleme.
@@ -141,7 +141,7 @@ Adres sayfayı da izler: adım değiştikçe adresteki `example`, `level` ve `st
 |---|---|---|
 | 1 · LLM ile konuşma | Geliştirici, Copilot CLI, LLM | İstek → LLM → yanıt. System prompt tek satır "gizli system prompt" olarak görünür. |
 | 2 · Agent loop | + Tools | tool_call → tool → sonuç → tekrar LLM. Skill / VS Code / MCP tool'ları ve subagent'lar da "Tools" sütununda. |
-| 3 · Context | (aynı) | Token çubuğu, cache kullanımı, AI kredisi maliyeti, system prompt'un bölümleri, CLI'ın prompt'a eklediği metinler, modelin düşünce özeti |
+| 3 · Context | (aynı) | Token çubuğu, cache kullanımı, AI kredisi maliyeti, LLM'in ve her tool'un ne kadar sürdüğü, system prompt'un bölümleri, CLI'ın prompt'a eklediği metinler, modelin düşünce özeti |
 | 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | SKILL.md'nin yüklenmesi, `tool_search_tool`, MCP sunucusu (kutu son çağrılan sunucunun adını gösterir; birden fazlaysa sayılı bir yığın olur, tıklayınca hepsi tool'larıyla listelenir), subagent'ın kendi görevi ve LLM çağrıları |
 | 5 · Hooks & dahası | + Hooks, Yan LLM | Tüm hook'lar (girdi/çıktı), ana modelden ayrı çalışan küçük modeller |
 
@@ -158,7 +158,7 @@ Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden 
 | `Home` `End` | İlk / son adım |
 | `1` – `5` | Seviye |
 | `P` | Sonraki prompt; üstteki prompt düğmesi hepsinin listesini açar |
-| `/` | Oturumda ara: adımlar, mesajlar, tool çıktısı (prompt listesinin üstündeki alan) |
+| `/` | Oturumda ara: adımlar, mesajlar, tool çıktısı (prompt listesinin üstündeki alan); aranan sözcükler açılan adımda işaretlenir |
 | `G` | Görünüm: sequence diagram ↔ harita |
 | `F` | Sunum modu (tam ekran + büyük yazı) |
 | `+` `−` | Sunum modunda yazı boyutu |
@@ -197,7 +197,7 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 ## Sınırlar
 
 - `events.jsonl` biçimi GitHub tarafından belgelenmemiştir ve sürümle değişebilir. Copilot CLI `1.0.114` ve VS Code'un yazdığı bir `1.0.122` loguyla test edildi; daha eski sürümlerde hook, skill ve MCP olayları bulunmayabilir.
-- Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Paralel tool çağrıları ve reddedilen tool çağrıları henüz yalnızca uydurma bir logla denendi.
+- Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Tek yanıtta gelen birden çok tool çağrısı ve izin verilmediği için reddedilen tool çağrıları (onaylayacak kimse yok ya da bir ret kuralı) gerçek bir `1.0.128` loguyla test edildi; etkileşimli oturumda elle verilen onay henüz görülmedi.
 - `/replay` betikleri macOS'ta ve Windows'ta (`replay.ps1`, Windows PowerShell 5.1) denendi. BT'nin Group Policy ile PowerShell çalıştırma politikası dayattığı makinelerde betik çalışmayabilir.
 
 ## Dosyalar

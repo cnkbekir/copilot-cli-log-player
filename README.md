@@ -28,7 +28,7 @@ Diagrams that explain "how Copilot works" are usually illustrative. Yet Copilot 
 
 - **Flow on top, real text below.** Column headers stay put; at every step the bottom panel shows exactly what the log says.
 - **The actual messages sent to the LLM.** For every LLM call, the list of messages sent to the model, in order; what was added in that call is highlighted.
-- **Cache and credits.** For every call: how much of the input was read from the cache, the cost in AI credits and dollars, optionally its share of your monthly allowance, and premium requests per prompt.
+- **Cache and credits.** For every call: how much of the input was read from the cache, the cost in AI credits and dollars, optionally its share of your monthly allowance, and premium requests per prompt. The prompt list shows each prompt's AI credits and the session's total; a step that comes back says how long it took (the LLM's reply, a tool's run).
 - **Token breakdown.** How much of the input is the system prompt, tool definitions and conversation history; the sections of the system prompt (copilot-instructions.md, AGENTS.md, the skill list…).
 - **5 levels, simple to advanced.** Changing the level keeps you on the same step; detail opens or closes.
 - **Presentation mode.** Full screen, large text, light/dark theme, hideable bottom panel.
@@ -146,7 +146,7 @@ Switch with the `G` key or the button at the top; the selected step and the bott
 |---|---|---|
 | 1 · Talking to the LLM | Developer, Harness, LLM | Request → LLM → reply. The system prompt shows as one line, "hidden system prompt". |
 | 2 · Agent loop | + Tools | tool_call → tool → result → LLM again. Skill / VS Code / MCP tools and subagents also go in the "Tools" column. |
-| 3 · Context | (same) | Token bar, cache use, AI-credit cost, sections of the system prompt, text the CLI adds to the prompt, the model's reasoning summary |
+| 3 · Context | (same) | Token bar, cache use, AI-credit cost, how long the LLM and each tool took, sections of the system prompt, text the CLI adds to the prompt, the model's reasoning summary |
 | 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | Loading SKILL.md, `tool_search_tool`, the MCP server (the box names the server called last; with several it becomes a stack with a count, and a click lists them with their tools), the subagent's own task and LLM calls |
 | 5 · Hooks & more | + Hooks, Side LLM | Every hook (input/output), small models that run apart from the main model |
 
@@ -163,7 +163,7 @@ The first time the page is opened in a browser, a short guide comes up by itself
 | `Home` `End` | First / last step |
 | `1` – `5` | Level |
 | `P` | Next prompt; the prompt button at the top opens the list of all of them |
-| `/` | Search the session: steps, messages, tool output (the field at the top of the prompt list) |
+| `/` | Search the session: steps, messages, tool output (the field at the top of the prompt list); the words are marked in the step that is opened |
 | `G` | View: sequence diagram ↔ map |
 | `F` | Presentation mode (full screen + large text) |
 | `+` `−` | Text size in presentation mode |
@@ -202,7 +202,7 @@ The generated HTML carries the **real content** of the log: tool output (e.g. `l
 ## Limits
 
 - The `events.jsonl` format is not documented by GitHub and may change between versions. Tested with Copilot CLI `1.0.114` and a `1.0.122` log written by VS Code; older versions may lack hook, skill and MCP events.
-- Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Parallel and rejected tool calls have only been tried with a made-up log.
+- Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Several tool calls in one reply, and tool calls refused for lack of permission (nobody to approve, or a deny rule), were tested with a real `1.0.128` log; an approval given by hand in an interactive session was not seen yet.
 - The `/replay` scripts have been tested on macOS and Windows (`replay.ps1`, Windows PowerShell 5.1). On machines where IT enforces a PowerShell execution policy through Group Policy, the script may not run.
 
 ## Files
