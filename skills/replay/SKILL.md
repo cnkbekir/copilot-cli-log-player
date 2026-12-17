@@ -30,4 +30,4 @@ Reply in the user's language (English or Turkish, whichever they wrote in). The 
 
 ## Privacy note
 
-The page contains the whole session log (prompts, file contents, command output). If the user wants to share the page with someone, remind them of this.
+The page contains the whole session log (prompts, file contents, command output). If the user wants to share the page with someone, remind them of this. API keys and tokens in well-known formats are written as `[REDACTED]` (`--no-redact` keeps them); nothing else is masked.

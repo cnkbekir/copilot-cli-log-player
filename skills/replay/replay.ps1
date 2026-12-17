@@ -9,6 +9,7 @@
 #   ... -File replay.ps1 <events.jsonl> [2,5] a given log file
 #   ... -File replay.ps1 --sessions           lists the last 10 sessions
 #   ... -File replay.ps1 ... --no-open        doesn't open the page, only prints its path
+#   ... -File replay.ps1 ... --no-redact      keeps likely secrets (keys, tokens); by default they become [REDACTED]
 #
 # The page is written to ~\.copilot\replay\<session-id>.html (version 0.3 and earlier wrote to
 # ~\.copilot\oynatici\). The Turkish option names --oturumlar and --acma still work.
@@ -46,10 +47,11 @@ function Get-Sessions {
     Where-Object { $_ } | Sort-Object LastWriteTime -Descending
 }
 
-$Open = $true; $Log = $null; $Prompts = $null
+$Open = $true; $Redact = $true; $Log = $null; $Prompts = $null
 foreach ($a in $args) {
   $a = [string]$a
   if ($a -eq '--no-open' -or $a -eq '--acma') { $Open = $false }
+  elseif ($a -eq '--no-redact') { $Redact = $false }
   elseif ($a -eq '--sessions' -or $a -eq '--oturumlar') {
     Get-Sessions | Select-Object -First 10 | ForEach-Object {
       $id = $_.Directory.Name
@@ -57,7 +59,7 @@ foreach ($a in $args) {
     }
     exit 0
   }
-  elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 14 -Encoding UTF8 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
+  elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 15 -Encoding UTF8 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
   elseif ($a -match '^\d+([,-]\d+)*$') { $Prompts = $a }
   elseif (Test-Path -LiteralPath $a -PathType Leaf) { $Log = (Resolve-Path -LiteralPath $a).Path }
   else {
@@ -93,6 +95,7 @@ $Settings = '{"home": ' + (ConvertTo-JsonText $HOME)
 if ($Prompts) { $Settings += ', "prompts": ' + (ConvertTo-JsonText $Prompts) }
 $Name = Get-Field $LogDir 'name'
 if ($Name) { $Settings += ', "session": ' + (ConvertTo-JsonText $Name) }
+if (-not $Redact) { $Settings += ', "redact": false' }
 $Settings += '}'
 
 # Language files (locales/<lang>.json): embedded as {"en": <en.json>, "tr": <tr.json>}
@@ -104,11 +107,37 @@ $LangsJson = '{' + (@($Langs) -join ', ') + '}'
 # Replace the marker lines with the files. In JSON "<" can only occur inside a string; writing it as \u003c
 # doesn't change the value, but a "</script>" or "<!--" in the log can't break the page.
 $Esc = '\u003c'
+
+# Likely secrets (keys, tokens, private keys, passwords in URLs) in the log are written as [REDACTED] before embedding.
+# The table is the same as SECRETS in copilot_log_parser.js and in replay.sh: pattern, shortest and longest match
+# (0 = no limit), text kept before and after. [regex]::Replace is case-sensitive, unlike the -replace operator.
+$Secrets = @(
+  @('-----BEGIN [A-Z ]*PRIVATE KEY-----[^"]*-----END [A-Z ]*PRIVATE KEY-----', 0, 0, '', ''),
+  @('gh[pousr]_[A-Za-z0-9]+', 40, 0, '', ''),
+  @('github_pat_[A-Za-z0-9_]+', 40, 0, '', ''),
+  @('sk-(ant|proj|svcacct)-[A-Za-z0-9_-]+', 30, 0, '', ''),
+  @('sk-[A-Za-z0-9]+', 35, 0, '', ''),
+  @('(AKIA|ASIA)[0-9A-Z]+', 20, 20, '', ''),
+  @('AIza[0-9A-Za-z_-]+', 39, 39, '', ''),
+  @('xox[abprs]-[A-Za-z0-9-]+', 24, 0, '', ''),
+  @('eyJ[A-Za-z0-9_-]+[.]eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+', 40, 0, '', ''),
+  @('://[^/ :@"\\]+:[^/ :@"\\]+@', 0, 0, '://', '@')
+)
+function Hide-Secrets($s) {
+  foreach ($r in $Secrets) {
+    $min = $r[1]; $max = $r[2]; $pre = $r[3]; $post = $r[4]
+    $s = [regex]::Replace($s, $r[0], [System.Text.RegularExpressions.MatchEvaluator] {
+      param($m)
+      if (($min -and $m.Length -lt $min) -or ($max -and $m.Length -gt $max)) { $m.Value } else { $pre + '[REDACTED]' + $post }
+    })
+  }
+  return $s
+}
 $sb = New-Object System.Text.StringBuilder
 foreach ($line in (Read-Text $Template) -split "`n") {
   $t = $line.TrimEnd("`r")
   if ($t -eq '//__PARSER__') { [void]$sb.Append((Read-Text $Parser)).Append("`n") }
-  elseif ($t -eq '//__EVENTS__') { [void]$sb.Append((Read-Text $Log).Replace('<', $Esc)).Append("`n") }
+  elseif ($t -eq '//__EVENTS__') { $logText = Read-Text $Log; if ($Redact) { $logText = Hide-Secrets $logText }; [void]$sb.Append($logText.Replace('<', $Esc)).Append("`n") }
   elseif ($t -eq '//__SETTINGS__') { [void]$sb.Append($Settings.Replace('<', $Esc)).Append("`n") }
   elseif ($t -eq '//__LANGS__') { [void]$sb.Append($LangsJson.Replace('<', $Esc)).Append("`n") }
   else { [void]$sb.Append($line).Append("`n") }

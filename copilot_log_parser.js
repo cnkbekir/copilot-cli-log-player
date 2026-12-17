@@ -215,17 +215,55 @@
     return v;
   }
 
-  /** events.jsonl text → list of events (broken lines are skipped) */
-  function read(text) {
+  // ---------- Masking likely secrets ----------
+
+  /** Keys and tokens that may sit in tool output or in a prompt: [pattern, shortest match, longest match, kept before, kept after]
+      (0 = no limit). A match outside the limits is left alone. The patterns use no counted repetition and no word boundary
+      on purpose: replay.sh (awk) and replay.ps1 carry the same table and must mask exactly the same text, because the page
+      built by the plugin embeds the raw log. If you change a row, change it in all three; the smoke test compares
+      this function with replay.sh. Only well-known formats are listed; this is not a guarantee that a page is safe to share. */
+  const SECRET_ROWS = [
+    ["-----BEGIN [A-Z ]*PRIVATE KEY-----[^\"]*-----END [A-Z ]*PRIVATE KEY-----", 0, 0, "", ""],
+    ["gh[pousr]_[A-Za-z0-9]+", 40, 0, "", ""],
+    ["github_pat_[A-Za-z0-9_]+", 40, 0, "", ""],
+    ["sk-(ant|proj|svcacct)-[A-Za-z0-9_-]+", 30, 0, "", ""],
+    ["sk-[A-Za-z0-9]+", 35, 0, "", ""],
+    ["(AKIA|ASIA)[0-9A-Z]+", 20, 20, "", ""],
+    ["AIza[0-9A-Za-z_-]+", 39, 39, "", ""],
+    ["xox[abprs]-[A-Za-z0-9-]+", 24, 0, "", ""],
+    ["eyJ[A-Za-z0-9_-]+[.]eyJ[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+", 40, 0, "", ""],
+    ["://[^/ :@\"\\\\]+:[^/ :@\"\\\\]+@", 0, 0, "://", "@"],
+  ];
+  const SECRETS = SECRET_ROWS.map(([re, min, max, pre, post]) => [new RegExp(re, "g"), min, max, pre, post]);
+  const MASK = "[REDACTED]";
+
+  /** redact: replaces likely secrets in a raw log line with [REDACTED]. `count.n` (optional) is raised per replacement. */
+  function redact(text, count) {
+    for (const [re, min, max, pre, post] of SECRETS) {
+      text = text.replace(re, (m) => {
+        if ((min && m.length < min) || (max && m.length > max)) return m;
+        if (count) count.n++;
+        return pre + MASK + post;
+      });
+    }
+    return text;
+  }
+
+  /** read: events.jsonl text → list of events (broken lines are skipped). Likely secrets are masked first (options.redact === false keeps them);
+      the number of masked places is in the `redacted` property of the returned list. */
+  function read(text, options) {
     const events = [];
+    const count = { n: 0 }, mask = !(options && options.redact === false);
     for (let line of String(text).replace(/^﻿/, "").split(/\r\n|\r|\n/)) {
       line = strip(line);
       if (!line) continue;
+      if (mask) line = redact(line, count);
       try {
         const e = JSON.parse(line, revive);
         if (isDict(e)) events.push(e);
       } catch (_) { /* partial or broken line */ }
     }
+    events.redacted = count.n;
     return events;
   }
 
@@ -1066,7 +1104,7 @@
     return m ? m[1].split("\\\\").join("\\") : "";
   }
 
-  const API = { read, splitPrompts, build, shorten, clean, systemSections, skillGroups, selectPrompts, list, findHome, KNOWN_EVENTS };
+  const API = { read, redact, SECRET_ROWS, splitPrompts, build, shorten, clean, systemSections, skillGroups, selectPrompts, list, findHome, KNOWN_EVENTS };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.CopilotParser = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

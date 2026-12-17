@@ -187,6 +187,8 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 Üretilen HTML, logdaki **gerçek içeriği** taşır: tool çıktıları (ör. `ls -la` → kullanıcı adı, dosya adları), skill ve MCP yanıtları, modelin düşünce özeti. Ev dizini yolu `~` ile değiştirilir; geri kalanı olduğu gibi kalır. Sistem prompt'unun (copilot-instructions.md, AGENTS.md) yalnızca bölüm adları ve boyutları gösterilir, metni gösterilmez. Şirket ortamında üretilen dosyaları paylaşmadan önce içeriğini kontrol edin.
 
+**Olası gizli anahtarlar maskelenir.** Bilinen biçimlerdeki API anahtarları ve token'lar (GitHub, OpenAI, Anthropic, AWS, Google, Slack), JWT'ler, private key blokları ve URL içindeki parolalar hem sayfada hem `/replay`'in gömdüğü logda `[REDACTED]` olarak yazılır. Yalnızca bu biçimler tanınır: düz yazılmış bir parola, müşteri adı ya da iç ağ adresi tanınmaz. `--no-redact` (Node üreticisi ve iki betik) hepsini olduğu gibi bırakır.
+
 **`/replay` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Node üreticisini (`node copilot_log_player.mjs`) kullanın.
 
 ## Sınırlar

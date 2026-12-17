@@ -449,3 +449,106 @@ describe("Language files (locales/*.json) and the formatter", () => {
     assert.deepEqual([...left], []);
   });
 });
+describe("Likely secrets are masked", () => {
+  // Built from pieces so that no secret scanner takes the samples for real keys
+  const GH = "gh" + "p_" + "a1B2".repeat(9), AWS = "AKI" + "A" + "B2C3".repeat(4), JWT = ["eyJ" + "hbGci".repeat(3), "eyJ" + "zdWIi".repeat(3), "c2ln".repeat(4)].join(".");
+  const KEY = "-----BEGIN RSA PRIVATE " + "KEY-----\\nMIIEabc+/=\\n-----END RSA PRIVATE " + "KEY-----";
+  const SAMPLES = [
+    [`token ${GH} here`, "token [REDACTED] here"],
+    ["github_" + "pat_" + "x_9".repeat(14), "[REDACTED]"],
+    ["sk-" + "ant-" + "api03-" + "aB-_9".repeat(6), "[REDACTED]"],
+    ["sk-" + "p9Q".repeat(12), "[REDACTED]"],
+    [`id=${AWS};`, "id=[REDACTED];"],
+    ["AIz" + "a" + "Sy_-9".repeat(7), "[REDACTED]"],
+    ["xox" + "b-" + "12-ab".repeat(5), "[REDACTED]"],
+    [`Bearer ${JWT}`, "Bearer [REDACTED]"],
+    [`pem ${KEY} end`, "pem [REDACTED] end"],
+    ["postgres://admin:s3cr3t@db.example.com:5432/app", "postgres://[REDACTED]@db.example.com:5432/app"],
+    [`${GH} and https://u:p@h/x`, "[REDACTED] and https://[REDACTED]@h/x"],
+  ];
+  // Look-alikes that must stay as they are
+  const PLAIN = [
+    "risk-assessment-procedure-document-for-the-new-team", "gh" + "p_short", AWS + "B2C3D4", "sk-" + "short",
+    "http://localhost:3000/@scope/package", "git@github.com:owner/repo.git", "see https://example.com/a:b@c", "eyJhbGciOiJIUzI1NiJ9",
+  ];
+  const line = (text) => JSON.stringify({ type: "user.message", data: { content: text } });
+
+  test("the parser masks the known formats and leaves look-alikes", () => {
+    for (const [text, masked] of SAMPLES) {
+      assert.equal(P.redact(text), masked);
+      assert.equal(P.redact(masked), masked, "masking twice changes nothing");
+    }
+    for (const text of PLAIN) assert.equal(P.redact(text), text);
+    const text = SAMPLES.map(([s]) => line(s)).join("\n");
+    const events = P.read(text);
+    assert.deepEqual(events.map((e) => e.data.content), SAMPLES.map(([, m]) => m.replaceAll("\\n", "\n")));
+    assert.equal(events.redacted, SAMPLES.length + 1);
+    const kept = P.read(text, { redact: false });
+    assert.equal(kept[0].data.content, SAMPLES[0][0]);
+    assert.equal(kept.redacted, 0);
+  });
+
+  test("the builder masks, and --no-redact keeps", () => {
+    const [d, done] = tempDir();
+    try {
+      let seen = false;
+      const log = read(DEMO).split("\n").map((l) => {
+        if (seen || !l.includes("user.message")) return l;
+        const e = JSON.parse(l);
+        if (e.type !== "user.message") return l;
+        seen = true;
+        for (const k of ["content", "transformedContent"]) if (typeof e.data[k] === "string") e.data[k] += ` ${GH}`;
+        return JSON.stringify(e);
+      }).join("\n");
+      assert.ok(seen);
+      writeFileSync(join(d, "e.jsonl"), log);
+      const run = (...args) => spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), join(d, "e.jsonl"), "-o", join(d, "o.html"), ...args], { encoding: "utf8" });
+      const a = run();
+      assert.equal(a.status, 0, a.stderr);
+      assert.match(a.stderr, /likely secret/);
+      assert.ok(!read(join(d, "o.html")).includes(GH));
+      assert.ok(read(join(d, "o.html")).includes("[REDACTED]"));
+      const b = run("--no-redact");
+      assert.equal(b.status, 0, b.stderr);
+      assert.ok(read(join(d, "o.html")).includes(GH));
+    } finally {
+      done();
+    }
+  });
+
+  test("replay.sh and replay.ps1 carry the parser's table", () => {
+    const rows = P.SECRET_ROWS.map((r) => JSON.stringify(r));
+    const sh = [...read(join(ROOT, "skills", "replay", "replay.sh")).matchAll(/^ {4}s = mask\(s, "((?:[^"\\]|\\.)*)", (\d+), (\d+), "([^"]*)", "([^"]*)"\)$/gm)]
+      .map((m) => JSON.stringify([m[1].replace(/\\(.)/g, "$1"), +m[2], +m[3], m[4], m[5]]));
+    assert.deepEqual(sh, rows);
+    const ps = [...read(join(ROOT, "skills", "replay", "replay.ps1")).matchAll(/^ {2}@\('([^']*)', (\d+), (\d+), '([^']*)', '([^']*)'\),?$/gm)]
+      .map((m) => JSON.stringify([m[1], +m[2], +m[3], m[4], m[5]]));
+    assert.deepEqual(ps, rows);
+  });
+
+  const SH = ["/bin/sh", "/usr/bin/sh"].find(existsSync);
+  test("replay.sh masks the embedded log the same way", { skip: !SH && "no sh" }, () => {
+    const [d, done] = tempDir();
+    try {
+      mkdirSync(join(d, "session-state"));
+      const lines = [...SAMPLES.map(([s]) => s), ...PLAIN].map(line);
+      writeFileSync(join(d, "s.jsonl"), lines.join("\n") + "\n");
+      const sh = (...args) => spawnSync(SH, [join(ROOT, "skills", "replay", "replay.sh"), join(d, "s.jsonl"), "--no-open", ...args], { encoding: "utf8", env: { ...process.env, COPILOT_HOME: d } });
+      const page = (r) => {
+        assert.equal(r.status, 0, r.stderr);
+        const html = read(r.stdout.trim());
+        return [/id="events">\n([\s\S]*?)<\/script>/.exec(html)[1].split("\n").filter((x) => x.trim()), JSON.parse(/id="settings">\n([\s\S]*?)\n<\/script>/.exec(html)[1])];
+      };
+      const [masked, cfg] = page(sh());
+      assert.deepEqual(masked, lines.map((l) => P.redact(l)));
+      assert.ok(!masked.join("\n").includes(GH));
+      assert.equal(cfg.redact, undefined);
+      const [kept, cfg2] = page(sh("--no-redact"));
+      assert.deepEqual(kept, lines);
+      assert.equal(cfg2.redact, false);
+    } finally {
+      done();
+    }
+  });
+});
+

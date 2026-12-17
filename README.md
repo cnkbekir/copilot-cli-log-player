@@ -192,6 +192,8 @@ The list of messages sent to the LLM is not a single event in the log; it is reb
 
 The generated HTML carries the **real content** of the log: tool output (e.g. `ls -la` → user name, file names), skill and MCP replies, the model's reasoning summary. The home directory path is replaced with `~`; everything else stays as it is. For the system prompt (copilot-instructions.md, AGENTS.md) only section names and sizes are shown, not the text. Check the content before sharing files made in a company setting.
 
+**Likely secrets are masked.** API keys and tokens in well-known formats (GitHub, OpenAI, Anthropic, AWS, Google, Slack), JWTs, private key blocks and passwords inside URLs are written as `[REDACTED]`, both on the page and in the log that `/replay` embeds. Only these formats are recognized: a password in plain words, a customer name or an internal address is not. `--no-redact` (the Node generator and both scripts) keeps everything.
+
 **A page made with `/replay` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Node generator (`node copilot_log_player.mjs`).
 
 ## Limits

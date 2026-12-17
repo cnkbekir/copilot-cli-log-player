@@ -540,7 +540,7 @@ function dataFromEvents(){
   let cfg={};
   try{ cfg=JSON.parse(document.getElementById("settings").textContent.replace("//__SETTINGS__","")||"{}"); }catch(e){}
   const text=raw.textContent.replace("//__EVENTS__","");
-  const d=P.build(P.read(text), cfg.monthlyCredits||null, {home: cfg.home||P.findHome(text)});
+  const d=P.build(P.read(text, {redact: cfg.redact!==false}), cfg.monthlyCredits||null, {home: cfg.home||P.findHome(text), client: cfg.client});
   delete d.warnings;
   if(cfg.prompts){ const s=P.selectPrompts(d.prompts, cfg.prompts); if(s.length) d.prompts=s; }
   d.title=cfg.title||{k:"title.default"};
