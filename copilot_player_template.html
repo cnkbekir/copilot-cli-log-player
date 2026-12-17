@@ -703,6 +703,10 @@ function fitHeader(){
   if(over() || (!presenting && h1.clientWidth<60)){ H.classList.remove("no-labels"); H.classList.add("wrap"); }
 }
 window.addEventListener("resize",fitHeader);
+// The map's row distance depends on the area it gets: draw it again when the window or the bottom panel changes size
+let mapTimer=0;
+function remap(){ if(ui.view!=="map") return; cancelAnimationFrame(mapTimer); mapTimer=requestAnimationFrame(()=>{ const s=steps(); const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));}); MCP_SEEN=mcpSeen(s); renderMap(s, ORDER.filter(x=>used.has(x))); }); }
+window.addEventListener("resize",remap);
 function setLevel(l){
   const cur = steps()[st.i];
   st.lvl=l;
@@ -798,6 +802,36 @@ const MAP = {
   host:[250,520],  tools:[470,520], skill:[690,520], mcp:[910,520], agent:[1130,520],
 };
 const HW=95, HH=40; // half the width and half the height of a box
+// The rows' distance follows the room the map has: with the bottom panel open the area is wide and short, and the fixed
+// distance left the boxes small. The rows move closer (never closer than ROW_MIN) so the drawing fills the area.
+const MAP_ROW = Object.fromEntries(Object.entries(MAP).map(([id,[,y]])=>[id, y<200?0:y<400?1:2]));
+const ROW_MAX=210, ROW_MIN=130, PAD_X=40, PAD_Y=50;
+const MAP_X = Object.fromEntries(Object.entries(MAP).map(([id,[x]])=>[id,x])); // the places as designed, with every box in use
+function underneath(edges, lanes){ // is there an arrow that goes around under a box in its own row?
+  for(const k of edges){ const [a,b]=k.split(">"); if(MAP_ROW[a]!==MAP_ROW[b]) continue;
+    const lo=Math.min(MAP[a][0],MAP[b][0]), hi=Math.max(MAP[a][0],MAP[b][0]);
+    if(lanes.some(id=>id!==a && id!==b && MAP_ROW[id]===MAP_ROW[a] && MAP[id][0]>lo && MAP[id][0]<hi)) return true; }
+  return false;
+}
+function layoutMap(S, lanes, edges){
+  // The bottom row closes its gaps: the boxes in use stand side by side, Tools under the harness (without Tools, centred
+  // under it). A prompt with a subagent but no skill or MCP call would otherwise be drawn far wider than it is.
+  const low=ORDER.filter(id=>MAP_ROW[id]===2).sort((a,b)=>MAP_X[a]-MAP_X[b]).filter(id=>lanes.includes(id));
+  const at=low.includes("tools") ? low.indexOf("tools") : (low.length-1)/2;
+  low.forEach((id,k)=>{ MAP[id][0]=MAP_X.cli+(k-at)*220; });
+  const xs=lanes.map(id=>MAP[id][0]), rows=lanes.map(id=>MAP_ROW[id]);
+  const minX=Math.min(...xs)-HW-PAD_X, maxX=Math.max(...xs)+HW+PAD_X;
+  const r0=Math.min(...rows), r1=Math.max(...rows), extra=underneath(edges,lanes)?60:0;
+  const box=S.getBoundingClientRect();
+  let gap=ROW_MAX;
+  if(r1>r0 && box.width>0 && box.height>0){
+    const wantH=(maxX-minX)*box.height/box.width;
+    gap=Math.min(ROW_MAX,Math.max(ROW_MIN,(wantH-2*HH-2*PAD_Y-extra)/(r1-r0)));
+  }
+  for(const id in MAP) MAP[id][1]=90+MAP_ROW[id]*gap;
+  const minY=90+r0*gap-HH-PAD_Y, maxY=90+r1*gap+HH+PAD_Y+extra;
+  S.setAttribute("viewBox",`${minX} ${minY.toFixed(1)} ${maxX-minX} ${(maxY-minY).toFixed(1)}`);
+}
 const shortSub = t => t.length>26 ? t.slice(0,25)+"…" : t; // keep the subtitle inside the box (the full text is in the panel)
 // 25010 → "25K tokens"; small numbers as they are (the exact value is in the bottom panel)
 const shortTokens = n => n>=1000 ? t("num.kTokens",{n:Math.round(n/1000)}) : t("num.tokens",{n});
@@ -866,11 +900,8 @@ function renderMap(s, lanes){
   // Every directed edge in this prompt (at this level): all computed up front so the layout doesn't change from step to step
   const keyOf=y=>`${lane(y.from)}>${lane(y.to)}`;
   const all=new Set(s.filter(y=>lane(y.from)!==lane(y.to)).map(keyOf));
+  layoutMap(S, lanes, all); // before the ports: they compare the rows' heights
   const portX=ports(all);
-  const pad=70;
-  const xs=lanes.map(id=>MAP[id][0]), ys=lanes.map(id=>MAP[id][1]);
-  const minX=Math.min(...xs)-HW-pad, maxX=Math.max(...xs)+HW+pad, minY=Math.min(...ys)-HH-pad, maxY=Math.max(...ys)+HH+pad;
-  S.setAttribute("viewBox",`${minX} ${minY} ${maxX-minX} ${maxY-minY}`);
   S.setAttribute("preserveAspectRatio","xMidYMid meet");
   const defs=sv("defs");
   S.replaceChildren(defs);
@@ -1463,7 +1494,7 @@ function applyPanelH(){ if(ui.panelHeight) document.documentElement.style.setPro
 (function(){
   const R=document.getElementById("resizer");
   const clamp=v=>Math.min(80,Math.max(15,v));
-  const set=v=>{ ui.panelHeight=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelHeight)); fitCtxHead(); };
+  const set=v=>{ ui.panelHeight=Math.round(clamp(v)); applyPanelH(); R.setAttribute("aria-valuenow",String(ui.panelHeight)); fitCtxHead(); remap(); };
   R.setAttribute("aria-valuemin","15"); R.setAttribute("aria-valuemax","80");
   // The value before the first resize: the saved height, or the default in the style sheet (44vh; 38vh while presenting)
   R.setAttribute("aria-valuenow",String(ui.panelHeight||(document.documentElement.classList.contains("present")?38:44)));
