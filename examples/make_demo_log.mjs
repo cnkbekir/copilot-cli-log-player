@@ -395,7 +395,47 @@ llmCall(0, "The subagent finished the report: there are **4 TODO/FIXME** comment
   + "I can fix that one first if you like.", [], { outTokens: 70, thinkMs: 2200 });
 emit("assistant.turn_end", { turnId: "0" });
 hook("agentStop", { stopReason: "end_turn" });
-checkpoint(premium + 1);
+premium += 1;
+checkpoint(premium);
+
+// 5) /compact, then a question: the harness has the LLM summarize the conversation, and the next call gets the summary
+// instead of the earlier messages. The two events follow a real log (Copilot CLI 1.0.125, /compact). The summarizing
+// call has no session.usage_record; its tokens and cost are inside session.compaction_complete.
+wait(15000);
+const SUMMARY = "<overview>\nThe user is working on the todo-app project: they ran the tests, asked for a UI change with the project's "
+  + "component library, and had a subagent list the TODO and FIXME comments.\n</overview>\n\n<history>\n"
+  + "1. The user said hello.\n2. The user asked to run the tests; they passed.\n"
+  + "3. The user asked for a UI change; the react-ui skill and the ui-docs and issues MCP servers were used.\n"
+  + "4. The user asked for a TODO report; a background subagent found 4 entries.\n</history>\n\n<work_done>\n"
+  + "- Tests run, all green.\n- TODO report written (4 entries).\n</work_done>\n\n<next_steps>\n"
+  + "- Fix the fixed timeout in src/api/client.ts:17 if the user agrees.\n</next_steps>\n\n"
+  + "<checkpoint_title>Tests, UI change and TODO report</checkpoint_title>";
+{
+  const attempt = randomUUID();
+  const convTok = round(convChars / CHARS_PER_TOKEN), before = SYS_TOKENS + TOOL_TOKENS + convTok;
+  const nMsg = events.filter((e) => !e.agentId && ["user.message", "assistant.message", "tool.execution_complete"].includes(e.type)).length;
+  const base = { compactionAttemptId: attempt, systemTokens: SYS_TOKENS, toolDefinitionsTokens: TOOL_TOKENS, tokenLimit: MAX_PROMPT, trigger: "manual", execution: "direct" };
+  emit("session.compaction_start", { ...base, model: MODEL, conversationTokens: convTok, currentTokens: before }, 30);
+  const sumTok = round(L(SUMMARY) / CHARS_PER_TOKEN);
+  const counts = { input: before, cache_read: 0, cache_write: 0, output: sumTok };
+  const nano = Object.keys(counts).reduce((a, k) => a + counts[k] * PRICE[k], 0);
+  totalNano += nano;
+  emit("session.compaction_complete", { ...base, success: true, outcome: "applied", preCompactionMessagesLength: nMsg, messagesRemoved: nMsg - 2,
+    preCompactionTokens: before, postCompactionTokens: SYS_TOKENS + TOOL_TOKENS + sumTok, tokensRemoved: convTok - sumTok,
+    summaryContent: SUMMARY, conversationTokens: sumTok,
+    compactionTokensUsed: { requestCount: 1, model: MODEL, inputTokens: before, outputTokens: sumTok, cacheReadTokens: 0, cacheWriteTokens: 0,
+      copilotUsage: { totalNanoAiu: nano, tokenDetails: Object.entries(counts).map(([k, v]) =>
+        ({ tokenType: k, tokenCount: v, batchSize: 1_000_000, costPerBatch: PRICE[k] * 1_000_000, model: MODEL })) } } }, 5200);
+  checkpoint(premium);
+  convChars = L(SUMMARY);                // the conversation now starts at the summary
+  prevTin = SYS_TOKENS + TOOL_TOKENS;    // only the unchanged start of the request is still in the cache
+}
+wait(4000);
+user("what have we done so far in this session?");
+llmCall(0, "So far: the tests ran green, the UI change used the project's component library, and a subagent listed 4 TODO/FIXME comments. "
+  + "The open item is the fixed timeout in `src/api/client.ts:17`.", [], { outTokens: 48, thinkMs: 1900 });
+emit("assistant.turn_end", { turnId: "0" });
+stop();
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "demo-events.jsonl");
 writeFileSync(out, events.map((e) => json(e) + "\n").join(""), "utf8");

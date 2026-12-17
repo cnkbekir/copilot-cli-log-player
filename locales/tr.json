@@ -56,7 +56,8 @@
       "skill": "Skill içeriği: {name}",
       "skillAgain": "Skill içeriği: {name} (yeniden yüklendi)",
       "skillNotRewritten": "(Log içeriği yeniden yazmamış: {n, number, integer} karakter, {id})",
-      "notification": "Harness bildirimi (kullanıcı yazmadı)"
+      "notification": "Harness bildirimi (kullanıcı yazmadı)",
+      "summary": "Compaction özeti (önceki {n, number} mesajın yerine)"
     }
   },
   "hook": {
@@ -299,7 +300,9 @@
       "monthly": "Aylık haktan",
       "monthlyValue": "%{percent, number, ::.000} kadarı ({allowance, number, integer} kredilik aylık hak)",
       "premium": "Premium istek",
-      "premiumValue": "{n, number} (LLM çağrısı başına değil, prompt başına sayılır)"
+      "premiumValue": "{n, number} (LLM çağrısı başına değil, prompt başına sayılır)",
+      "compaction": "Compaction",
+      "compactionValue": "{credits, number, credits} AI kredisi (toplama dahil)"
     },
     "regularInput": "Normal girdi",
     "creditsUsd": "{credits, number, credits} AI kredisi (≈ {usd, number, usd} $)",
@@ -377,7 +380,8 @@
     "assistant": "LLM",
     "tool": "tool sonucu",
     "skill": "skill",
-    "hidden": "görünmeyen"
+    "hidden": "görünmeyen",
+    "summary": "özet"
   },
   "lane": {
     "user": {
@@ -498,5 +502,36 @@
     "noPrevLlm": "Bu prompt'ta önceki LLM çağrısı yok",
     "noPrompts": "Bu logda henüz bir prompt yok.",
     "noData": "Gösterilecek veri yok: log gömülmemiş."
+  },
+  "compaction": {
+    "label": "compaction",
+    "title": "Compaction: harness LLM'den konuşmayı özetlemesini ister",
+    "text": "{trigger, select, manual {Kullanıcı /compact çalıştırdı.} other {Logdaki tetikleyici: {trigger}.}} Harness konuşmayı LLM'e bir kez daha gönderir ve özet ister. Bu ayrı bir LLM çağrısıdır, ücreti diğerleri gibi ödenir.",
+    "before": "Compaction'dan önce (sayılar logdan)",
+    "row": {
+      "trigger": "Tetikleyici",
+      "context": "Context",
+      "limit": "Context window",
+      "removed": "Silinen mesaj",
+      "tokens": "Context",
+      "call": "Özetleme çağrısı"
+    },
+    "contextValue": "{total, number} token: system prompt {system, number} · tool tanımları {tools, number} · konuşma {conversation, number}",
+    "done": {
+      "label": "özet",
+      "title": "LLM özeti döndürür",
+      "text": "Harness {removed, number} mesajı sildi ve bu özeti context'e koydu. Context önce {before, number} token, sonra {after, number} token. Sonraki LLM çağrısına silinen mesajlar değil, özet gider."
+    },
+    "summary": "LLM'in yazdığı özet",
+    "result": "Sonuç (sayılar logdan)",
+    "removedValue": "{total, number} mesajdan {removed, number} tanesi",
+    "tokensValue": "{before, number} → {after, number} token",
+    "callValue": "{input, number} token girdi · {output, number} çıktı",
+    "failed": {
+      "label": "compaction başarısız",
+      "title": "Compaction tamamlanmadı",
+      "text": "Konuşma olduğu gibi kalır; sonraki LLM çağrısına bütün mesajlar yeniden gider."
+    },
+    "outcome": "Logdaki sonuç"
   }
 }

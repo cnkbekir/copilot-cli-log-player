@@ -424,6 +424,7 @@
     "instruction.update", "skill.context_delivered_ref", "subagent.deselected",
     "session.tool_baseline", "session.info",
     "subagent.configured", "subagent.selected", "session.model_change",
+    "session.compaction_start", "session.compaction_complete", "session.context_changed",
   ]);
   const KNOWN_PREFIXES = ["model."];
 
@@ -600,6 +601,10 @@
         } else if (t === "system.notification") {
           const c = g(d, "content", "") || "";
           conv.push([i, { role: "user", title: M("context.msg.notification"), text: cut(c), token: tk(L(c)) }]);
+        } else if (t === "session.compaction_complete" && g(d, "success") === true && truthy(g(d, "summaryContent"))) {
+          // Compaction: from here on the summary stands in for the messages before it (buildContext drops them)
+          const c = g(d, "summaryContent", "") || "";
+          conv.push([i, { role: "summary", title: M("context.msg.summary", { n: fl(or_(g(d, "messagesRemoved"), 0)) }), text: cut(c), token: tk(L(c)), compaction: true }]);
         }
       }
       return conv;
@@ -608,12 +613,22 @@
     const convMain = conversation(mainAll, tok);
     const encryptedMain = mainAll.filter((e) => e.type === "assistant.message" && encryptedReasoning(e.data)).map(I);
 
-    function buildContext(u, conv, encryptedIdx, cutAt, since, systemTok, systemSecs) {
-      const items = conv.filter(([i]) => i < cutAt).map(([i, it]) => Object.assign({}, it, { new: i > since }));
+    function buildContext(u, conv, encryptedIdx, cutAt, since, systemTok, systemSecs, sinceSummary = since) {
+      // After a compaction the conversation starts at its summary. Which of the earlier messages the harness kept
+      // is not in the log (only their count, messagesRemoved); the player shows the summary in place of all of them,
+      // and scaleTo() below still makes the rows add up to the measured total.
+      let from = -1;
+      for (const [i, it] of conv) if (it.compaction && i < cutAt) from = i;
+      const items = conv.filter(([i]) => i >= from && i < cutAt).map(([i, it]) => {
+        // The summary is new for the first call made after the compaction, also when that call opens the next prompt
+        const o = Object.assign({}, it, { new: i > (it.compaction ? sinceSummary : since) });
+        delete o.compaction;
+        return o;
+      });
       const tin = g(u, "inputTokens", 0);
       const toolsTok = g(u, "toolTokenCount", 0);
       const histTok = Math.max(tin - toolsTok - systemTok, 0);
-      const scaled = scaleTo(items, histTok, encryptedIdx.filter((i) => i < cutAt).length);
+      const scaled = scaleTo(items, histTok, encryptedIdx.filter((i) => i > from && i < cutAt).length);
       return {
         kind: "context", total: tin, cache_read: g(u, "cacheReadTokens", 0), tools: toolsTok,
         tool_count: g(u, "availableToolCount", 0), system: systemTok, system_sections: systemSecs,
@@ -624,13 +639,28 @@
       };
     }
 
+    // A compaction that comes after a prompt's last turn (the user ran /compact between two prompts) is shown at the start
+    // of the next prompt, in the order it happened. Without an agentStop hook splitPrompts leaves it with the earlier prompt.
+    const isCompaction = (e) => (e.type === "session.compaction_start" || e.type === "session.compaction_complete") && !truthy(g(e, "agentId"));
+    const mainTurnStarts = mainAll.filter((e) => e.type === "assistant.turn_start").map(I);
+    const carried = prompts.map(() => []);
+    prompts.forEach((p, pi) => {
+      if (pi + 1 >= prompts.length) return;
+      let lastTurn = -1;
+      for (const e of p.events) if (!truthy(g(e, "agentId")) && (e.type === "assistant.turn_start" || e.type === "assistant.turn_end")) lastTurn = I(e);
+      carried[pi + 1] = p.events.filter((e) => isCompaction(e) && I(e) > lastTurn);
+    });
+
     const out = [];
     const warnings = [];
     prompts.forEach((p, pi) => {
       const pn = pi + 1;
       let evs = p.events;
       const rs = [];
-      evs.forEach((e, i) => { if ((e.type === "session.start" || e.type === "session.resume") && !truthy(g(e, "agentId"))) rs.push(i); });
+      // A session reopened before this prompt: what was pending before the resume (e.g. the sessionEnd hook) isn't part of it.
+      // A resume after the user's message (each `copilot -p --continue` run writes one) must not cut the prompt's own turns away.
+      const userAt = evs.indexOf(p.user);
+      evs.forEach((e, i) => { if (i < userAt && (e.type === "session.start" || e.type === "session.resume") && !truthy(g(e, "agentId"))) rs.push(i); });
       if (rs.length) evs = evs.slice(rs[rs.length - 1]);
       const main = evs.filter((e) => !truthy(g(e, "agentId")));
       const subEvents = new Map();
@@ -838,7 +868,9 @@
         sortKey[0] = I(tsr);
         const u = ci < usage.length ? usage[ci].data.usage : {};
         const since = ci > 0 ? I(turnList[ci - 1][0]) : userI - 1;
-        const context = buildContext(u, convMain, encryptedMain, I(tsr), since, systemTok, sysSections);
+        let prevCall = -1;
+        for (const ts of mainTurnStarts) if (ts < I(tsr)) prevCall = ts;
+        const context = buildContext(u, convMain, encryptedMain, I(tsr), since, systemTok, sysSections, Math.min(since, prevCall));
         const tl = toolList(ci < usage.length ? I(usage[ci]) : tend ? I(tend) : I(tsr));
         if (tl) context.tool_list = tl;
         const nNew = context.items.filter((it) => it.new).length;
@@ -985,6 +1017,42 @@
         }
       }
 
+      // Compaction: the harness has the LLM summarize the conversation (/compact, or by itself when the context window
+      // fills up). It is an LLM call of its own, with its own cost, but without a session.usage_record: everything is in
+      // session.compaction_start / _complete.
+      const givenAway = pi + 1 < prompts.length ? new Set(carried[pi + 1]) : new Set();
+      const compEvents = carried[pi].concat(p.events.filter((e) => isCompaction(e) && !givenAway.has(e)));
+      const compactions = compEvents.filter((e) => e.type === "session.compaction_complete");
+      for (const e of compEvents) {
+        if (e.type !== "session.compaction_start") continue;
+        const sd = e.data, n = (k) => fl(or_(g(sd, k), 0));
+        const rowsA = [[M("compaction.row.trigger"), S(g(sd, "trigger", "?"))],
+          [M("compaction.row.context"), M("compaction.contextValue", { total: n("currentTokens"), system: n("systemTokens"), tools: n("toolDefinitionsTokens"), conversation: n("conversationTokens") })]];
+        if (truthy(g(sd, "tokenLimit"))) rowsA.push([M("compaction.row.limit"), M("num.tokens", { n: n("tokenLimit") })]);
+        const a = add("cli", "llm", 3, M("compaction.label"), M("compaction.title"), M("compaction.text", { trigger: S(g(sd, "trigger", "?")) }),
+          [{ kind: "summary", label: M("compaction.before"), rows: rowsA }], "llm", I(e));
+        const c = compactions.find((x) => g(x.data, "compactionAttemptId") === g(sd, "compactionAttemptId"));
+        const used = c ? or_(g(c.data, "compactionTokensUsed"), {}) : {};
+        const cm = or_(g(used, "modelDisplayName"), or_(g(used, "model"), g(sd, "model")));
+        if (truthy(cm)) a.model = cm;
+        if (!c) continue;
+        const cd = c.data, m = (k) => fl(or_(g(cd, k), 0));
+        if (g(cd, "success") !== true) {
+          add("llm", "cli", 3, M("compaction.failed.label"), M("compaction.failed.title"), M("compaction.failed.text"),
+            [{ label: M("compaction.outcome"), text: S(g(cd, "outcome", g(cd, "error", "?"))), highlight: true }], "return", I(c));
+          continue;
+        }
+        const rowsB = [[M("compaction.row.removed"), M("compaction.removedValue", { removed: m("messagesRemoved"), total: m("preCompactionMessagesLength") })],
+          [M("compaction.row.tokens"), M("compaction.tokensValue", { before: m("preCompactionTokens"), after: m("postCompactionTokens") })]];
+        if (truthy(used)) rowsB.push([M("compaction.row.call"), M("compaction.callValue", { input: fl(or_(g(used, "inputTokens"), 0)), output: fl(or_(g(used, "outputTokens"), 0)) })]);
+        const det = [{ label: M("compaction.summary"), text: cut(g(cd, "summaryContent", "") || ""), highlight: true },
+          { kind: "summary", label: M("compaction.result"), rows: rowsB }];
+        const cc = cost(used);
+        if (cc) det.push({ kind: "cost", cost: cc });
+        add("llm", "cli", 3, M("compaction.done.label"), M("compaction.done.title"),
+          M("compaction.done.text", { removed: m("messagesRemoved"), before: m("preCompactionTokens"), after: m("postCompactionTokens") }), det, "return", I(c));
+      }
+
       // Errors in the main flow
       for (const e of main) {
         if (e.type === "session.error") {
@@ -1031,7 +1099,8 @@
       // The prompt's total cost
       const allUsage = evs.filter((e) => e.type === "session.usage_record");
       const nano = allUsage.map((x) => g(or_(g(x.data.usage, "copilotUsage"), {}), "totalNanoAiu"));
-      if (nano.some((n) => n !== null)) {
+      const compNano = compactions.map((x) => g(or_(g(or_(g(x.data, "compactionTokensUsed"), {}), "copilotUsage"), {}), "totalNanoAiu")).filter((n) => n !== null);
+      if (nano.some((n) => n !== null) || compNano.length) {
         const cps = events.filter((e) => e.type === "session.usage_checkpoint");
         let lastI = userI, any = false;
         for (const e of p.events) {
@@ -1046,13 +1115,15 @@
           prem = a1 - a0;
           if (Number.isInteger(prem) && (a1 instanceof PyFloat || a0 instanceof PyFloat)) prem = new PyFloat(prem);
         }
-        const totalCredits = nano.reduce((t, n) => t + or_(n, 0), 0) / 1e9;
+        const compCredits = compNano.reduce((t, n) => t + n, 0) / 1e9;
+        const totalCredits = nano.reduce((t, n) => t + or_(n, 0), 0) / 1e9 + compCredits;
         const rows2 = [
           [M("cost.prompt.llmCalls"), M("cost.prompt.llmCallsValue", { n: nLlm, sub: nSubLlm })],
           [M("cost.prompt.total"), M("cost.prompt.totalValue", { credits: totalCredits, usd: totalCredits * CREDIT_USD, sub: nSubLlm > 0 })],
           [M("cost.prompt.perCall"), M("cost.prompt.perCallValue", {
             list: nano.map((n, j) => M("cost.prompt.perCallItem", { credits: or_(n, 0) / 1e9, sub: truthy(g(allUsage[j], "agentId")) })) })],
         ];
+        if (compNano.length) rows2.push([M("cost.prompt.compaction"), M("cost.prompt.compactionValue", { credits: compCredits })]);
         if (truthy(monthlyCredits)) {
           rows2.push([M("cost.prompt.monthly"), M("cost.prompt.monthlyValue", { percent: (100 * totalCredits) / monthlyCredits, allowance: monthlyCredits })]);
         }

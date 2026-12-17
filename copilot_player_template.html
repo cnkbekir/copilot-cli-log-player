@@ -620,7 +620,7 @@ function modelText(m){
   if(m && typeof m==="object" && m.k==="model.requestedNotRun") return tx(m.p.model);
   return typeof m==="string" ? m.replace(/ \(.*\)$/,"") : tx(m);
 }
-const ROLE = {user:"frontend", assistant:"cloud", tool:"messagebus", skill:"database", hidden:"external"}; // names: role.<role>
+const ROLE = {user:"frontend", assistant:"cloud", tool:"messagebus", skill:"database", hidden:"external", summary:"backend"}; // names: role.<role>
 // Percentage text in the language's percent format (num.percent). A share that isn't whole doesn't round to 100%, a nonzero one not to 0%:
 // 20,062/20,153 → "99.5%", 3/20,153 → "<0.1%".
 function percent(part,whole,dec=0){
@@ -1073,7 +1073,7 @@ function summaryLine(b){
   parts.push(el("span",{class:"sub"},t("ctx.detailsBelow")));
   return el("div",{class:"summary-line"},...parts);
 }
-function renderBlock(b){ return b.kind==="context" ? contextBlock(b) : b.kind==="summary" ? summaryBlock(b) : textBlock(b); }
+function renderBlock(b){ return b.kind==="context" ? contextBlock(b) : b.kind==="summary" ? summaryBlock(b) : b.kind==="cost" ? costBlock(b.cost) : textBlock(b); }
 // "Expand all": the choice is kept between steps; on every new step the boxes open accordingly
 function applyExpand(P){
   P.querySelectorAll(".msg pre:not(.short)").forEach(p=>{ p.classList.toggle("open",!!ui.expandAll); p.setAttribute("aria-expanded",String(!!ui.expandAll)); });

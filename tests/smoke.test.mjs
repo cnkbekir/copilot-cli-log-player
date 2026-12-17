@@ -81,7 +81,7 @@ describe("Demo data", () => {
   });
 
   test("number of prompts and warnings", () => {
-    assert.equal(data.prompts.length, 4);
+    assert.equal(data.prompts.length, 5);
     assert.deepEqual(data.warnings, [], "the demo log should have no unknown events");
   });
 
@@ -130,6 +130,32 @@ describe("Demo data", () => {
     assert.ok(calls.length >= 3);
     for (const s of calls) for (const f of ["server", "transport", "tool"]) assert.equal(typeof s[f], "string", f);
     assert.deepEqual([...new Set(calls.map((s) => s.server))], ["ui-docs", "issues"]); // two servers: the template draws a stack
+  });
+
+  test("compaction: its own steps, and the summary replaces the earlier messages", () => {
+    const p = data.prompts[4];
+    assert.deepEqual(p.steps.slice(0, 3).map((s) => [s.from, s.to, s.level, s.label.k]),
+      [["cli", "llm", 3, "compaction.label"], ["llm", "cli", 3, "compaction.done.label"], ["user", "cli", 1, "prompt.label"]]);
+    assert.ok(p.steps[0].model, "the summarizing call names its model");
+    assert.ok(p.steps[1].details.some((b) => b.kind === "cost" && b.cost.total > 0), "the summarizing call has its own cost");
+    const ctx = p.steps.find((s) => s.label.k === "llm.call.label").details.find((b) => b.kind === "context");
+    assert.deepEqual(ctx.items.map((it) => [it.role, it.new]), [["summary", true], ["user", true]]);
+    assert.equal(ctx.items.reduce((a, it) => a + it.token, 0), ctx.history);
+    const before = data.prompts[3].steps.filter((s) => s.label.k === "llm.call.label" && s.from === "cli").at(-1).details.find((b) => b.kind === "context");
+    assert.ok(ctx.total < before.total, "the context is smaller after the compaction");
+    const cost = p.steps.at(-1).details.find((b) => b.kind === "summary" && b.label.k === "cost.prompt.title");
+    assert.ok(cost.rows.some(([k]) => k.k === "cost.prompt.compaction"));
+  });
+
+  test("a resume after the prompt keeps the prompt's own turns", () => {
+    const ev = (type, d = {}) => ({ type, data: d });
+    const u = { usage: { inputTokens: 100, outputTokens: 1, toolTokenCount: 10 } };
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }),
+      ev("user.message", { content: "a", transformedContent: "a" }), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "one" }), ev("assistant.turn_end"), ev("session.shutdown"), ev("session.resume", { context: { cwd: "/x" } }),
+      ev("user.message", { content: "b", transformedContent: "b" }), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "two" }), ev("assistant.turn_end")]);
+    assert.deepEqual(d.prompts.map((p) => p.summary.llm), [1, 1]);
   });
 
   test("tool list", () => {
@@ -189,7 +215,7 @@ describe("Template", () => {
       assert.ok(!html.includes("/*__DATA__*/null"), "the data should be embedded in the template");
       const m = /const DATA = (\{.*?\}) \|\| dataFromEvents\(\);\n/s.exec(html);
       assert.ok(m);
-      assert.equal(JSON.parse(m[1]).prompts.length, 4);
+      assert.equal(JSON.parse(m[1]).prompts.length, 5);
       const dl = /<script type="application\/json" id="langs">\n(.*)\n<\/script>/.exec(html);
       assert.ok(dl, "the language files should be embedded");
       assert.deepEqual(JSON.parse(dl[1]), LANGS);
@@ -202,7 +228,7 @@ describe("Template", () => {
   test("--list numbers the prompts", () => {
     const r = spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), DEMO, "--list"], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout.trim().split("\n").length, 4);
+    assert.equal(r.stdout.trim().split("\n").length, 5);
   });
 });
 
@@ -449,6 +475,7 @@ describe("Language files (locales/*.json) and the formatter", () => {
     assert.deepEqual([...left], []);
   });
 });
+
 describe("Likely secrets are masked", () => {
   // Built from pieces so that no secret scanner takes the samples for real keys
   const GH = "gh" + "p_" + "a1B2".repeat(9), AWS = "AKI" + "A" + "B2C3".repeat(4), JWT = ["eyJ" + "hbGci".repeat(3), "eyJ" + "zdWIi".repeat(3), "c2ln".repeat(4)].join(".");

@@ -963,7 +963,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_c5c4a09025ce43fda8a0c39f\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"npm test -- --run\",\n        \"description\": \"Run unit tests\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_92ff36e273a84fb4b3af772a\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"npm test -- --run\",\n        \"description\": \"Run unit tests\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -1048,7 +1048,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_c5c4a09025ce43fda8a0c39f\",\n  \"toolName\": \"bash\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_92ff36e273a84fb4b3af772a\",\n  \"toolName\": \"bash\"\n}"
       }
      ],
      "kind": "hook"
@@ -1366,7 +1366,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_c9ad9cd1d5014f1cacefdc33\",\n      \"name\": \"view\",\n      \"args\": {\n        \"path\": \"src/components/TodoItem.tsx\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_fa577e4c7ce54946ae31f997\",\n      \"name\": \"view\",\n      \"args\": {\n        \"path\": \"src/components/TodoItem.tsx\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -1451,7 +1451,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_c9ad9cd1d5014f1cacefdc33\",\n  \"toolName\": \"view\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_fa577e4c7ce54946ae31f997\",\n  \"toolName\": \"view\"\n}"
       }
      ],
      "kind": "hook"
@@ -2370,7 +2370,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_c229f3fbaeea41bfaabea516\",\n      \"name\": \"skill\",\n      \"args\": {\n        \"skill\": \"react-ui\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_68522387c0ba44cdbbcd1280\",\n      \"name\": \"skill\",\n      \"args\": {\n        \"skill\": \"react-ui\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -2514,7 +2514,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_c229f3fbaeea41bfaabea516\",\n  \"toolName\": \"skill\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_68522387c0ba44cdbbcd1280\",\n  \"toolName\": \"skill\"\n}"
       }
      ],
      "kind": "hook"
@@ -2914,7 +2914,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_36fa340f64df4e68a0634641\",\n      \"name\": \"tool_search_tool\",\n      \"args\": {\n        \"query\": \"ui-docs MCP search components\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_c5c7bb8b71eb4f2cbb10055c\",\n      \"name\": \"tool_search_tool\",\n      \"args\": {\n        \"query\": \"ui-docs MCP search components\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -3002,7 +3002,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_36fa340f64df4e68a0634641\",\n  \"toolName\": \"tool_search_tool\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_c5c7bb8b71eb4f2cbb10055c\",\n  \"toolName\": \"tool_search_tool\"\n}"
       }
      ],
      "kind": "hook"
@@ -3441,7 +3441,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_7065983c6cd546488a1ee061\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {}\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_37f1cbaf05bc411db44203e1\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {}\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -3570,7 +3570,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_7065983c6cd546488a1ee061\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_37f1cbaf05bc411db44203e1\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
       }
      ],
      "kind": "hook"
@@ -4020,7 +4020,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_b0c2bdd840d94fe88b0b579c\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {\n        \"search\": \"confirm dialog\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_9b6a5e340e12430a8a13f6ce\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {\n        \"search\": \"confirm dialog\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -4149,7 +4149,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_b0c2bdd840d94fe88b0b579c\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_9b6a5e340e12430a8a13f6ce\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
       }
      ],
      "kind": "hook"
@@ -4642,7 +4642,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_a9f8e7ee2b3848c7a1e44982\",\n      \"name\": \"issues-search-issues\",\n      \"args\": {\n        \"query\": \"confirm dialog\",\n        \"state\": \"open\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_d8ace9c9095143e088ec3351\",\n      \"name\": \"issues-search-issues\",\n      \"args\": {\n        \"query\": \"confirm dialog\",\n        \"state\": \"open\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -4771,7 +4771,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_a9f8e7ee2b3848c7a1e44982\",\n  \"toolName\": \"issues-search-issues\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_d8ace9c9095143e088ec3351\",\n  \"toolName\": \"issues-search-issues\"\n}"
       }
      ],
      "kind": "hook"
@@ -6067,7 +6067,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_481497ee5adc43f8956db9dc\",\n      \"name\": \"task\",\n      \"args\": {\n        \"description\": \"TODO report\",\n        \"prompt\": \"Find every TODO and FIXME comment under src/. For each one give the file, line and a short description; group them by importance. Don't change any code, only write the report.\",\n        \"agent_type\": \"general-purpose\",\n        \"name\": \"todo-audit\",\n        \"mode\": \"background\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_4cabb5060bce4c279a0fe238\",\n      \"name\": \"task\",\n      \"args\": {\n        \"description\": \"TODO report\",\n        \"prompt\": \"Find every TODO and FIXME comment under src/. For each one give the file, line and a short description; group them by importance. Don't change any code, only write the report.\",\n        \"agent_type\": \"general-purpose\",\n        \"name\": \"todo-audit\",\n        \"mode\": \"background\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -6162,7 +6162,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_481497ee5adc43f8956db9dc\",\n  \"toolName\": \"task\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_4cabb5060bce4c279a0fe238\",\n  \"toolName\": \"task\"\n}"
       }
      ],
      "kind": "hook"
@@ -7025,7 +7025,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_0d780203d74a4a918ca0c895\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n        \"description\": \"Find TODO comments\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_55b91b411eb446b181acd402\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n        \"description\": \"Find TODO comments\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -7062,7 +7062,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_0d780203d74a4a918ca0c895\",\n  \"toolName\": \"bash\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_55b91b411eb446b181acd402\",\n  \"toolName\": \"bash\"\n}"
       }
      ],
      "kind": "hook"
@@ -8154,6 +8154,681 @@
    "summary": {
     "llm": 3,
     "tools": 2
+   }
+  },
+  {
+   "no": 5,
+   "text": "what have we done so far in this session?",
+   "steps": [
+    {
+     "from": "cli",
+     "to": "llm",
+     "level": 3,
+     "label": {
+      "k": "compaction.label"
+     },
+     "title": {
+      "k": "compaction.title"
+     },
+     "description": {
+      "k": "compaction.text",
+      "p": {
+       "trigger": "manual"
+      }
+     },
+     "details": [
+      {
+       "kind": "summary",
+       "label": {
+        "k": "compaction.before"
+       },
+       "rows": [
+        [
+         {
+          "k": "compaction.row.trigger"
+         },
+         "manual"
+        ],
+        [
+         {
+          "k": "compaction.row.context"
+         },
+         {
+          "k": "compaction.contextValue",
+          "p": {
+           "total": 22965,
+           "system": 12132,
+           "tools": 9120,
+           "conversation": 1713
+          }
+         }
+        ],
+        [
+         {
+          "k": "compaction.row.limit"
+         },
+         {
+          "k": "num.tokens",
+          "p": {
+           "n": 128000
+          }
+         }
+        ]
+       ]
+      }
+     ],
+     "kind": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "level": 3,
+     "label": {
+      "k": "compaction.done.label"
+     },
+     "title": {
+      "k": "compaction.done.title"
+     },
+     "description": {
+      "k": "compaction.done.text",
+      "p": {
+       "removed": 25,
+       "before": 22965,
+       "after": 21410
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "compaction.summary"
+       },
+       "text": "<overview>\nThe user is working on the todo-app project: they ran the tests, asked for a UI change with the project's component library, and had a subagent list the TODO and FIXME comments.\n</overview>\n\n<history>\n1. The user said hello.\n2. The user asked to run the tests; they passed.\n3. The user asked for a UI change; the react-ui skill and the ui-docs and issues MCP servers were used.\n4. The user asked for a TODO report; a background subagent found 4 entries.\n</history>\n\n<work_done>\n- Tests run, all green.\n- TODO report written (4 entries).\n</work_done>\n\n<next_steps>\n- Fix the fixed timeout in src/api/client.ts:17 if the user agrees.\n</next_steps>\n\n<checkpoint_title>Tests, UI change and TODO report</checkpoint_title>",
+       "highlight": true
+      },
+      {
+       "kind": "summary",
+       "label": {
+        "k": "compaction.result"
+       },
+       "rows": [
+        [
+         {
+          "k": "compaction.row.removed"
+         },
+         {
+          "k": "compaction.removedValue",
+          "p": {
+           "removed": 25,
+           "total": 27
+          }
+         }
+        ],
+        [
+         {
+          "k": "compaction.row.tokens"
+         },
+         {
+          "k": "compaction.tokensValue",
+          "p": {
+           "before": 22965,
+           "after": 21410
+          }
+         }
+        ],
+        [
+         {
+          "k": "compaction.row.call"
+         },
+         {
+          "k": "compaction.callValue",
+          "p": {
+           "input": 22965,
+           "output": 158
+          }
+         }
+        ]
+       ]
+      },
+      {
+       "kind": "cost",
+       "cost": {
+        "total": 237550000,
+        "rows": [
+         {
+          "type": "input",
+          "label": {
+           "k": "cost.tokenType.input"
+          },
+          "token": 22965,
+          "unit": 10000,
+          "amount": 229650000
+         },
+         {
+          "type": "cache_read",
+          "label": {
+           "k": "cost.tokenType.cache_read"
+          },
+          "token": 0,
+          "unit": 1000,
+          "amount": 0
+         },
+         {
+          "type": "cache_write",
+          "label": {
+           "k": "cost.tokenType.cache_write"
+          },
+          "token": 0,
+          "unit": 12500,
+          "amount": 0
+         },
+         {
+          "type": "output",
+          "label": {
+           "k": "cost.tokenType.output"
+          },
+          "token": 158,
+          "unit": 50000,
+          "amount": 7900000
+         }
+        ]
+       }
+      }
+     ],
+     "kind": "return",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "user",
+     "to": "cli",
+     "level": 1,
+     "label": {
+      "k": "prompt.label"
+     },
+     "title": {
+      "k": "prompt.title"
+     },
+     "description": {
+      "k": "prompt.text",
+      "p": {
+       "quote": "what have we done so far in this session?"
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "prompt.typed"
+       },
+       "text": "what have we done so far in this session?",
+       "highlight": true
+      },
+      {
+       "label": {
+        "k": "prompt.added"
+       },
+       "text": "<current_datetime>2026-01-15T09:31:51+00:00</current_datetime>",
+       "level": 3
+      }
+     ],
+     "kind": "main"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "userPromptSubmitted",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "userPromptSubmitted",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.userPromptSubmitted"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"prompt\": \"what have we done so far in this session?\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "userPromptTransformed",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "userPromptTransformed",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.userPromptTransformed"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"prompt\": \"what have we done so far in this session?\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:31:51+00:00</current_datetime>\\n\\nwhat have we done so far in this session?\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "level": 1,
+     "label": {
+      "k": "llm.call.label",
+      "p": {
+       "n": 1
+      }
+     },
+     "title": {
+      "k": "llm.call.title",
+      "p": {
+       "n": 1
+      }
+     },
+     "description": {
+      "k": "llm.call.text",
+      "p": {
+       "memory": true,
+       "first": true,
+       "new": 2
+      }
+     },
+     "details": [
+      {
+       "kind": "context",
+       "total": 21433,
+       "cache_read": 21252,
+       "tools": 9120,
+       "tool_count": 25,
+       "system": 12132,
+       "system_sections": [
+        {
+         "name": {
+          "k": "system.section.tools"
+         },
+         "token": 4825
+        },
+        {
+         "name": "copilot-instructions.md",
+         "token": 3689
+        },
+        {
+         "name": "AGENTS.md",
+         "token": 1086
+        },
+        {
+         "name": {
+          "k": "system.section.code_change_instructions"
+         },
+         "token": 1018
+        },
+        {
+         "name": {
+          "k": "system.skillListOther"
+         },
+         "token": 643
+        },
+        {
+         "name": {
+          "k": "system.section.editing_constraints"
+         },
+         "token": 373
+        },
+        {
+         "name": {
+          "k": "system.section.environment_limitations"
+         },
+         "token": 312
+        },
+        {
+         "name": {
+          "k": "system.skillListGroup",
+          "p": {
+           "location": {
+            "k": "system.location.project"
+           },
+           "n": 4
+          }
+         },
+         "token": 131
+        },
+        {
+         "name": {
+          "k": "system.skillListGroup",
+          "p": {
+           "location": {
+            "k": "system.location.plugin"
+           },
+           "n": 1
+          }
+         },
+         "token": 33
+        },
+        {
+         "name": {
+          "k": "system.otherText"
+         },
+         "token": 22
+        }
+       ],
+       "history": 181,
+       "items": [
+        {
+         "role": "summary",
+         "title": {
+          "k": "context.msg.summary",
+          "p": {
+           "n": 25
+          }
+         },
+         "text": "<overview>\nThe user is working on the todo-app project: they ran the tests, asked for a UI change with the project's component library, and had a subagent list the TODO and FIXME comments.\n</overview>\n\n<history>\n1. The user said hello.\n2. The user asked to run the tests; they passed.\n3. The user asked for a UI change; the react-ui skill and the ui-docs and issues MCP servers were used.\n4. The user asked for a TODO report; a background subagent found 4 entries.\n</history>\n\n<work_done>\n- Tests run, all green.\n- TODO report written (4 entries).\n</work_done>\n\n<next_steps>\n- Fix the fixed timeout in src/api/client.ts:17 if the user agrees.\n</next_steps>\n\n<checkpoint_title>Tests, UI change and TODO report</checkpoint_title>",
+         "token": 158,
+         "new": true
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.user"
+         },
+         "text": "what have we done so far in this session?",
+         "full": "<current_datetime>2026-01-15T09:31:51+00:00</current_datetime>\n\nwhat have we done so far in this session?",
+         "token": 23,
+         "new": true
+        }
+       ],
+       "scaling": "gap",
+       "cache_written": 178,
+       "cache_ttl": 1800,
+       "limit": 128000,
+       "cost": {
+        "total": 25907000,
+        "rows": [
+         {
+          "type": "input",
+          "label": {
+           "k": "cost.tokenType.input"
+          },
+          "token": 3,
+          "unit": 10000,
+          "amount": 30000
+         },
+         {
+          "type": "cache_read",
+          "label": {
+           "k": "cost.tokenType.cache_read"
+          },
+          "token": 21252,
+          "unit": 1000,
+          "amount": 21252000
+         },
+         {
+          "type": "cache_write",
+          "label": {
+           "k": "cost.tokenType.cache_write"
+          },
+          "token": 178,
+          "unit": 12500,
+          "amount": 2225000
+         },
+         {
+          "type": "output",
+          "label": {
+           "k": "cost.tokenType.output"
+          },
+          "token": 48,
+          "unit": 50000,
+          "amount": 2400000
+         }
+        ]
+       },
+       "tool_list": {
+        "loaded": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation",
+         "issues-search-issues"
+        ],
+        "deferred": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "kind": "llm",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "level": 1,
+     "label": {
+      "k": "llm.reply.label"
+     },
+     "title": {
+      "k": "llm.reply.title"
+     },
+     "description": {
+      "k": "llm.reply.text",
+      "p": {
+       "tokens": 48
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "llm.reply.reply"
+       },
+       "text": "So far: the tests ran green, the UI change used the project's component library, and a subagent listed 4 TODO/FIXME comments. The open item is the fixed timeout in `src/api/client.ts:17`.",
+       "highlight": true
+      }
+     ],
+     "kind": "return",
+     "model": "gpt-demo"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "agentStop",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "agentStop",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.agentStop"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "level": 1,
+     "label": {
+      "k": "final.label"
+     },
+     "title": {
+      "k": "final.title"
+     },
+     "description": {
+      "k": "final.summary",
+      "p": {
+       "llm": 1,
+       "sub": 0,
+       "tool": 0
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "common.shownReply"
+       },
+       "text": "So far: the tests ran green, the UI change used the project's component library, and a subagent listed 4 TODO/FIXME comments. The open item is the fixed timeout in `src/api/client.ts:17`."
+      },
+      {
+       "kind": "summary",
+       "label": {
+        "k": "cost.prompt.title"
+       },
+       "rows": [
+        [
+         {
+          "k": "cost.prompt.llmCalls"
+         },
+         {
+          "k": "cost.prompt.llmCallsValue",
+          "p": {
+           "n": 1,
+           "sub": 0
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.total"
+         },
+         {
+          "k": "cost.prompt.totalValue",
+          "p": {
+           "credits": 0.263457,
+           "usd": 0.00263457,
+           "sub": false
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.perCall"
+         },
+         {
+          "k": "cost.prompt.perCallValue",
+          "p": {
+           "list": [
+            {
+             "k": "cost.prompt.perCallItem",
+             "p": {
+              "credits": 0.025907,
+              "sub": false
+             }
+            }
+           ]
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.compaction"
+         },
+         {
+          "k": "cost.prompt.compactionValue",
+          "p": {
+           "credits": 0.23755
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.premium"
+         },
+         {
+          "k": "cost.prompt.premiumValue",
+          "p": {
+           "n": "1"
+          }
+         }
+        ]
+       ],
+       "level": 3
+      }
+     ],
+     "kind": "main"
+    }
+   ],
+   "summary": {
+    "llm": 1,
+    "tools": 0
    }
   }
  ],

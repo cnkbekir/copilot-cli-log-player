@@ -56,7 +56,8 @@
       "skill": "Skill content: {name}",
       "skillAgain": "Skill content: {name} (loaded again)",
       "skillNotRewritten": "(The log didn't write the content again: {n, number, integer} characters, {id})",
-      "notification": "Harness notification (not written by the user)"
+      "notification": "Harness notification (not written by the user)",
+      "summary": "Compaction summary (in place of {n, plural, one {# earlier message} other {# earlier messages}})"
     }
   },
   "hook": {
@@ -299,7 +300,9 @@
       "monthly": "Of monthly allowance",
       "monthlyValue": "{percent, number, ::.000}% (of a {allowance, number, integer}-credit monthly allowance)",
       "premium": "Premium requests",
-      "premiumValue": "{n, number} (counted per prompt, not per LLM call)"
+      "premiumValue": "{n, number} (counted per prompt, not per LLM call)",
+      "compaction": "Compaction",
+      "compactionValue": "{credits, number, credits} AI credits (included in the total)"
     },
     "regularInput": "Regular input",
     "creditsUsd": "{credits, number, credits} AI credits (≈ ${usd, number, usd})",
@@ -377,7 +380,8 @@
     "assistant": "LLM",
     "tool": "tool result",
     "skill": "skill",
-    "hidden": "not visible"
+    "hidden": "not visible",
+    "summary": "summary"
   },
   "lane": {
     "user": {
@@ -498,5 +502,36 @@
     "noPrevLlm": "No previous LLM call in this prompt",
     "noPrompts": "This log has no prompts yet.",
     "noData": "Nothing to show: no log is embedded."
+  },
+  "compaction": {
+    "label": "compaction",
+    "title": "Compaction: the harness asks the LLM to summarize the conversation",
+    "text": "{trigger, select, manual {The user ran /compact.} other {Trigger in the log: {trigger}.}} The harness sends the conversation to the LLM once more and asks for a summary. It is an LLM call of its own and is paid for like any other.",
+    "before": "Before the compaction (numbers from the log)",
+    "row": {
+      "trigger": "Trigger",
+      "context": "Context",
+      "limit": "Context window",
+      "removed": "Messages removed",
+      "tokens": "Context",
+      "call": "The summarizing call"
+    },
+    "contextValue": "{total, number} tokens: system prompt {system, number} · tool definitions {tools, number} · conversation {conversation, number}",
+    "done": {
+      "label": "summary",
+      "title": "The LLM returns the summary",
+      "text": "The harness removed {removed, plural, one {# message} other {# messages}} and put this summary into the context. Context before: {before, number} tokens, after: {after, number}. The next LLM call gets the summary, not the removed messages."
+    },
+    "summary": "The summary the LLM wrote",
+    "result": "Result (numbers from the log)",
+    "removedValue": "{removed, number} of {total, number}",
+    "tokensValue": "{before, number} → {after, number} tokens",
+    "callValue": "{input, number} tokens in · {output, number} out",
+    "failed": {
+      "label": "compaction failed",
+      "title": "The compaction did not complete",
+      "text": "The conversation stays as it was; the next LLM call gets all the messages again."
+    },
+    "outcome": "Outcome in the log"
   }
 }
