@@ -273,6 +273,11 @@ html.present #prompts,html.present #servers{max-height:calc(90vh / var(--zoom,1.
 .gprompt{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 12px;align-items:center;text-align:left;font:inherit;color:inherit;
   background:none;border:1px solid transparent;border-radius:10px;padding:6px 10px;cursor:pointer;min-height:44px}
 .gprompt:hover{background:var(--soft)}
+#find{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px 10px;margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#find:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gfind .txt{font-size:14.5px;-webkit-line-clamp:1}
+.gfind .adds{overflow-wrap:anywhere}
+.gfind mark{background:#ffe58a;color:#1a1a1a;border-radius:2px;padding:0 1px}
 .gprompt[aria-current="true"]{border-color:var(--accent);background:var(--soft)}
 .gprompt .n{grid-row:1/3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 .gprompt[aria-current="true"] .n{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -369,6 +374,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 </dialog>
 <dialog id="prompts" aria-labelledby="prompts-title">
   <div class="hd"><h2 id="prompts-title"></h2><button class="ibtn" id="prompts-close"></button></div>
+  <input type="search" id="find" autocomplete="off" spellcheck="false">
   <div id="prompts-list" class="gprompts"></div>
 </dialog>
 <dialog id="servers" aria-labelledby="servers-title">
@@ -1071,6 +1077,31 @@ function contextBlock(b){
   if(st.lvl>=3 && b.cost) wrap.append(costBlock(b.cost));
   return wrap;
 }
+// The context of every main-agent LLM call up to this one, earlier prompts included: one bar per call, drawn to the same
+// scale, so how the conversation grows (and what a compaction does) shows at a glance. Only calls that already happened;
+// a subagent has a context of its own and gets no strip. A click opens that call.
+function growth(b){
+  const cur=steps()[st.i];
+  if(!cur || cur.from!=="cli" || cur.to!=="llm" || !cur.details.includes(b)) return null;
+  const calls=[];
+  outer: for(let p=0;p<=st.p;p++) for(const x of DATA.prompts[p].steps){
+    if(x.label?.k==="compaction.done.label"){ if(calls.length) calls.push({cut:true}); }
+    else if(x.from==="cli" && x.to==="llm"){ const c=x.details.find(y=>y.kind==="context"); if(c) calls.push({p,x,c}); }
+    if(x===cur) break outer;
+  }
+  const real=calls.filter(k=>!k.cut);
+  if(real.length<2) return null;
+  const max=Math.max(...real.map(k=>k.c.total||0),1);
+  const go=k=>{ st.p=k.p; st.i=Math.max(0,steps().indexOf(k.x)); render(); };
+  const about=t("ctx.growth",{n:real.length, first:real[0].c.total||0, now:real.at(-1).c.total||0});
+  return el("div",{class:"gbars",role:"group","aria-label":about,title:about},...calls.map(k=>{
+      if(k.cut) return el("span",{class:"gcut",role:"img",title:t("ctx.growthCompaction"),"aria-label":t("ctx.growthCompaction")});
+      const tip=t("ctx.growthBar",{prompt:DATA.prompts[k.p].no, n:k.c.total||0});
+      return el("button",{class:"gbar"+(k.x===cur?" now":""),type:"button",tabindex:"-1",title:tip,"aria-label":tip,
+          style:`height:${Math.max(8,Math.round(100*(k.c.total||0)/max))}%`,onclick:()=>go(k)},
+        ...[[k.c.system,"backend"],[k.c.tools,"messagebus"],[k.c.history,"cloud"]].map(([v,c])=>el("i",{style:`flex:${Math.max(v||0,0)};background:var(--c-${c})`})));
+    }));
+}
 // The 14 largest sections; the skill list's per-source rows always show even when small, the rest are summed in one row
 function systemSectionRows(bl){
   const isSkillRow = x => x.name && typeof x.name==="object" && x.name.k.startsWith("system.skillList");
@@ -1239,6 +1270,7 @@ function applyLang(){
   $("prompt-btn").title=t("ui.exampleTitle");
   if(!$("prompt-btn").querySelector("svg")) $("prompt-btn").insertAdjacentHTML("afterbegin",ICON.prompt);
   $("prompts-title").textContent=t("ui.exampleTitle");
+  $("find").placeholder=t("ui.find"); $("find").setAttribute("aria-label",t("ui.find"));
   $("guide-prompts-title").textContent=t("ui.example");
   setBtn("prompts-close", ICON.close, t("ui.close"));
   setBtn("servers-close", ICON.close, t("ui.close"));
@@ -1293,7 +1325,7 @@ function levelRows(){
 }
 // The prompt list (guide and header dialog): a click opens that prompt at its first step, then after(k) decides what happens
 // p.text is cut to 60 characters by the parser (for titles); the list shows what was typed, taken from the prompt's first step
-function promptFull(p){ const s=p.steps[0], d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : p.text; }
+function promptFull(p){ const s=p.steps.find(x=>x.from==="user"), d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : p.text; }
 function promptButtons(after){
   return DATA.prompts.map((p,k)=>el("button",{class:"gprompt","aria-current":String(k===st.p),
       onclick:()=>{ if(k!==st.p){ st.p=k; st.i=0; render(); } after(k); }},
@@ -1301,12 +1333,53 @@ function promptButtons(after){
     el("span",{class:"txt"},promptFull(p)),
     el("span",{class:"adds"},t("ui.promptMeta",{llm:p.summary.llm, tool:p.summary.tools}))));
 }
-function togglePrompts(){
-  const d=document.getElementById("prompts");
+function togglePrompts(find){
+  const d=document.getElementById("prompts"), f=document.getElementById("find");
   if(d.open){ d.close(); return; }
+  f.value="";
   document.getElementById("prompts-list").replaceChildren(...promptButtons(()=>d.close()));
-  d.showModal?.(); d.querySelector('[aria-current="true"]')?.focus();
+  d.showModal?.(); (find===true ? f : d.querySelector('[aria-current="true"]'))?.focus();
 }
+// Search (the field above the prompt list, or the / key): every step of every prompt, in the language on screen.
+// A step is found by its label and title, by what its panel shows, and by the messages that are new in its LLM call
+// (the whole conversation is in every later call too; listing those would repeat each hit). Built on first use.
+let FIND=null;
+function findIndex(){
+  if(FIND && FIND.lang===ui.lang) return FIND.rows;
+  const low=s=>s.toLocaleLowerCase(t("lang.intl")), rows=[];
+  DATA.prompts.forEach((p,pi)=>p.steps.forEach(x=>{
+    const parts=[tx(x.label),tx(x.title)];
+    for(const b of x.details){
+      if(b.kind==="context"){ for(const it of b.items) if(it.new) parts.push(tx(it.title),tx(it.full||it.text)); }
+      else if(b.kind==="summary"){ for(const r of b.rows) parts.push(r.map(tx).join(": ")); }
+      else if(b.text!=null) parts.push(tx(b.text));
+    }
+    const text=parts.filter(Boolean).join(" · ").replace(/\s+/g," ");
+    rows.push({pi,x,text,low:low(text)});
+  }));
+  FIND={lang:ui.lang,rows};
+  return rows;
+}
+function runFind(){
+  const d=document.getElementById("prompts"), L=document.getElementById("prompts-list");
+  const q=document.getElementById("find").value.trim().replace(/\s+/g," ");
+  if(q.length<2){ L.replaceChildren(...promptButtons(()=>d.close())); return; }
+  const lq=q.toLocaleLowerCase(t("lang.intl"));
+  const hits=findIndex().filter(e=>e.low.includes(lq)).slice(0,60);
+  if(!hits.length){ L.replaceChildren(el("p",{class:"sub"},t("ui.findNone",{q}))); return; }
+  L.replaceChildren(...hits.map(e=>{
+    // Lowercasing can change a text's length (İ); then the snippet is cut from the lowercased text so the mark stays in place
+    const at=e.low.indexOf(lq), src=e.low.length===e.text.length ? e.text : e.low, a=Math.max(0,at-40);
+    return el("button",{class:"gprompt gfind",onclick:()=>{
+        st.p=e.pi; if(e.x.level>st.lvl) st.lvl=e.x.level;
+        st.i=Math.max(0,steps().indexOf(e.x)); render(); d.close(); }},
+      el("span",{class:"n","aria-hidden":"true"},String(DATA.prompts[e.pi].no)),
+      el("span",{class:"txt"},tx(e.x.title)),
+      el("span",{class:"adds"},(a>0?"…":"")+src.slice(a,at),el("mark",{},src.slice(at,at+lq.length)),src.slice(at+lq.length,at+lq.length+90)));
+  }));
+}
+document.getElementById("find").addEventListener("input",runFind);
+document.getElementById("find").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); document.querySelector("#prompts-list .gfind")?.click(); } });
 // The MCP servers called so far (opened from the MCP column or box): the latest first, with what was called on each
 function toggleServers(){
   const d=document.getElementById("servers");
@@ -1422,6 +1495,7 @@ document.addEventListener("keydown",e=>{
   if(document.getElementById("prompts").open || document.getElementById("servers").open) return; // the prompt list is a modal dialog: it handles its own keys
   if(e.key==="?"){ e.preventDefault(); toggleHelp(); return; }
   if(document.getElementById("help").open) return; // the other shortcuts wait while the dialog is open
+  if(e.key==="/"){ e.preventDefault(); togglePrompts(true); return; }
   // A focused button/summary/link uses Space and Enter itself
   if((e.key===" "||e.key==="Enter") && e.target.closest?.("button,summary,a,[role=button],[role=separator]")) return;
   const s=steps();

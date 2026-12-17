@@ -161,6 +161,7 @@ The first time the page is opened in a browser, a short guide comes up by itself
 | `Home` `End` | First / last step |
 | `1` – `5` | Level |
 | `P` | Next prompt; the prompt button at the top opens the list of all of them |
+| `/` | Search the session: steps, messages, tool output (the field at the top of the prompt list) |
 | `G` | View: sequence diagram ↔ map |
 | `F` | Presentation mode (full screen + large text) |
 | `+` `−` | Text size in presentation mode |

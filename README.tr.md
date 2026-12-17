@@ -156,6 +156,7 @@ Sayfa bir tarayıcıda ilk kez açıldığında kısa bir rehber kendiliğinden 
 | `Home` `End` | İlk / son adım |
 | `1` – `5` | Seviye |
 | `P` | Sonraki prompt; üstteki prompt düğmesi hepsinin listesini açar |
+| `/` | Oturumda ara: adımlar, mesajlar, tool çıktısı (prompt listesinin üstündeki alan) |
 | `G` | Görünüm: sequence diagram ↔ harita |
 | `F` | Sunum modu (tam ekran + büyük yazı) |
 | `+` `−` | Sunum modunda yazı boyutu |
