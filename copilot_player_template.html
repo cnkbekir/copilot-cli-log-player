@@ -136,6 +136,11 @@ button.lane.stack.deep{box-shadow:4px -4px 0 -1.5px var(--panel),4px -4px 0 0 va
 html.map #flow{overflow:hidden;padding:8px 18px}
 html.map #lanes,html.map #rows{display:none}
 html.map #map{display:block}
+#map-end{display:none}
+/* On the last step the buttons take their own height (they wrap onto two lines when narrow) and the map gets the rest */
+html.map #flow.has-end{display:flex;flex-direction:column}
+html.map #flow.has-end #map{flex:1 1 0;height:auto;min-height:0}
+html.map #flow.has-end #map-end{display:flex;flex:none;margin:4px 0 0}
 .hnode rect{fill:var(--panel);stroke:var(--c);stroke-width:2}
 .hnode.active rect{stroke-width:4;fill:color-mix(in srgb,var(--c) 14%,var(--panel))}
 .hnode .name{font-size:17px;font-weight:650;fill:var(--ink)}
@@ -331,6 +336,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
   <div id="lanes"></div>
   <div id="rows"><div id="lifelines"></div></div>
   <svg id="map" role="img"></svg>
+  <div id="map-end" class="row-end"></div>
 </main>
 <div id="dock">
   <div id="resizer" role="separator" aria-orientation="horizontal" tabindex="0"></div>
@@ -708,7 +714,7 @@ function render(){
   MCP_SEEN = mcpSeen(s);
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
-  if(ui.view==="map"){ renderMap(s, lanes); return renderCommon(s); }
+  if(ui.view==="map"){ mapEnd(s); renderMap(s, lanes); return renderCommon(s); }
   const n=lanes.length, tmpl=`repeat(${n},1fr)`;
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
     ...lanes.map(id=>{
@@ -738,12 +744,7 @@ function render(){
       el("div",{class:"lbl","aria-hidden":"true",title:lbl,style:`left:${(a+b)/2}%`},lbl));
     R.append(row);
   });
-  const all=DATA.prompts[st.p].steps.length;
-  // After the last row: what the level leaves out, and where to go next
-  const nextP=DATA.prompts[st.p+1];
-  R.append(el("div",{class:"row-end"},
-    all>s.length ? el("button",{class:"more-steps",onclick:()=>setLevel(5)},t("ui.moreSteps",{n:all-s.length})) : null,
-    nextP ? el("button",{class:"more-steps",onclick:()=>{st.p++;st.i=0;render();}},t("ui.nextExample",{no:nextP.no,text:nextP.text.length>48?nextP.text.slice(0,47)+"…":nextP.text})) : null));
+  R.append(endButtons(s));
   const cur=R.querySelectorAll(".row")[st.i];
   if(cur){
     const F=document.getElementById("flow"); const top=cur.offsetTop - F.clientHeight/2 + 60;
@@ -751,6 +752,19 @@ function render(){
     if(hadRowFocus) cur.focus({preventScroll:true});
   }
   renderCommon(s);
+}
+// After the last step: what the level leaves out, and where to go next
+function endButtons(s){
+  const all=DATA.prompts[st.p].steps.length, nextP=DATA.prompts[st.p+1];
+  return el("div",{class:"row-end"},
+    all>s.length ? el("button",{class:"more-steps",onclick:()=>setLevel(5)},t("ui.moreSteps",{n:all-s.length})) : null,
+    nextP ? el("button",{class:"more-steps",onclick:()=>{st.p++;st.i=0;render();}},t("ui.nextExample",{no:nextP.no,text:nextP.text.length>48?nextP.text.slice(0,47)+"…":nextP.text})) : null);
+}
+// The map has no "after the last row": the same buttons appear under it on the last step, and the map gives them room
+function mapEnd(s){
+  const b=endButtons(s), show=st.i>=s.length-1 && b.childElementCount>0;
+  document.getElementById("map-end").replaceChildren(...(show?[...b.children]:[]));
+  document.getElementById("flow").classList.toggle("has-end",show);
 }
 // The end both views share: counter, screen reader announcement, bottom panel
 function renderCommon(s){
