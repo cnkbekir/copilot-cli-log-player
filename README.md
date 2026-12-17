@@ -129,6 +129,8 @@ training.html#example=3&level=4&step=8&panel=0&notes=0&theme=light&present=1&vie
 
 `view` is `sequence` or `map`. `guide=1` opens the guide. Up to 0.3.0 these names were Turkish (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` with `harita`/`sira`, `dil`); old links still work.
 
+The address also follows the page: as you step, `example`, `level` and `step` in it are rewritten, so reloading stays on the same step and the address in the bar always points at what is on screen.
+
 ## Two views
 
 - **Sequence diagram** (default): participants in columns, time flows top to bottom; all steps are visible at once.

@@ -122,6 +122,8 @@ egitim.html#example=3&level=4&step=8&panel=0&notes=0&theme=light&present=1&view=
 
 Parametreler: örnek, seviye, adım, alt panel, açıklama notları, tema, sunum modu, görünüm (`sequence` ya da `map`), dil. `guide=1` rehberi açar. 0.3.0'a kadar adları Türkçeydi (`ornek`, `seviye`, `adim`, `aciklama`, `tema`, `sunum`, `gorunum` ile `harita`/`sira`, `dil`); eski linkler hâlâ çalışır.
 
+Adres sayfayı da izler: adım değiştikçe adresteki `example`, `level` ve `step` yeniden yazılır. Sayfayı yenilediğinizde aynı adımda kalırsınız; adres çubuğundaki adres her zaman ekrandaki yeri gösterir.
+
 ## İki görünüm
 
 - **Sequence diagram** (varsayılan): katılımcılar sütunlarda, zaman yukarıdan aşağı akar; bütün adımlar aynı anda görünür.

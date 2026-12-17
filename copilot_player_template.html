@@ -60,7 +60,9 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
   display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);}
 button{font:inherit;color:inherit}
-header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
+/* How far the prompt has been stepped through: a thin line on the header's bottom edge */
+header::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--progress,0%);background:var(--accent);transition:width .2s}
 /* padding-right: without it a fraction of a pixel can cut the title with "…" although it fits */
 h1{font-size:17px;margin:0;padding-right:2px;font-weight:650;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .group{display:flex;gap:4px;align-items:center}
@@ -719,6 +721,18 @@ function setLevel(l){
   render();
 }
 
+// The address follows the page: #example, #level and #step are rewritten on every step (no new history entry), so a reload
+// stays on the same step and the address can be copied to point at it. Other parameters in the address are kept.
+const HASH0=location.hash; // as the page was opened (the guide's first-visit rule looks at this, not at what render() writes)
+function editHash(change){
+  try{
+    const h=new URLSearchParams(location.hash.replace(/^#/,""));
+    for(const [k,old] of Object.entries(HASH_OLD)) if(h.has(old)){ if(!h.has(k)) h.set(k, VIEW_OLD[h.get(old)]||h.get(old)); h.delete(old); }
+    change(h);
+    const next="#"+h.toString();
+    if(next!==location.hash) history.replaceState(history.state,"",next);
+  }catch(e){}
+}
 function render(){
   try{ localStorage.setItem("copilot-player", JSON.stringify({lvl:st.lvl,p:st.p})); }catch(e){}
   renderHeader();
@@ -788,6 +802,8 @@ function mapEnd(s){
 }
 // The end both views share: counter, screen reader announcement, bottom panel
 function renderCommon(s){
+  editHash(h=>{ h.set("example",st.p+1); h.set("level",st.lvl); h.set("step",st.i+1); h.delete("guide"); });
+  document.querySelector("header").style.setProperty("--progress", s.length>1 ? (100*st.i/(s.length-1)).toFixed(2)+"%" : "100%");
   document.getElementById("counter").textContent=t("ui.step",{n:st.i+1,total:s.length});
   document.getElementById("prev").setAttribute("aria-disabled",String(st.i<=0));
   document.getElementById("next").setAttribute("aria-disabled",String(st.i>=s.length-1));
@@ -1246,7 +1262,8 @@ function setBtn(id, svg, label, pressed){
   b.innerHTML=svg; b.setAttribute("aria-label",label); b.title=label;
   if(pressed!=null) b.setAttribute("aria-pressed",String(pressed));
 }
-function saveUi(){ try{ localStorage.setItem("copilot-player-ui", JSON.stringify(ui)); }catch(e){} }
+// A choice made on the page is saved; the same setting in the address would bring the old value back on a reload, so it is dropped
+function saveUi(){ try{ localStorage.setItem("copilot-player-ui", JSON.stringify(ui)); }catch(e){} editHash(h=>["theme","panel","notes","view","lang"].forEach(k=>h.delete(k))); }
 function applyTheme(){
   if(ui.theme==="auto") document.documentElement.removeAttribute("data-theme");
   else document.documentElement.setAttribute("data-theme", ui.theme);
@@ -1261,6 +1278,7 @@ function presentBtn(){
 function setPresent(on){
   const H=document.documentElement;
   H.classList.toggle("present", on);
+  editHash(h=>h.delete("present"));
   presentBtn();
   if(on && !document.fullscreenElement) H.requestFullscreen?.().catch(()=>{});
   if(!on && document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
@@ -1564,7 +1582,15 @@ document.addEventListener("keydown",e=>{
 render();
 // First visit (nothing saved, no #… address): the guide opens once. Pages opened with an address (slides, screenshots) skip it.
 // #guide=1 opens it on purpose.
-try{ if(hashParams(location.hash)("guide")==="1" || (!localStorage.getItem("copilot-player-guide") && location.hash.length<2)) toggleHelp(true); }catch(e){}
+try{ if(hashParams(HASH0)("guide")==="1" || (!localStorage.getItem("copilot-player-guide") && HASH0.length<2)) toggleHelp(true); }catch(e){}
+// An address typed or followed in the same tab (only the #… part changes, so the page isn't loaded again): go to that place
+window.addEventListener("hashchange",()=>{
+  const get=hashParams(location.hash), n=k=>get(k)!==null?parseInt(get(k),10):null;
+  if(n("example")) st.p=Math.min(Math.max(n("example")-1,0),DATA.prompts.length-1);
+  if(n("level")) st.lvl=Math.min(Math.max(n("level"),1),5);
+  st.i=n("step") ? n("step")-1 : 0;
+  render();
+});
 </script>
 </body>
 </html>
