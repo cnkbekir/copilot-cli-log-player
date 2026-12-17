@@ -69,6 +69,9 @@ SETTINGS="{\"home\": \"$(json_text "$HOME")\""
 NAME=$(field "$(dirname "$LOG")" name)
 [ -n "$NAME" ] && SETTINGS="$SETTINGS, \"session\": \"$(json_text "$NAME")\""
 [ "$REDACT" = 0 ] && SETTINGS="$SETTINGS, \"redact\": false"
+# Which client ran the harness (Copilot CLI, VS Code...) is written only in workspace.yaml
+CLIENT=$(field "$(dirname "$LOG")" client_name)
+[ -n "$CLIENT" ] && SETTINGS="$SETTINGS, \"client\": \"$(json_text "$CLIENT")\""
 SETTINGS="$SETTINGS}"
 
 # Language files (locales/<lang>.json), one per line: embedded as {"en": <en.json>, "tr": <tr.json>}

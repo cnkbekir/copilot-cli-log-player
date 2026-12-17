@@ -83,7 +83,7 @@
   "prompt": {
     "label": "prompt",
     "title": "The developer writes a request",
-    "text": "“{quote}” goes to Copilot CLI. The harness isn't an LLM: it takes the message and prepares the context to send to the LLM.",
+    "text": "“{quote}” goes to the harness, here {client, select, github/cli {Copilot CLI} vscode-agent-host {VS Code Agent Host} other {{client}}}. The harness isn't an LLM: it takes the message and prepares the context to send to the LLM.",
     "typed": "What you typed",
     "added": "Added by the harness (the LLM sees this too)"
   },
@@ -390,7 +390,7 @@
     },
     "cli": {
       "name": "Harness",
-      "sub": "Copilot CLI · not an LLM"
+      "sub": "{client, select, github/cli {Copilot CLI} vscode-agent-host {VS Code Agent Host} other {{client}}} · not an LLM"
     },
     "hooks": {
       "name": "Hooks",

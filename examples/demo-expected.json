@@ -1,5 +1,6 @@
 {
  "model": "gpt-demo",
+ "client": null,
  "ratio": 4.6,
  "prompts": [
   {
@@ -56,7 +57,8 @@
      "description": {
       "k": "prompt.text",
       "p": {
-       "quote": "hello"
+       "quote": "hello",
+       "client": "github/cli"
       }
      },
      "details": [
@@ -530,7 +532,8 @@
      "description": {
       "k": "prompt.text",
       "p": {
-       "quote": "run the tests and summarize the result"
+       "quote": "run the tests and summarize the result",
+       "client": "github/cli"
       }
      },
      "details": [
@@ -1925,7 +1928,8 @@
      "description": {
       "k": "prompt.text",
       "p": {
-       "quote": "use the react-ui skill to find a suitable confirm dialog component in the ui-docs MCP"
+       "quote": "use the react-ui skill to find a suitable confirm dialog component in the ui-docs MCP",
+       "client": "github/cli"
       }
      },
      "details": [
@@ -5436,7 +5440,8 @@
      "description": {
       "k": "prompt.text",
       "p": {
-       "quote": "start a subagent that scans the TODO comments and writes a report"
+       "quote": "start a subagent that scans the TODO comments and writes a report",
+       "client": "github/cli"
       }
      },
      "details": [
@@ -8351,7 +8356,8 @@
      "description": {
       "k": "prompt.text",
       "p": {
-       "quote": "what have we done so far in this session?"
+       "quote": "what have we done so far in this session?",
+       "client": "github/cli"
       }
      },
      "details": [

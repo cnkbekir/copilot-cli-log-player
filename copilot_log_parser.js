@@ -503,6 +503,9 @@
 
   function build(events, monthlyCredits = null, options = {}) {
     if (options && typeof options.home === "string") HOME = options.home;
+    // The client that ran the harness (workspace.yaml next to the log: client_name). It isn't in the events,
+    // so whoever calls build() passes it; without it the page says Copilot CLI.
+    const client = options && typeof options.client === "string" && options.client ? options.client : null;
     const prompts = splitPrompts(events);
     const idx = new Map();
     events.forEach((e, i) => idx.set(e, i));
@@ -710,7 +713,7 @@
         if (e.type === "hook.start" && e.data.hookType === "sessionStart") hookStep(e, I(e) > userI ? ownOrPrompt(e) : userI - 0.5);
       }
       add("user", "cli", 1, M("prompt.label"), M("prompt.title"),
-        M("prompt.text", { quote: shorten(g(user, "content", ""), 120) }), det, "main");
+        M("prompt.text", { quote: shorten(g(user, "content", ""), 120), client: client || "github/cli" }), det, "main");
       for (const e of main) {
         if (e.type === "hook.start" && (e.data.hookType === "userPromptSubmitted" || e.data.hookType === "userPromptTransformed")) hookStep(e, ownOrPrompt(e));
       }
@@ -1141,7 +1144,7 @@
       for (const s_ of steps) delete s_._k;
       out.push({ no: pn, text: shorten(g(user, "content", ""), 60), steps, summary: { llm: nLlm, tools: nTools } });
     });
-    return { model, ratio: roundN(ratio, 2), prompts: out, warnings, monthly_credits: monthlyCredits === undefined ? null : monthlyCredits, credit_usd: CREDIT_USD };
+    return { model, client, ratio: roundN(ratio, 2), prompts: out, warnings, monthly_credits: monthlyCredits === undefined ? null : monthlyCredits, credit_usd: CREDIT_USD };
   }
 
   /** "2,5,7" or "3-6" → the prompts with those numbers */

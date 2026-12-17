@@ -579,3 +579,48 @@ describe("Likely secrets are masked", () => {
   });
 });
 
+describe("The client that ran the harness (workspace.yaml: client_name)", () => {
+  const yaml = 'id: demo\nlast_client_name: other\nclient_name: vscode-agent-host\n';
+  const SH = ["/bin/sh", "/usr/bin/sh"].find(existsSync);
+
+  test("builder: read from the file next to the log, Copilot CLI text without it", () => {
+    const [d, done] = tempDir();
+    try {
+      writeFileSync(join(d, "events.jsonl"), read(DEMO));
+      const run = () => JSON.parse(spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), join(d, "events.jsonl"), "--json"], { encoding: "utf8" }).stdout);
+      assert.equal(run().client, null);
+      writeFileSync(join(d, "workspace.yaml"), yaml);
+      const data = run();
+      assert.equal(data.client, "vscode-agent-host");
+      const first = data.prompts[0].steps.find((s) => s.from === "user");
+      assert.equal(first.description.p.client, "vscode-agent-host");
+      for (const [lang, F] of Object.entries(LANGS)) {
+        for (const [client, name] of [["vscode-agent-host", "VS Code Agent Host"], ["github/cli", "Copilot CLI"], ["some-new-client", "some-new-client"]]) {
+          assert.ok(F.lane.cli.sub.includes(`${client} {${name}}`) || client === "some-new-client", `${lang}: lane.cli.sub ${client}`);
+          assert.ok(F.prompt.text.includes("{client, select,"), `${lang}: prompt.text`);
+        }
+      }
+    } finally {
+      done();
+    }
+  });
+
+  test("replay.sh passes it in the settings", { skip: !SH && "no sh" }, () => {
+    const [d, done] = tempDir();
+    try {
+      mkdirSync(join(d, "session-state", "abc"), { recursive: true });
+      const log = join(d, "session-state", "abc", "events.jsonl");
+      writeFileSync(log, read(DEMO));
+      const cfg = () => {
+        const r = spawnSync(SH, [join(ROOT, "skills", "replay", "replay.sh"), log, "--no-open"], { encoding: "utf8", env: { ...process.env, COPILOT_HOME: d } });
+        assert.equal(r.status, 0, r.stderr);
+        return JSON.parse(/id="settings">\n([\s\S]*?)\n<\/script>/.exec(read(r.stdout.trim()))[1]);
+      };
+      assert.equal(cfg().client, undefined);
+      writeFileSync(join(d, "session-state", "abc", "workspace.yaml"), yaml);
+      assert.equal(cfg().client, "vscode-agent-host");
+    } finally {
+      done();
+    }
+  });
+});

@@ -9,7 +9,7 @@
 // Likely secrets in the log (API keys, tokens, private keys, passwords in URLs) are written as [REDACTED]; --no-redact keeps them.
 // No dependencies. The HTML embeds the data and the language files (locales/*.json), not the raw log; it needs no internet.
 // The Turkish option names of version 0.3 and earlier (--baslik, --promptlar, --aylik-kredi, --guzel) still work.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -53,7 +53,10 @@ if (a.list) {
   console.log(P.list(events).join("\n"));
   process.exit(0);
 }
-const data = P.build(events, a.monthlyCredits ?? null, { home: homedir() });
+// Which client ran the harness (Copilot CLI, VS Code…) is written only in workspace.yaml next to the log
+const ws = join(dirname(a.events), "workspace.yaml");
+const client = existsSync(ws) ? /^client_name:[ \t]*"?([^"\r\n]*)"?[ \t]*$/m.exec(readFileSync(ws, "utf8"))?.[1] : null;
+const data = P.build(events, a.monthlyCredits ?? null, { home: homedir(), client });
 if (a.json) {
   writeFileSync(1, a.pretty ? JSON.stringify(data, null, 1) + "\n" : JSON.stringify(data));
   process.exit(0);

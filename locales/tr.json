@@ -83,7 +83,7 @@
   "prompt": {
     "label": "prompt",
     "title": "Geliştirici bir istek yazar",
-    "text": "“{quote}” Copilot CLI'a gider. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
+    "text": "“{quote}” harness'a gider; burada harness {client, select, github/cli {Copilot CLI} vscode-agent-host {VS Code Agent Host} other {{client}}}. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
     "typed": "Yazdığınız",
     "added": "Harness'ın eklediği (LLM bunları da görecek)"
   },
@@ -390,7 +390,7 @@
     },
     "cli": {
       "name": "Harness",
-      "sub": "Copilot CLI · LLM değil"
+      "sub": "{client, select, github/cli {Copilot CLI} vscode-agent-host {VS Code Agent Host} other {{client}}} · LLM değil"
     },
     "hooks": {
       "name": "Hooks",

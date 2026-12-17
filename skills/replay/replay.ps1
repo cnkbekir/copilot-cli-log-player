@@ -96,6 +96,9 @@ if ($Prompts) { $Settings += ', "prompts": ' + (ConvertTo-JsonText $Prompts) }
 $Name = Get-Field $LogDir 'name'
 if ($Name) { $Settings += ', "session": ' + (ConvertTo-JsonText $Name) }
 if (-not $Redact) { $Settings += ', "redact": false' }
+# Which client ran the harness (Copilot CLI, VS Code...) is written only in workspace.yaml
+$Client = Get-Field $LogDir 'client_name'
+if ($Client) { $Settings += ', "client": ' + (ConvertTo-JsonText $Client) }
 $Settings += '}'
 
 # Language files (locales/<lang>.json): embedded as {"en": <en.json>, "tr": <tr.json>}

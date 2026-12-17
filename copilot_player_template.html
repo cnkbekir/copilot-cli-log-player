@@ -614,7 +614,10 @@ function mcpSeen(s){
     m.delete(x.server); m.set(x.server,e); }
   return [...m.values()];
 }
-const laneSub = id => id==="mcp" && MCP_SEEN.length ? MCP_SEEN.at(-1).name : id in MODEL_SUB ? (MODEL_SUB[id]!=null ? modelText(MODEL_SUB[id]) : t(`lane.${id}.sub`)) : t(`lane.${id}.sub`);
+// The harness box names the client that ran it (workspace.yaml: client_name); a page built without it says Copilot CLI
+const CLIENT = DATA.client || "github/cli";
+const laneSub0 = id => t(`lane.${id}.sub`,{client:CLIENT});
+const laneSub = id => id==="mcp" && MCP_SEEN.length ? MCP_SEEN.at(-1).name : id in MODEL_SUB ? (MODEL_SUB[id]!=null ? modelText(MODEL_SUB[id]) : laneSub0(id)) : laneSub0(id);
 // Only the model name in the box; notes like "(requested, did not run)" stay in the bottom panel
 function modelText(m){
   if(m && typeof m==="object" && m.k==="model.requestedNotRun") return tx(m.p.model);
