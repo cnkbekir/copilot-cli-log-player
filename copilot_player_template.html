@@ -803,7 +803,11 @@ function render(){
   if(cur){
     const F=document.getElementById("flow"); 
     // Whole rows only: without the rounding the first visible row was cut in half under the column headers
-    const rh=cur.offsetHeight||46, top=Math.max(0,Math.round((cur.offsetTop - F.clientHeight/2 + 60)/rh)*rh);
+    const rh=cur.offsetHeight||46, max=F.scrollHeight-F.clientHeight;
+    // The browser clamps to the end of the content, which is rarely a whole row: stop one row short of it, except on the
+    // last step, where the buttons after the last row should show
+    const want=Math.max(0,Math.round((cur.offsetTop - F.clientHeight/2 + 60)/rh)*rh);
+    const top = want<=max || st.i>=s.length-1 ? want : Math.floor(max/rh)*rh;
     F.scrollTo({top, behavior: REDUCED.matches ? "auto" : "smooth"});
     if(hadRowFocus) cur.focus({preventScroll:true});
   }
@@ -1419,11 +1423,13 @@ function sessionTotal(){
   if(DATA.prompts.some(p=>p.summary.credits!=null)) m.credits=sum("credits");
   return el("p",{class:"sub total"},t("ui.sessionTotal",{n:DATA.prompts.length}),promptMeta(m));
 }
+// The header list: the prompts, then the session's total (none with a single prompt; replaceChildren would write a null as text)
+const promptRows = d => [...promptButtons(()=>d.close()), sessionTotal()].filter(Boolean);
 function togglePrompts(find){
   const d=document.getElementById("prompts"), f=document.getElementById("find");
   if(d.open){ d.close(); return; }
   f.value="";
-  document.getElementById("prompts-list").replaceChildren(...promptButtons(()=>d.close()),sessionTotal());
+  document.getElementById("prompts-list").replaceChildren(...promptRows(d));
   d.showModal?.(); (find===true ? f : d.querySelector('[aria-current="true"]'))?.focus();
 }
 // Search (the field above the prompt list, or the / key): every step of every prompt, in the language on screen.
@@ -1469,7 +1475,7 @@ function findIndex(){
 function runFind(){
   const d=document.getElementById("prompts"), L=document.getElementById("prompts-list");
   const q=document.getElementById("find").value.trim().replace(/\s+/g," ");
-  if(q.length<2){ L.replaceChildren(...promptButtons(()=>d.close()),sessionTotal()); return; }
+  if(q.length<2){ L.replaceChildren(...promptRows(d)); return; }
   const lq=q.toLocaleLowerCase(t("lang.intl"));
   const hits=findIndex().filter(e=>e.low.includes(lq)).slice(0,60);
   if(!hits.length){ L.replaceChildren(el("p",{class:"sub"},t("ui.findNone",{q}))); return; }
