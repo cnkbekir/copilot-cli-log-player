@@ -760,7 +760,7 @@
         if (e.type === "tool.execution_start") { starts.set(e.data.toolCallId, e.data); startedAt.set(e.data.toolCallId, Date.parse(e.timestamp)); }
         else if (e.type === "tool.execution_complete") comps.set(e.data.toolCallId, e);
         else if (e.type === "permission.requested") { const q = or_(g(e.data, "permissionRequest"), {}); if (truthy(g(q, "toolCallId"))) permAsked.set(q.toolCallId, q); }
-        else if (e.type === "permission.completed") permDone.set(g(e.data, "toolCallId"), e.data);
+        else if (e.type === "permission.completed" && truthy(g(e.data, "toolCallId"))) permDone.set(g(e.data, "toolCallId"), e.data);
         else if (e.type === "subagent.started") subAgents.set(g(e.data, "toolCallId"), e);
       }
       const ext = new Set();

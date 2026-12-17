@@ -1635,9 +1635,10 @@ try{ if(hashParams(HASH0)("guide")==="1" || (!localStorage.getItem("copilot-play
 // An address typed or followed in the same tab (only the #… part changes, so the page isn't loaded again): go to that place
 window.addEventListener("hashchange",()=>{
   const get=hashParams(location.hash), n=k=>get(k)!==null?parseInt(get(k),10):null;
+  const p0=st.p;
   if(n("example")) st.p=Math.min(Math.max(n("example")-1,0),DATA.prompts.length-1);
   if(n("level")) st.lvl=Math.min(Math.max(n("level"),1),5);
-  st.i=n("step") ? n("step")-1 : 0;
+  if(n("step")) st.i=n("step")-1; else if(st.p!==p0) st.i=0;
   render();
 });
 </script>
