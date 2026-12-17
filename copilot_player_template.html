@@ -277,6 +277,8 @@ html.present #prompts,html.present #servers{max-height:calc(90vh / var(--zoom,1.
 .gfind .txt{font-size:14.5px;-webkit-line-clamp:1}
 .gfind .adds{overflow-wrap:anywhere}
 .gfind mark{background:#ffe58a;color:#1a1a1a;border-radius:2px;padding:0 1px}
+#prompts p.sub{margin:6px 0 0;color:var(--muted);font-size:13.5px}
+#prompts p.total{padding:8px 10px 0;border-top:1px solid var(--line)}
 .gprompt[aria-current="true"]{border-color:var(--accent);background:var(--soft)}
 .gprompt .n{grid-row:1/3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 .gprompt[aria-current="true"] .n{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -1359,18 +1361,28 @@ function levelRows(){
 // The prompt list (guide and header dialog): a click opens that prompt at its first step, then after(k) decides what happens
 // p.text is cut to 60 characters by the parser (for titles); the list shows what was typed, taken from the prompt's first step
 function promptFull(p){ const s=p.steps.find(x=>x.from==="user"), d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : p.text; }
-function promptButtons(after){
+function promptButtons(after, plain){ // plain: the guide's narrow rows, counts only
   return DATA.prompts.map((p,k)=>el("button",{class:"gprompt","aria-current":String(k===st.p),
       onclick:()=>{ if(k!==st.p){ st.p=k; st.i=0; render(); } after(k); }},
     el("span",{class:"n","aria-hidden":"true"},String(p.no)),
     el("span",{class:"txt"},promptFull(p)),
-    el("span",{class:"adds"},t("ui.promptMeta",{llm:p.summary.llm, tool:p.summary.tools}))));
+    el("span",{class:"adds"},promptMeta(p.summary, plain))));
+}
+// "3 LLM calls, 2 tool calls"; from level 3 on (where the page talks about cost) also the AI credits
+const promptMeta = (m, plain) => t("ui.promptMeta",{llm:m.llm, tool:m.tools}) + (!plain && st.lvl>=3 && m.credits!=null ? " · "+t("ui.credits",{credits:m.credits}) : "");
+// The whole session in one line under the prompt list: the sum of the rows above
+function sessionTotal(){
+  if(DATA.prompts.length<2) return null;
+  const sum=k=>DATA.prompts.reduce((a,p)=>a+(p.summary[k]||0),0);
+  const m={llm:sum("llm"), tools:sum("tools")};
+  if(DATA.prompts.some(p=>p.summary.credits!=null)) m.credits=sum("credits");
+  return el("p",{class:"sub total"},t("ui.sessionTotal",{n:DATA.prompts.length}),promptMeta(m));
 }
 function togglePrompts(find){
   const d=document.getElementById("prompts"), f=document.getElementById("find");
   if(d.open){ d.close(); return; }
   f.value="";
-  document.getElementById("prompts-list").replaceChildren(...promptButtons(()=>d.close()));
+  document.getElementById("prompts-list").replaceChildren(...promptButtons(()=>d.close()),sessionTotal());
   d.showModal?.(); (find===true ? f : d.querySelector('[aria-current="true"]'))?.focus();
 }
 // Search (the field above the prompt list, or the / key): every step of every prompt, in the language on screen.
@@ -1396,7 +1408,7 @@ function findIndex(){
 function runFind(){
   const d=document.getElementById("prompts"), L=document.getElementById("prompts-list");
   const q=document.getElementById("find").value.trim().replace(/\s+/g," ");
-  if(q.length<2){ L.replaceChildren(...promptButtons(()=>d.close())); return; }
+  if(q.length<2){ L.replaceChildren(...promptButtons(()=>d.close()),sessionTotal()); return; }
   const lq=q.toLocaleLowerCase(t("lang.intl"));
   const hits=findIndex().filter(e=>e.low.includes(lq)).slice(0,60);
   if(!hits.length){ L.replaceChildren(el("p",{class:"sub"},t("ui.findNone",{q}))); return; }
@@ -1432,7 +1444,7 @@ document.getElementById("prompts").addEventListener("close",()=>document.getElem
 function renderGuide(){
   // In the guide the choice stays open: the level list below is counted again for the picked prompt
   const GP=document.getElementById("guide-prompts");
-  GP.replaceChildren(...promptButtons(k=>{ renderGuide(); GP.querySelectorAll(".gprompt")[k]?.focus(); }));
+  GP.replaceChildren(...promptButtons(k=>{ renderGuide(); GP.querySelectorAll(".gprompt")[k]?.focus(); }, true));
   GP.querySelector('[aria-current="true"]')?.scrollIntoView?.({block:"nearest"});
   document.getElementById("guide-levels").replaceChildren(...levelRows().map(r=>
     el("button",{class:"glvl","aria-current":String(r.l===st.lvl),onclick:()=>{ setLevel(r.l); renderGuide(); document.querySelectorAll("#guide-levels .glvl")[r.l-1]?.focus(); }},

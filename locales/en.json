@@ -449,6 +449,8 @@
     "serverMeta": "{transport} · {n, plural, one {# call} other {# calls}}",
     "serversNote": "Up to this step. The log names a server only when one of its tools is called.",
     "promptCount": "Prompt {no} / {n}",
+    "credits": "{credits, number, credits} AI credits",
+    "sessionTotal": "All {n} prompts: ",
     "promptMeta": "{llm, plural, one {# LLM call} other {# LLM calls}}{tool, plural, =0 {} one {, # tool call} other {, # tool calls}}",
     "nextExample": "Next prompt: {no}. {text} →",
     "level": "Level",

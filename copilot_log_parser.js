@@ -1105,6 +1105,7 @@
       }
       // The prompt's total cost
       const allUsage = evs.filter((e) => e.type === "session.usage_record");
+      let promptCredits = null; // the prompt's total in AI credits, when the log has costs
       const nano = allUsage.map((x) => g(or_(g(x.data.usage, "copilotUsage"), {}), "totalNanoAiu"));
       const compNano = compactions.map((x) => g(or_(g(or_(g(x.data, "compactionTokensUsed"), {}), "copilotUsage"), {}), "totalNanoAiu")).filter((n) => n !== null);
       if (nano.some((n) => n !== null) || compNano.length) {
@@ -1136,6 +1137,7 @@
         }
         if (prem !== null) rows2.push([M("cost.prompt.premium"), M("cost.prompt.premiumValue", { n: S(prem) })]);
         lastDet.push({ kind: "summary", label: M("cost.prompt.title"), rows: rows2, level: 3 });
+        promptCredits = totalCredits;
       }
       add("cli", "user", 1, M("final.label"), M("final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools }),
         lastDet, "main", Infinity);
@@ -1146,7 +1148,7 @@
       }
       steps.sort((a, b) => a._k - b._k);
       for (const s_ of steps) delete s_._k;
-      out.push({ no: pn, text: shorten(g(user, "content", ""), 60), steps, summary: { llm: nLlm, tools: nTools } });
+      out.push({ no: pn, text: shorten(g(user, "content", ""), 60), steps, summary: Object.assign({ llm: nLlm, tools: nTools }, promptCredits === null ? {} : { credits: promptCredits }) });
     });
     return { model, client, ratio: roundN(ratio, 2), prompts: out, warnings, monthly_credits: monthlyCredits === undefined ? null : monthlyCredits, credit_usd: CREDIT_USD };
   }

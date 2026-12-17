@@ -449,6 +449,8 @@
     "serverMeta": "{transport} · {n} çağrı",
     "serversNote": "Bu adıma kadar. Log bir sunucunun adını yalnızca bir tool'u çağrıldığında yazar.",
     "promptCount": "Prompt {no} / {n}",
+    "credits": "{credits, number, credits} AI kredisi",
+    "sessionTotal": "{n} prompt toplamı: ",
     "promptMeta": "{llm} LLM çağrısı{tool, plural, =0 {} other {, # tool çağrısı}}",
     "nextExample": "Sonraki prompt: {no}. {text} →",
     "level": "Seviye",

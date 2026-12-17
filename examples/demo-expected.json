@@ -513,7 +513,8 @@
    ],
    "summary": {
     "llm": 1,
-    "tools": 0
+    "tools": 0,
+    "credits": 0.26693
    }
   },
   {
@@ -1914,7 +1915,8 @@
    ],
    "summary": {
     "llm": 3,
-    "tools": 2
+    "tools": 2,
+    "credits": 0.0816375
    }
   },
   {
@@ -5437,7 +5439,8 @@
    ],
    "summary": {
     "llm": 6,
-    "tools": 5
+    "tools": 5,
+    "credits": 0.165127
    }
   },
   {
@@ -8180,7 +8183,8 @@
    ],
    "summary": {
     "llm": 3,
-    "tools": 2
+    "tools": 2,
+    "credits": 0.1161875
    }
   },
   {
@@ -8857,7 +8861,8 @@
    ],
    "summary": {
     "llm": 1,
-    "tools": 0
+    "tools": 0,
+    "credits": 0.263457
    }
   }
  ],
