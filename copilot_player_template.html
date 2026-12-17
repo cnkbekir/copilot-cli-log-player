@@ -194,6 +194,15 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);b
 .kbar{display:block;height:8px;border-radius:4px;background:var(--c-cloud);min-width:2px}
 .summary-line{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:6px;font-size:13.5px}
 .summary-line b{font-weight:600}
+/* Context size of every main LLM call so far: one bar per call, the same three colors as the bar below. It sits at the
+   right end of the total line: a line of its own made the sticky summary too tall, and below the summary it scrolled away */
+.ctxhead .t{display:flex;align-items:flex-end;justify-content:space-between;gap:6px 18px;flex-wrap:wrap}
+.gbars{display:flex;align-items:flex-end;gap:2px;height:18px;min-width:0}
+.gbar{flex:0 1 7px;width:7px;min-width:3px;padding:0;border:0;border-radius:2px 2px 0 0;display:flex;flex-direction:column-reverse;overflow:hidden;background:none;cursor:pointer;opacity:.5}
+.gbar i{display:block;min-height:0}
+.gbar:hover,.gbar.now{opacity:1}
+.gbar.now{outline:2px solid var(--ink);outline-offset:1px}
+.gcut{flex:0 0 0;align-self:stretch;border-left:2px dashed var(--muted);margin:0 3px}
 .summary-line .sub{color:var(--muted);font-size:12.5px}
 .fill{display:inline-block;width:70px;height:9px;border-radius:5px;background:var(--soft);border:1px solid var(--line);vertical-align:-1px;margin-right:6px;overflow:hidden}
 .fill i{display:block;height:100%;background:var(--accent);min-width:2px}
@@ -1018,7 +1027,7 @@ function contextBlock(b){
     const tk=n=>t("num.tokens",{n});
     // The token summary sticks to the top of the panel; it stays visible while the messages scroll
     wrap.append(el("div",{class:"ctxhead"},
-      el("div",{class:"t"},t("ctx.total",{total:b.total||0, cache:b.cache_read||0})),
+      el("div",{class:"t"},el("span",{},t("ctx.total",{total:b.total||0, cache:b.cache_read||0})),growth(b)),
       el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v||0)}`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.total>.12?`${n} ${fmt(v)}`:""))),
       el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v||0)} (${percent(v,b.total,1)})`))),
       summaryLine(b)));

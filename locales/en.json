@@ -367,7 +367,10 @@
     "cacheFrom": "{percent} of the input from cache",
     "cacheFirst": "first call, all written to cache",
     "costLabel": "Cost: ",
-    "detailsBelow": "details below the messages"
+    "detailsBelow": "details below the messages",
+    "growth": "Context sent in each LLM call so far ({n, number} calls): {first, number} → {now, number} tokens",
+    "growthBar": "Prompt {prompt}: {n, number} tokens · click to open this call",
+    "growthCompaction": "Compaction: the conversation was replaced by a summary here"
   },
   "num": {
     "percent": "{n}%",
