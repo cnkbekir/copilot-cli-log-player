@@ -82,7 +82,7 @@ header>#prompt-btn{flex-shrink:100000;min-width:240px}
 header.no-labels #levels>span{display:none}
 header.no-lvl .lvlname{display:none}
 header.wrap{flex-wrap:wrap} header.wrap>*{flex-shrink:1} header.wrap>h1{flex-basis:220px}
-header.wrap>#prompt-btn{min-width:0;max-width:100%} header.wrap>h1{flex-shrink:0;max-width:100%}
+header.wrap>#prompt-btn{min-width:0;max-width:100%;width:auto;flex:1 1 260px} header.wrap>h1{flex-shrink:0;max-width:100%}
 #levels .chip{min-width:40px;min-height:40px;padding:4px 0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
 .lvlname{font-size:13px;color:var(--muted);min-width:110px}
 .ctxhead{position:sticky;top:calc(var(--phead-h,0px) - 9px);z-index:2;background:var(--panel);padding:8px 0 10px;margin-top:-4px;border-bottom:1px solid var(--line)}
@@ -102,7 +102,7 @@ header.wrap>#prompt-btn{min-width:0;max-width:100%} header.wrap>h1{flex-shrink:0
 #flow{overflow:auto;position:relative;padding:0 18px 24px}
 #lanes{position:sticky;top:0;z-index:5;display:grid;gap:0;padding:12px 0 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .lane{margin:0 6px;border-radius:10px;padding:7px 6px;text-align:center;background:var(--panel);border:1.5px solid var(--c);}
-.lane b{display:block;font-size:14px}
+.lane b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}
 /* A column that stands for several things (the MCP servers called so far): a button that opens their list. With two or more
    it is drawn as a stack of cards, the latest one on top, and a badge says how many. */
 button.lane{font:inherit;color:inherit;cursor:pointer;position:relative}
@@ -111,7 +111,7 @@ button.lane.stack{box-shadow:4px -4px 0 -1.5px var(--panel),4px -4px 0 0 var(--c
 button.lane.stack.deep{box-shadow:4px -4px 0 -1.5px var(--panel),4px -4px 0 0 var(--c),8px -8px 0 -1.5px var(--panel),8px -8px 0 0 var(--c)}
 .lane .cnt{position:absolute;top:-9px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;
   background:var(--c);color:var(--on-c);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
-.lane small{display:block;color:var(--muted);font-size:12.5px}
+.lane small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
 #rows{position:relative}
 #lifelines{position:absolute;inset:0;display:grid;pointer-events:none}
 #lifelines div{border-left:1.5px dashed var(--line);margin-left:50%}
@@ -220,8 +220,8 @@ html.notes-hidden .note{display:none}
 .msg.muted{color:var(--muted);font-style:italic;background:var(--soft)}
 .msg .h{display:flex;gap:8px;align-items:baseline;font-size:13px}
 .msg .h b{font-weight:600}
-.msg .h .tk{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
-.role{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--on-c);background:var(--c)}
+.msg .h .tk{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.role{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--on-c);background:var(--c);white-space:nowrap}
 .msg pre{margin-top:6px;max-height:4.6em;overflow:hidden;cursor:pointer;position:relative}
 .msg pre:not(.open)::after{content:var(--more-mark,"▾");position:absolute;right:8px;bottom:4px;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color:var(--muted);background:var(--soft);padding:0 6px;border-radius:4px}
@@ -236,7 +236,7 @@ html.notes-hidden .note{display:none}
 /* Shortcuts dialog (the ? button or the ? key): one shortcut per line */
 #help{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px 20px 18px;max-width:min(460px,90vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
 #help::backdrop{background:rgba(0,0,0,.4)}
-#help .hd{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:8px}
+#help .hd{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;margin-bottom:8px}
 #help h2{margin:0;font-size:17px;margin-right:auto}
 #guide-langs{display:flex;gap:4px}
 .glang{font:inherit;font-size:13.5px;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:32px;padding:0 10px;cursor:pointer}
@@ -326,6 +326,26 @@ html.present #prompts,html.present #servers{max-height:calc(90vh / var(--zoom,1.
 .more-steps:hover{background:var(--soft);color:var(--ink)}
 #help kbd{font-size:13px;padding:1px 6px;margin-right:3px}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:var(--soft)}
+/* A phone or a narrow window: the page is made for a projector, but it should still be readable when someone opens a shared
+   file on a small screen. Only spacing and what the column boxes show change; the header wraps by measuring itself (above). */
+@media (max-width:640px){
+  header{padding:10px 12px;gap:8px 10px}
+  #flow{padding:0 8px 16px}
+  .lane{margin:0 2px;padding:6px 3px}
+  .lane b{font-size:12.5px}
+  .lane small{display:none}
+  .lbl{font-size:12.5px;max-width:70%}
+  .num{left:0}
+  #panel{padding:8px 54px 18px 12px}
+  .expand-all{right:8px;bottom:10px}
+  #help,#prompts,#servers{padding:14px 14px 16px}
+  #help .hd{flex-wrap:wrap}
+  #help h2{flex:1 1 100%;order:-1}
+  #help-close{position:absolute;top:10px;right:10px}
+  #help .hd{padding-right:44px}
+  #guide-views{grid-template-columns:1fr}
+  .msg .h{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -749,7 +769,7 @@ function render(){
   const used=new Set(); s.forEach(x=>{used.add(lane(x.from));used.add(lane(x.to));});
   const lanes=ORDER.filter(x=>used.has(x));
   if(ui.view==="map"){ mapEnd(s); renderMap(s, lanes); return renderCommon(s); }
-  const n=lanes.length, tmpl=`repeat(${n},1fr)`;
+  const n=lanes.length, tmpl=`repeat(${n},minmax(0,1fr))`; // minmax(0,…): a long name can't push the columns off the page
   const LH=document.getElementById("lanes"); LH.style.gridTemplateColumns=tmpl; LH.replaceChildren(
     ...lanes.map(id=>{
       const kids=[el("b",{},laneName(id)),el("small",{},laneSub(id))], n=MCP_SEEN.length;
