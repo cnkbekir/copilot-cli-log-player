@@ -198,8 +198,7 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);b
    right end of the total line: a line of its own made the sticky summary too tall, and below the summary it scrolled away */
 .ctxhead .t{display:flex;align-items:flex-end;justify-content:space-between;gap:6px 18px;flex-wrap:wrap}
 .gbars{display:flex;align-items:flex-end;gap:2px;height:18px;min-width:0}
-.gbar{flex:0 1 7px;width:7px;min-width:3px;padding:0;border:0;border-radius:2px 2px 0 0;display:flex;flex-direction:column-reverse;overflow:hidden;background:none;cursor:pointer;opacity:.5}
-.gbar i{display:block;min-height:0}
+.gbar{flex:0 1 7px;width:7px;min-width:3px;padding:0;border:0;border-radius:2px 2px 0 0;background:var(--c-cloud);cursor:pointer;opacity:.5}
 .gbar:hover,.gbar.now{opacity:1}
 .gbar.now{outline:2px solid var(--ink);outline-offset:1px}
 .gcut{flex:0 0 0;align-self:stretch;border-left:2px dashed var(--muted);margin:0 3px}
@@ -1091,15 +1090,16 @@ function growth(b){
   }
   const real=calls.filter(k=>!k.cut);
   if(real.length<2) return null;
-  const max=Math.max(...real.map(k=>k.c.total||0),1);
+  // Only the conversation: the system prompt and the tool definitions are the same in every call and would flatten the bars
+  const conv=k=>Math.max(k.c.history||0,0);
+  const max=Math.max(...real.map(conv),1);
   const go=k=>{ st.p=k.p; st.i=Math.max(0,steps().indexOf(k.x)); render(); };
-  const about=t("ctx.growth",{n:real.length, first:real[0].c.total||0, now:real.at(-1).c.total||0});
+  const about=t("ctx.growth",{n:real.length, first:conv(real[0]), now:conv(real.at(-1))});
   return el("div",{class:"gbars",role:"group","aria-label":about,title:about},...calls.map(k=>{
       if(k.cut) return el("span",{class:"gcut",role:"img",title:t("ctx.growthCompaction"),"aria-label":t("ctx.growthCompaction")});
-      const tip=t("ctx.growthBar",{prompt:DATA.prompts[k.p].no, n:k.c.total||0});
+      const tip=t("ctx.growthBar",{prompt:DATA.prompts[k.p].no, n:conv(k), total:k.c.total||0});
       return el("button",{class:"gbar"+(k.x===cur?" now":""),type:"button",tabindex:"-1",title:tip,"aria-label":tip,
-          style:`height:${Math.max(8,Math.round(100*(k.c.total||0)/max))}%`,onclick:()=>go(k)},
-        ...[[k.c.system,"backend"],[k.c.tools,"messagebus"],[k.c.history,"cloud"]].map(([v,c])=>el("i",{style:`flex:${Math.max(v||0,0)};background:var(--c-${c})`})));
+          style:`height:${Math.max(8,Math.round(100*conv(k)/max))}%`,onclick:()=>go(k)});
     }));
 }
 // The 14 largest sections; the skill list's per-source rows always show even when small, the rest are summed in one row

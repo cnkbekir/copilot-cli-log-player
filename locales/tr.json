@@ -368,8 +368,8 @@
     "cacheFirst": "ilk çağrı, tamamı cache'e yazıldı",
     "costLabel": "Maliyet: ",
     "detailsBelow": "ayrıntılar mesajların altında",
-    "growth": "Şimdiye kadarki her LLM çağrısında giden context ({n, number} çağrı): {first, number} → {now, number} token",
-    "growthBar": "Prompt {prompt}: {n, number} token · bu çağrıyı açmak için tıklayın",
+    "growth": "Şimdiye kadarki her LLM çağrısında giden konuşma ({n, number} çağrı): {first, number} → {now, number} token. System prompt ve tool tanımları her çağrıda aynı, burada sayılmaz",
+    "growthBar": "Prompt {prompt}: konuşma {n, number} token, toplam {total, number} · bu çağrıyı açmak için tıklayın",
     "growthCompaction": "Compaction: konuşma burada özetle değiştirildi"
   },
   "num": {
