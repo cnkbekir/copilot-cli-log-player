@@ -298,12 +298,14 @@ function subEmit(typ, data, dtMs = 5) {
 /** A subagent LLM call: it doesn't see the main conversation, has its own system prompt and model, and starts with an empty cache.
  * The subagent's model doesn't charge for cache writes (like MAI Code 2 Flash in a real log): the write shows as 0,
  * the whole input is paid at the regular price, and the next call reads the start of the previous one from the cache. */
+let subTotal = 0; // input + output tokens of the subagent's calls (subagent.completed: totalTokens)
 function subLlm(turn, content = "", toolRequests = [], { outTokens = 80, thinkMs = 2400 } = {}) {
   subEmit("assistant.turn_start", { turnId: String(turn), parentToolCallId: taskId }, 3);
   const tin = round(L(SUB_SYSTEM) / CHARS_PER_TOKEN) + TOOL_TOKENS + round(subConv / CHARS_PER_TOKEN);
   const read = Math.floor(Math.min(subPrev, tin) / 128) * 128; // example: the start of the previous input, in 128-token blocks
   const write = 0;
   subPrev = tin;
+  subTotal += tin + outTokens;
   const counts = { input: tin - read, cache_read: read, cache_write: write, output: outTokens };
   const nano = Math.floor(Object.keys(counts).reduce((s, k) => s + counts[k] * SUB_PRICE[k], 0) / 4); // a small model: cheaper
   totalNano += nano;
@@ -376,7 +378,7 @@ const REPORT = "## TODO report (4 entries)\n\n**Important**\n- `src/api/client.t
 subLlm(1, REPORT, [], { outTokens: 160, thinkMs: 3200 });
 subEmit("assistant.turn_end", { turnId: "1", parentToolCallId: taskId });
 subEmit("subagent.completed", { toolCallId: taskId, agentName: "general-purpose", agentDisplayName: SUB_NAME,
-  model: MODEL, firstDispatchedModel: SUB_MODEL, totalToolCalls: 1, durationMs: 6500 });
+  model: MODEL, firstDispatchedModel: SUB_MODEL, totalToolCalls: 1, totalTokens: subTotal, durationMs: 6500 });
 checkpoint(premium);
 hook("subagentStop", { agentId: SUB_ID, agentName: "general-purpose", agentType: "general-purpose", stopReason: "end_turn" });
 

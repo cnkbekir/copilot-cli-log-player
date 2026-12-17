@@ -781,7 +781,9 @@ function render(){
   R.append(endButtons(s));
   const cur=R.querySelectorAll(".row")[st.i];
   if(cur){
-    const F=document.getElementById("flow"); const top=cur.offsetTop - F.clientHeight/2 + 60;
+    const F=document.getElementById("flow"); 
+    // Whole rows only: without the rounding the first visible row was cut in half under the column headers
+    const rh=cur.offsetHeight||46, top=Math.max(0,Math.round((cur.offsetTop - F.clientHeight/2 + 60)/rh)*rh);
     F.scrollTo({top, behavior: REDUCED.matches ? "auto" : "smooth"});
     if(hadRowFocus) cur.focus({preventScroll:true});
   }
