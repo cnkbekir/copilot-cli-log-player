@@ -278,7 +278,7 @@ html.present #prompts,html.present #servers{max-height:calc(90vh / var(--zoom,1.
 #find:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .gfind .txt{font-size:14.5px;-webkit-line-clamp:1}
 .gfind .adds{overflow-wrap:anywhere}
-.gfind mark{background:#ffe58a;color:#1a1a1a;border-radius:2px;padding:0 1px}
+.gfind mark,mark.found{background:#ffe58a;color:#1a1a1a;border-radius:2px;padding:0 1px}
 #prompts p.sub{margin:6px 0 0;color:var(--muted);font-size:13.5px}
 #prompts p.total{padding:8px 10px 0;border-top:1px solid var(--line)}
 .gprompt[aria-current="true"]{border-color:var(--accent);background:var(--soft)}
@@ -1221,6 +1221,7 @@ function renderPanel(x){
   const fresh=P.querySelector(".msg.new");
   const head=P.querySelector(".ctxhead");
   if(fresh) P.scrollTop = Math.max(0, fresh.offsetTop - P.offsetTop - (stuck?head.offsetHeight:0) - PH.offsetHeight - 60);
+  if(FOUND){ const q=FOUND; FOUND=null; markFound(P, q); }
 }
 // The context summary sticks below the step title only while the two together leave at least half of the panel to the messages
 function fitCtxHead(){
@@ -1409,6 +1410,26 @@ function togglePrompts(find){
 // A step is found by its label and title, by what its panel shows, and by the messages that are new in its LLM call
 // (the whole conversation is in every later call too; listing those would repeat each hit). Built on first use.
 let FIND=null;
+// After a hit is opened, the words searched for are marked in the bottom panel and the first one is scrolled into view
+// (a folded message box or list that holds it is opened). The marks go away with the next step.
+let FOUND=null;
+function markFound(P, lq){
+  const low=s=>s.toLocaleLowerCase(t("lang.intl")), nodes=[], w=document.createTreeWalker(P, NodeFilter.SHOW_TEXT);
+  for(let n; (n=w.nextNode()) && nodes.length<400;) nodes.push(n);
+  let first=null, count=0;
+  for(let n of nodes){
+    for(let l=low(n.nodeValue), at; count<200 && l.length===n.nodeValue.length && (at=l.indexOf(lq))>=0; l=low(n.nodeValue)){
+      const hit=n.splitText(at); n=hit.splitText(lq.length);
+      const m=el("mark",{class:"found"}); hit.replaceWith(m); m.append(hit);
+      first ??= m; count++;
+    }
+  }
+  if(!first) return;
+  const pre=first.closest("pre"), det=first.closest("details");
+  if(pre && pre.getAttribute("aria-expanded")==="false"){ pre.classList.add("open"); pre.setAttribute("aria-expanded","true"); }
+  if(det) det.open=true;
+  first.scrollIntoView({block:"center"});
+}
 function findIndex(){
   if(FIND && FIND.lang===ui.lang) return FIND.rows;
   const low=s=>s.toLocaleLowerCase(t("lang.intl")), rows=[];
@@ -1437,7 +1458,7 @@ function runFind(){
     const at=e.low.indexOf(lq), src=e.low.length===e.text.length ? e.text : e.low, a=Math.max(0,at-40);
     return el("button",{class:"gprompt gfind",onclick:()=>{
         st.p=e.pi; if(e.x.level>st.lvl) st.lvl=e.x.level;
-        st.i=Math.max(0,steps().indexOf(e.x)); render(); d.close(); }},
+        st.i=Math.max(0,steps().indexOf(e.x)); FOUND=lq; render(); d.close(); }},
       el("span",{class:"n","aria-hidden":"true"},String(DATA.prompts[e.pi].no)),
       el("span",{class:"txt"},tx(e.x.title)),
       el("span",{class:"adds"},(a>0?"…":"")+src.slice(a,at),el("mark",{},src.slice(at,at+lq.length)),src.slice(at+lq.length,at+lq.length+90)));
