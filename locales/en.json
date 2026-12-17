@@ -127,6 +127,22 @@
       "text": "Built-in tool: the harness runs it itself, on your machine.",
       "skill": "A skill is called like a tool too: the harness will find the skill file and add its content to the context."
     },
+    "denied": {
+      "label": "{name} (not allowed)",
+      "title": "Tool not allowed: {name}",
+      "text": "The harness asks for permission before it runs a tool that can change something. The permission was not given, so the tool did not run."
+    },
+    "refused": {
+      "label": "refused",
+      "title": "The harness tells the LLM the tool was refused",
+      "text": "The refusal is added to the context of the next LLM call like any tool result; the model tries another way or stops."
+    },
+    "permission": {
+      "title": "Permission (as written in the log)",
+      "kind": "Asked for",
+      "result": "Outcome",
+      "source": "Decided by"
+    },
     "notRun": {
       "label": "{name} (didn't run)",
       "title": "Tool didn't run: {name}",
@@ -191,7 +207,7 @@
     "toolCall": {
       "label": "tool_call: {name}",
       "title": "The LLM asks for a tool: {name}",
-      "text": "The LLM can't run the tool itself. It only returns a request that says 'call this tool with these arguments'; running it is the harness's job.",
+      "text": "The LLM can't run the tool itself. It only returns a request that says 'call this tool with these arguments'; running it is the harness's job.{n, plural, one {} other { This reply asks for # tools at once; this is request {i}.}}",
       "request": "The request the LLM returned"
     },
     "reasoning": "The model's reasoning summary",

@@ -158,6 +158,39 @@ describe("Demo data", () => {
     assert.deepEqual(d.prompts.map((p) => p.summary.llm), [1, 1]);
   });
 
+  test("a refused tool, the permission outcome, and several tool requests in one reply", () => {
+    // As in a real 1.0.128 log: a tool refused because nobody could approve it writes permission.requested/completed;
+    // one refused by a rule has only error.code "denied". Neither has a result: the model gets error.message.
+    const ev = (type, d = {}) => ({ type, data: d, timestamp: "2026-01-15T09:30:00.000Z" });
+    const u = { usage: { inputTokens: 100, outputTokens: 1, toolTokenCount: 10, duration: 1200 } };
+    const req = (id, name) => ({ toolCallId: id, name, arguments: { command: "x" }, type: "function" });
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }),
+      ev("user.message", { content: "a", transformedContent: "a" }), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "", toolRequests: [req("c1", "bash"), req("c2", "bash"), req("c3", "view")] }),
+      ev("tool.execution_start", { toolCallId: "c1", toolName: "bash" }),
+      ev("permission.requested", { requestId: "r", permissionRequest: { kind: "shell", toolCallId: "c1" } }),
+      ev("permission.completed", { requestId: "r", toolCallId: "c1", result: { kind: "denied-no-approval-rule-and-could-not-request-from-user" }, decisionSource: "unattended_fallback" }),
+      ev("tool.execution_complete", { toolCallId: "c1", success: false, error: { message: "Permission denied: nobody to ask" } }),
+      ev("tool.execution_start", { toolCallId: "c2", toolName: "bash" }),
+      ev("tool.execution_complete", { toolCallId: "c2", success: false, error: { message: "denied by rule", code: "denied" } }),
+      ev("tool.execution_start", { toolCallId: "c3", toolName: "view" }),
+      ev("tool.execution_complete", { toolCallId: "c3", success: false, error: { message: "no such file" } }),
+      ev("assistant.turn_end"), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "done" }), ev("assistant.turn_end")]);
+    assert.deepEqual(d.warnings, []);
+    const st = d.prompts[0].steps, keys = st.map((x) => x.label.k || x.label);
+    assert.deepEqual(keys.filter((k) => /^tool\./.test(k)), ["tool.denied.label", "tool.refused.label", "tool.denied.label", "tool.refused.label", "tool.error.label"]);
+    const asks = st.filter((x) => x.label.k === "llm.toolCall.label");
+    assert.deepEqual(asks.map((x) => [x.description.p.n, x.description.p.i, x.ms]), [[3, 1, 1200], [3, 2, 1200], [3, 3, 1200]]);
+    const first = st.find((x) => x.label.k === "tool.denied.label");
+    assert.deepEqual(first.details.find((b) => b.kind === "summary").rows.map((r) => r[1]),
+      ["shell", "denied-no-approval-rule-and-could-not-request-from-user", "unattended_fallback"]);
+    assert.deepEqual(st.filter((x) => x.kind === "return" && x.from === "tools").map((x) => [x.details[0].text, "ms" in x]),
+      [["Permission denied: nobody to ask", false], ["denied by rule", false], ["no such file", true]]);
+    const ctx = st.filter((x) => x.label.k === "llm.call.label").at(-1).details.find((b) => b.kind === "context");
+    assert.ok(ctx.items.some((it) => it.role === "tool" && it.text === "denied by rule"), "the next call's context holds the refusal");
+  });
+
   test("tool list", () => {
     // session.tool_baseline is attached only to the main agent's calls; in the demo the ui-docs tools are deferred
     const isSub = (s) => s.label.k.startsWith("subagent.");

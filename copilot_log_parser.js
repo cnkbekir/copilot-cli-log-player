@@ -425,6 +425,7 @@
     "session.tool_baseline", "session.info",
     "subagent.configured", "subagent.selected", "session.model_change",
     "session.compaction_start", "session.compaction_complete", "session.context_changed",
+    "permission.requested", "permission.completed",
   ]);
   const KNOWN_PREFIXES = ["model."];
 
@@ -590,7 +591,7 @@
           }
           if (truthy(g(d, "content"))) conv.push([i, { role: "assistant", title: M("context.msg.llmReply"), text: cut(d.content), token: tk(L(d.content)) }]);
         } else if (t === "tool.execution_complete") {
-          const res = g(or_(g(d, "result"), {}), "content", "") || "";
+          const res = g(or_(g(d, "result"), {}), "content", "") || g(or_(g(d, "error"), {}), "message", "") || ""; // a failed tool: the error's message
           conv.push([i, { role: "tool", title: M("context.msg.toolResult", { name: S(execNameOf(d.toolCallId)) }), text: cut(res), token: tk(L(res)) }]);
         } else if (t === "skill.invoked") {
           const c = g(d, "content", "") || "";
@@ -747,6 +748,10 @@
       // 2) LLM turns (main agent)
       const turnList = turns(main);
       const usage = main.filter((e) => e.type === "session.usage_record");
+      // Permission: the harness asks before a tool that can change something runs. The log writes the request and its
+      // outcome only when no rule decided (permission.requested / permission.completed); a tool refused by a rule has
+      // only error.code "denied" on its result. The values are shown as the log writes them.
+      const permAsked = new Map(), permDone = new Map();
       const startedAt = new Map(); // toolCallId → when the tool started (ms); with the result event's time: how long it ran
       // How long a step took, in whole milliseconds: on the step that comes back (ms). Measured values only.
       const took = (step, ms) => { if (typeof ms === "number" && isFinite(ms) && ms >= 0) step.ms = Math.round(ms); return step; };
@@ -754,6 +759,8 @@
       for (const e of evs) {
         if (e.type === "tool.execution_start") { starts.set(e.data.toolCallId, e.data); startedAt.set(e.data.toolCallId, Date.parse(e.timestamp)); }
         else if (e.type === "tool.execution_complete") comps.set(e.data.toolCallId, e);
+        else if (e.type === "permission.requested") { const q = or_(g(e.data, "permissionRequest"), {}); if (truthy(g(q, "toolCallId"))) permAsked.set(q.toolCallId, q); }
+        else if (e.type === "permission.completed") permDone.set(g(e.data, "toolCallId"), e.data);
         else if (e.type === "subagent.started") subAgents.set(g(e.data, "toolCallId"), e);
       }
       const ext = new Set();
@@ -825,8 +832,21 @@
           tlabel = M("tool.harness.label", { name: nameOf(tlabel) });
           text = M("tool.harness.text");
         }
-        const call = add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: nameOf(tlabel) }), text,
-          [{ label: M("tool.run.args"), text: cut(a, 1500) }], "tool");
+        const done0 = comps.get(cid), err0 = done0 ? or_(g(done0.data, "error"), {}) : {};
+        const pd = permDone.get(cid), pq = permAsked.get(cid);
+        const permKind = pd ? String(g(or_(g(pd, "result"), {}), "kind", "")) : "";
+        const denied = !!done0 && g(done0.data, "success") === false && (g(err0, "code") === "denied" || permKind.startsWith("denied"));
+        const callDet = [{ label: M("tool.run.args"), text: cut(a, 1500) }];
+        if (pd || pq) {
+          const rowsP = [];
+          if (pq && truthy(g(pq, "kind"))) rowsP.push([M("tool.permission.kind"), S(pq.kind)]);
+          if (permKind) rowsP.push([M("tool.permission.result"), permKind]);
+          if (pd && truthy(g(pd, "decisionSource"))) rowsP.push([M("tool.permission.source"), S(pd.decisionSource)]);
+          if (rowsP.length) callDet.push({ kind: "summary", label: M("tool.permission.title"), rows: rowsP });
+        }
+        const call = denied
+          ? add(source, tgt, lvl, M("tool.denied.label", { name: nameOf(tlabel) }), M("tool.denied.title", { name: nameOf(tlabel) }), M("tool.denied.text"), callDet, "tool")
+          : add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: nameOf(tlabel) }), text, callDet, "tool");
         // An MCP call names its server: the template shows the latest one on the MCP box and lists them all
         if (tgt === "mcp") Object.assign(call, { server: S(sd.mcpServerName), transport: S(g(sd, "mcpTransport", "?")), tool: S(or_(g(sd, "mcpToolName"), r.name)) });
         let c = comps.get(cid);
@@ -835,16 +855,17 @@
         } else {
           const ran = Date.parse(c.timestamp) - startedAt.get(cid);
           c = c.data;
-          const res = g(or_(g(c, "result"), {}), "content", "") || "";
+          // A failed tool has no result: what the model gets is the error's message
+          const res = g(or_(g(c, "result"), {}), "content", "") || g(or_(g(c, "error"), {}), "message", "") || "";
           const failed = g(c, "success") === false;
           const background = !!sub && String(res).startsWith("Agent started in background");
           if (background) {
             took(add(tgt, source, lvl, M("tool.background.label"), M("tool.background.title"), M("tool.background.text"),
               [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), ran);
           } else {
-            const kind = failed ? "error" : question ? "answer" : "result";
-            took(add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(failed ? "tool.error.text" : "tool.result.text"),
-              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), question ? NaN : ran); // a question waits for the user
+            const kind = denied ? "refused" : failed ? "error" : question ? "answer" : "result";
+            took(add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(denied ? "tool.refused.text" : failed ? "tool.error.text" : "tool.result.text"),
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), question || denied ? NaN : ran); // a question waits for the user; a refused tool never ran
           }
         }
         if (r.name === "skill") {
@@ -888,11 +909,11 @@
         const [reqs, text, reasoning] = merged(msgs);
         const outTok = g(u, "outputTokens", 0);
         if (reqs.length) {
-          for (const r of reqs) {
+          for (const [ri, r] of reqs.entries()) {
             const d2 = [{ label: M("llm.toolCall.request"), text: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), highlight: true }];
             if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
             took(add("llm", "cli", 2, M("llm.toolCall.label", { name: S(r.name) }), M("llm.toolCall.title", { name: S(r.name) }),
-              M("llm.toolCall.text"), d2, "return"), g(u, "duration"));
+              M("llm.toolCall.text", { n: reqs.length, i: ri + 1 }), d2, "return"), g(u, "duration"));
             toolSteps(r);
           }
         } else {

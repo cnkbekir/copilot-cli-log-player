@@ -127,6 +127,22 @@
       "text": "Yerleşik tool: harness bunu kendi içinde, sizin makinenizde çalıştırır.",
       "skill": "Skill de bir tool gibi çağrılır: harness skill dosyasını bulup içeriğini context'e ekleyecek."
     },
+    "denied": {
+      "label": "{name} (izin yok)",
+      "title": "Tool'a izin verilmedi: {name}",
+      "text": "Harness, bir şeyi değiştirebilecek bir tool'u çalıştırmadan önce izin ister. İzin verilmediği için tool çalışmadı."
+    },
+    "refused": {
+      "label": "reddedildi",
+      "title": "Harness, tool'un reddedildiğini LLM'e bildirir",
+      "text": "Ret mesajı, her tool sonucu gibi sonraki LLM çağrısının context'ine eklenir; model başka bir yol dener ya da durur."
+    },
+    "permission": {
+      "title": "İzin (logda yazdığı gibi)",
+      "kind": "İstenen izin",
+      "result": "Sonuç",
+      "source": "Kararı veren"
+    },
     "notRun": {
       "label": "{name} (çalışmadı)",
       "title": "Tool çalıştırılmadı: {name}",
@@ -191,7 +207,7 @@
     "toolCall": {
       "label": "tool_call: {name}",
       "title": "LLM bir tool istiyor: {name}",
-      "text": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.",
+      "text": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.{n, plural, one {} other { Bu yanıtta # tool isteği birlikte geldi; bu {i}. istek.}}",
       "request": "LLM'in döndürdüğü istek"
     },
     "reasoning": "Modelin düşünce özeti",
