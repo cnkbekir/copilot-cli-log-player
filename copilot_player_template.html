@@ -1181,8 +1181,10 @@ function renderPanel(x){
   const P=document.getElementById("panel");
   if(!x){P.replaceChildren();return;}
   // replaceChildren turns null into the text "null"; a step without a model gets no model line at all
+  // How long the step took (measured: the LLM call's duration, a tool's start and end), from level 3 on like the other numbers
+  const took = x.ms!=null && st.lvl>=3 ? [el("p",{class:"model"},t("ui.took"),el("b",{},x.ms<1000 ? t("ui.tookMs",{n:x.ms}) : t("ui.tookS",{s:x.ms/1000})))] : [];
   const PH=el("div",{class:"phead"},el("h2",{},tx(x.title)),
-    ...(x.model ? [el("p",{class:"model"},t("ui.model"),el("b",{},tx(x.model)))] : []));
+    ...(x.model ? [el("p",{class:"model"},t("ui.model"),el("b",{},tx(x.model)))] : []), ...took);
   P.replaceChildren(PH,
     el("p",{class:"exp"},tx(x.description)),
     ...x.details.filter(b=>!b.level||b.level<=st.lvl).map(renderBlock));

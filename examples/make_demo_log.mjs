@@ -156,7 +156,7 @@ function usage(outTokens, reasoningTokens, finishReason, cache, dtMs) {
     toolTokenCount: TOOL_TOKENS, availableToolCount: TOOL_COUNT, maxPromptTokens: MAX_PROMPT,
     copilotUsage: { totalNanoAiu: nano, tokenDetails: Object.entries(counts).map(([k, v]) =>
       ({ tokenType: k, tokenCount: v, batchSize: 1_000_000, costPerBatch: PRICE[k] * 1_000_000, model: MODEL })) },
-    finishReason } }, dtMs);
+    duration: dtMs, finishReason } }, dtMs);
 }
 
 function llmCall(turn, content = "", toolRequests = [], { reasoning = "", outTokens = 60, thinkMs = 2800, cache = true } = {}) {
@@ -313,7 +313,7 @@ function subLlm(turn, content = "", toolRequests = [], { outTokens = 80, thinkMs
     toolTokenCount: TOOL_TOKENS, availableToolCount: TOOL_COUNT, maxPromptTokens: SUB_MAX_PROMPT,
     copilotUsage: { totalNanoAiu: nano, tokenDetails: Object.entries(counts).map(([k, v]) =>
       ({ tokenType: k, tokenCount: v, batchSize: 1_000_000, costPerBatch: SUB_PRICE[k] * 250_000, model: SUB_MODEL })) },
-    finishReason: toolRequests.length ? "tool_calls" : "stop" } }, thinkMs);
+    duration: thinkMs, finishReason: toolRequests.length ? "tool_calls" : "stop" } }, thinkMs);
   const reqs = toolRequests.map(([name, args]) => ({ toolCallId: "call_" + hex24(), name, arguments: args, type: "function" }));
   subConv += L(content) + toolRequests.reduce((s, [, a]) => s + L(json(a, { ascii: true })), 0);
   subEmit("assistant.message", { messageId: randomUUID(), content, toolRequests: reqs, model: SUB_MODEL }, 2);

@@ -747,9 +747,12 @@
       // 2) LLM turns (main agent)
       const turnList = turns(main);
       const usage = main.filter((e) => e.type === "session.usage_record");
+      const startedAt = new Map(); // toolCallId → when the tool started (ms); with the result event's time: how long it ran
+      // How long a step took, in whole milliseconds: on the step that comes back (ms). Measured values only.
+      const took = (step, ms) => { if (typeof ms === "number" && isFinite(ms) && ms >= 0) step.ms = Math.round(ms); return step; };
       const starts = new Map(), comps = new Map(), subAgents = new Map(), humanAnswers = new Map();
       for (const e of evs) {
-        if (e.type === "tool.execution_start") starts.set(e.data.toolCallId, e.data);
+        if (e.type === "tool.execution_start") { starts.set(e.data.toolCallId, e.data); startedAt.set(e.data.toolCallId, Date.parse(e.timestamp)); }
         else if (e.type === "tool.execution_complete") comps.set(e.data.toolCallId, e);
         else if (e.type === "subagent.started") subAgents.set(g(e.data, "toolCallId"), e);
       }
@@ -830,17 +833,18 @@
         if (c === undefined || c === null) {
           add(tgt, source, lvl, M("tool.noResult.label"), M("tool.noResult.title"), M("tool.noResult.text"), [], "return");
         } else {
+          const ran = Date.parse(c.timestamp) - startedAt.get(cid);
           c = c.data;
           const res = g(or_(g(c, "result"), {}), "content", "") || "";
           const failed = g(c, "success") === false;
           const background = !!sub && String(res).startsWith("Agent started in background");
           if (background) {
-            add(tgt, source, lvl, M("tool.background.label"), M("tool.background.title"), M("tool.background.text"),
-              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return");
+            took(add(tgt, source, lvl, M("tool.background.label"), M("tool.background.title"), M("tool.background.text"),
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), ran);
           } else {
             const kind = failed ? "error" : question ? "answer" : "result";
-            add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(failed ? "tool.error.text" : "tool.result.text"),
-              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return");
+            took(add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(failed ? "tool.error.text" : "tool.result.text"),
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), question ? NaN : ran); // a question waits for the user
           }
         }
         if (r.name === "skill") {
@@ -887,15 +891,15 @@
           for (const r of reqs) {
             const d2 = [{ label: M("llm.toolCall.request"), text: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), highlight: true }];
             if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
-            add("llm", "cli", 2, M("llm.toolCall.label", { name: S(r.name) }), M("llm.toolCall.title", { name: S(r.name) }),
-              M("llm.toolCall.text"), d2, "return");
+            took(add("llm", "cli", 2, M("llm.toolCall.label", { name: S(r.name) }), M("llm.toolCall.title", { name: S(r.name) }),
+              M("llm.toolCall.text"), d2, "return"), g(u, "duration"));
             toolSteps(r);
           }
         } else {
           lastText = text || lastText;
           const d2 = [{ label: M("llm.reply.reply"), text: cut(text), highlight: true }];
           if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
-          add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "return");
+          took(add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "return"), g(u, "duration"));
           const end = tend ? I(tend) : I(tsr);
           const next = ci + 1 < turnList.length ? I(turnList[ci + 1][0]) : null;
           if (next !== null && agentStop.some((a_) => end <= a_ && a_ < next)) {

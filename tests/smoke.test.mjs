@@ -205,6 +205,13 @@ describe("Template", () => {
     assert.deepEqual(new Set(order), map, "when you add a column, give it a position in MAP too");
   });
 
+  test("the page's scripts have no syntax error", () => {
+    // A slip in the template shows only in the browser (an empty page); compiling the scripts catches it here
+    const scripts = [...read(TEMPLATE).matchAll(/<script(?: id="format")?>\n([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    assert.equal(scripts.length, 2);
+    for (const code of scripts) assert.doesNotThrow(() => new vm.Script(code));
+  });
+
   test("end-to-end HTML", () => {
     const [d, done] = tempDir();
     try {

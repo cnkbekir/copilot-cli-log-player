@@ -378,6 +378,7 @@
       }
      ],
      "kind": "return",
+     "ms": 1600,
      "model": "gpt-demo"
     },
     {
@@ -932,6 +933,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2800,
      "model": "gpt-demo"
     },
     {
@@ -1017,7 +1019,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 2410
     },
     {
      "from": "cli",
@@ -1335,6 +1338,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2800,
      "model": "gpt-demo"
     },
     {
@@ -1420,7 +1424,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 40
     },
     {
      "from": "cli",
@@ -1760,6 +1765,7 @@
       }
      ],
      "kind": "return",
+     "ms": 3400,
      "model": "gpt-demo"
     },
     {
@@ -2340,6 +2346,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2100,
      "model": "gpt-demo"
     },
     {
@@ -2425,7 +2432,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 25
     },
     {
      "from": "cli",
@@ -2884,6 +2892,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2600,
      "model": "gpt-demo"
     },
     {
@@ -2972,7 +2981,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 612
     },
     {
      "from": "cli",
@@ -3411,6 +3421,7 @@
       }
      ],
      "kind": "return",
+     "ms": 3100,
      "model": "gpt-demo"
     },
     {
@@ -3540,7 +3551,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 553
     },
     {
      "from": "cli",
@@ -3990,6 +4002,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2700,
      "model": "gpt-demo"
     },
     {
@@ -4119,7 +4132,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 223
     },
     {
      "from": "cli",
@@ -4612,6 +4626,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2200,
      "model": "gpt-demo"
     },
     {
@@ -4741,7 +4756,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 193
     },
     {
      "from": "cli",
@@ -5251,6 +5267,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2900,
      "model": "gpt-demo"
     },
     {
@@ -6038,6 +6055,7 @@
       }
      ],
      "kind": "return",
+     "ms": 3000,
      "model": "gpt-demo"
     },
     {
@@ -6133,7 +6151,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 14
     },
     {
      "from": "cli",
@@ -6691,6 +6710,7 @@
       }
      ],
      "kind": "return",
+     "ms": 1500,
      "model": "gpt-demo"
     },
     {
@@ -7428,7 +7448,8 @@
        "highlight": true
       }
      ],
-     "kind": "return"
+     "kind": "return",
+     "ms": 3
     },
     {
      "from": "cli",
@@ -7996,6 +8017,7 @@
       }
      ],
      "kind": "return",
+     "ms": 2200,
      "model": "gpt-demo"
     },
     {
@@ -8689,6 +8711,7 @@
       }
      ],
      "kind": "return",
+     "ms": 1900,
      "model": "gpt-demo"
     },
     {
