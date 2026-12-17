@@ -845,7 +845,7 @@ const HW=95, HH=40; // half the width and half the height of a box
 // The rows' distance follows the room the map has: with the bottom panel open the area is wide and short, and the fixed
 // distance left the boxes small. The rows move closer (never closer than ROW_MIN) so the drawing fills the area.
 const MAP_ROW = Object.fromEntries(Object.entries(MAP).map(([id,[,y]])=>[id, y<200?0:y<400?1:2]));
-const ROW_MAX=210, ROW_MIN=130, PAD_X=40, PAD_Y=50;
+const ROW_MAX=210, ROW_MIN=150, PAD_X=40, PAD_Y=50;
 const MAP_X = Object.fromEntries(Object.entries(MAP).map(([id,[x]])=>[id,x])); // the places as designed, with every box in use
 function underneath(edges, lanes){ // is there an arrow that goes around under a box in its own row?
   for(const k of edges){ const [a,b]=k.split(">"); if(MAP_ROW[a]!==MAP_ROW[b]) continue;
