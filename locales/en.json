@@ -293,7 +293,7 @@
   "final": {
     "label": "reply",
     "title": "The reply is shown to the developer",
-    "summary": "This request made {llm, plural, one {# LLM call} other {# LLM calls}}{sub, plural, =0 {} other { (plus # in subagents)}}{tool, plural, =0 {} one { and # tool call} other { and # tool calls}}.",
+    "summary": "This request made {llm, plural, one {# LLM call} other {# LLM calls}}{sub, plural, =0 {} other { (plus # in subagents)}}{tool, plural, =0 {} one { and # tool call ({names})} other { and # tool calls ({names})}}.",
     "unknownEvents": "Events the player doesn't show (present in the log)",
     "unknownRow": "{n, plural, one {# time} other {# times}} · {sample}"
   },
@@ -473,7 +473,7 @@
     "levelLabel": "Level {n}: {name}",
     "prev": "Previous (←)",
     "next": "Next (→)",
-    "hint": "<kbd>←</kbd><kbd>→</kbd> step · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM call · <kbd>1</kbd>–<kbd>5</kbd> level · <kbd>P</kbd> next prompt · <kbd>/</kbd> search · <kbd>G</kbd> view · <kbd>F</kbd> present · <kbd>H</kbd> panel · <kbd>N</kbd> notes · <kbd>A</kbd> expand all · <kbd>T</kbd> theme · <kbd>L</kbd> language · <kbd>+</kbd><kbd>−</kbd> text size",
+    "hint": "<kbd>←</kbd><kbd>→</kbd> step · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM call · <kbd>1</kbd>–<kbd>5</kbd> level · <kbd>P</kbd> next prompt · <kbd>⇧</kbd><kbd>P</kbd> previous prompt · <kbd>/</kbd> search · <kbd>G</kbd> view · <kbd>F</kbd> present · <kbd>H</kbd> panel · <kbd>N</kbd> notes · <kbd>A</kbd> expand all · <kbd>T</kbd> theme · <kbd>L</kbd> language · <kbd>+</kbd><kbd>−</kbd> text size",
     "find": "Search this session (steps, messages, tool output)",
     "findNone": "Nothing found for “{q}”.",
     "shortcuts": "Keyboard shortcuts",

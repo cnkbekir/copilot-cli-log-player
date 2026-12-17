@@ -293,7 +293,7 @@
   "final": {
     "label": "yanıt",
     "title": "Yanıt geliştiriciye gösterilir",
-    "summary": "Bu istek için {llm} LLM çağrısı{sub, plural, =0 {} other { (subagent'larda # tane daha)}}{tool, plural, =0 {} other { ve # tool çağrısı}} yapıldı.",
+    "summary": "Bu istek için {llm} LLM çağrısı{sub, plural, =0 {} other { (subagent'larda # tane daha)}}{tool, plural, =0 {} other { ve # tool çağrısı ({names})}} yapıldı.",
     "unknownEvents": "Oynatıcının göstermediği olaylar (logda var)",
     "unknownRow": "{n} kez · {sample}"
   },
@@ -473,7 +473,7 @@
     "levelLabel": "Seviye {n}: {name}",
     "prev": "Önceki (←)",
     "next": "Sonraki (→)",
-    "hint": "<kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> sonraki prompt · <kbd>/</kbd> ara · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>L</kbd> dil · <kbd>+</kbd><kbd>−</kbd> yazı",
+    "hint": "<kbd>←</kbd><kbd>→</kbd> adım · <kbd>⇧</kbd><kbd>←</kbd><kbd>→</kbd> LLM çağrısı · <kbd>1</kbd>–<kbd>5</kbd> seviye · <kbd>P</kbd> sonraki prompt · <kbd>⇧</kbd><kbd>P</kbd> önceki prompt · <kbd>/</kbd> ara · <kbd>G</kbd> görünüm · <kbd>F</kbd> sunum · <kbd>H</kbd> panel · <kbd>N</kbd> açıklamalar · <kbd>A</kbd> tümünü aç · <kbd>T</kbd> tema · <kbd>L</kbd> dil · <kbd>+</kbd><kbd>−</kbd> yazı",
     "find": "Bu oturumda ara (adımlar, mesajlar, tool çıktısı)",
     "findNone": "“{q}” için sonuç yok.",
     "shortcuts": "Klavye kısayolları",

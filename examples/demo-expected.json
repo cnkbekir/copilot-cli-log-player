@@ -433,7 +433,8 @@
       "p": {
        "llm": 1,
        "sub": 0,
-       "tool": 0
+       "tool": 0,
+       "names": []
       }
      },
      "details": [
@@ -1829,7 +1830,11 @@
       "p": {
        "llm": 3,
        "sub": 0,
-       "tool": 2
+       "tool": 2,
+       "names": [
+        "bash",
+        "view"
+       ]
       }
      },
      "details": [
@@ -5352,7 +5357,13 @@
       "p": {
        "llm": 6,
        "sub": 0,
-       "tool": 5
+       "tool": 5,
+       "names": [
+        "skill",
+        "tool_search_tool",
+        "search-components ×2",
+        "search-issues"
+       ]
       }
      },
      "details": [
@@ -8107,7 +8118,11 @@
       "p": {
        "llm": 3,
        "sub": 2,
-       "tool": 2
+       "tool": 2,
+       "names": [
+        "task",
+        "read_agent"
+       ]
       }
      },
      "details": [
@@ -8802,7 +8817,8 @@
       "p": {
        "llm": 1,
        "sub": 0,
-       "tool": 0
+       "tool": 0,
+       "names": []
       }
      },
      "details": [

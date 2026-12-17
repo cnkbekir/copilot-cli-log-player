@@ -162,7 +162,7 @@ The first time the page is opened in a browser, a short guide comes up by itself
 | `Shift` + `←` `→` | Previous / next LLM call (to compare context quickly) |
 | `Home` `End` | First / last step |
 | `1` – `5` | Level |
-| `P` | Next prompt; the prompt button at the top opens the list of all of them |
+| `P` / `Shift` + `P` | Next / previous prompt; the prompt button at the top opens the list of all of them |
 | `/` | Search the session: steps, messages, tool output (the field at the top of the prompt list); the words are marked in the step that is opened |
 | `G` | View: sequence diagram ↔ map |
 | `F` | Presentation mode (full screen + large text) |

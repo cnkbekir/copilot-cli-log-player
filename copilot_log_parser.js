@@ -1097,6 +1097,14 @@
       }
 
       const nTools = [...comps.values()].filter((c) => !truthy(g(c, "agentId"))).length;
+      // Which tools those were, in the order they were first called: "view ×3" (the final step's sentence lists them)
+      const byName = new Map();
+      for (const c of comps.values()) {
+        if (truthy(g(c, "agentId"))) continue;
+        const sd0 = starts.get(c.data.toolCallId) || {}, nm = S(or_(g(sd0, "mcpToolName"), or_(g(sd0, "toolName"), "?")));
+        byName.set(nm, (byName.get(nm) || 0) + 1);
+      }
+      const toolNames = [...byName].map(([nm, k]) => (k > 1 ? `${nm} ×${k}` : nm));
       const nLlm = turnList.length;
       let last = lastText;
       if (!last) {
@@ -1160,7 +1168,7 @@
         lastDet.push({ kind: "summary", label: M("cost.prompt.title"), rows: rows2, level: 3 });
         promptCredits = totalCredits;
       }
-      add("cli", "user", 1, M("final.label"), M("final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools }),
+      add("cli", "user", 1, M("final.label"), M("final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools, names: toolNames }),
         lastDet, "main", Infinity);
       let lastModel = null;
       for (const s_ of steps) {

@@ -479,7 +479,7 @@ describe("Language files (locales/*.json) and the formatter", () => {
 
   test("formatter: plural, select, number styles", () => {
     const t = (d, k, p) => F.t(d, k, p);
-    assert.equal(t("en", "final.summary", { llm: 1, sub: 0, tool: 2 }), "This request made 1 LLM call and 2 tool calls.");
+    assert.equal(t("en", "final.summary", { llm: 1, sub: 0, tool: 2, names: ["bash", "view"] }), "This request made 1 LLM call and 2 tool calls (bash · view).");
     assert.equal(t("tr", "final.summary", { llm: 3, sub: 2, tool: 0 }), "Bu istek için 3 LLM çağrısı (subagent'larda 2 tane daha) yapıldı.");
     assert.equal(t("tr", "cost.prompt.totalValue", { credits: 0.0781, usd: 0.000781, sub: true }), "0,078 AI kredisi (≈ 0,00078 $) · subagent dahil");
     assert.equal(t("en", "cost.prompt.totalValue", { credits: 1234.5, usd: 12.3456, sub: false }), "1,234.500 AI credits (≈ $12.35)");

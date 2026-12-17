@@ -1611,7 +1611,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="Home"){st.i=0;render();}
   else if(e.key==="End"){st.i=s.length-1;render();}
   else if(/^[1-5]$/.test(e.key)) setLevel(+e.key);
-  else if(e.key==="p"||e.key==="P"){st.p=(st.p+1)%DATA.prompts.length;st.i=0;render();}
+  else if(e.key==="p"||e.key==="P"){const n=DATA.prompts.length;st.p=(st.p+(e.shiftKey?n-1:1))%n;st.i=0;render();}
   else if(e.key==="f"||e.key==="F"){e.preventDefault();setPresent(!document.documentElement.classList.contains("present"));}
   else if(e.key==="t"||e.key==="T"){cycleTheme();}
   else if(e.key==="h"||e.key==="H"){togglePanel();}
