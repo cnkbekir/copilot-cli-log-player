@@ -72,15 +72,27 @@ test("the demo page in a browser: every prompt, level, step, view and language",
     const build = spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), join(ROOT, "examples", "demo-events.jsonl"), "-o", join(dir, "demo.html")], { encoding: "utf8" });
     assert.equal(build.status, 0, build.stderr);
     writeFileSync(join(dir, "harness.html"), `<!doctype html><meta charset="utf-8"><title>harness</title>
-<iframe id="f" src="demo.html#level=5&lang=en" style="width:1280px;height:800px;border:0"></iframe>
 <pre id="out"></pre>
 <script>
 ${sweep}
-const f = document.getElementById("f");
-f.onload = () => {
-  let r; try { r = sweep(f.contentWindow, ["en", "tr"]); } catch (e) { r = { crashed: String(e && e.stack || e) }; }
-  document.getElementById("out").textContent = "RESULT" + JSON.stringify(r) + "END";
-};
+// A projector-sized window, presentation mode on a small laptop (the header must still fit), and a phone
+const SIZES = [[1280, 800, ""], [1100, 700, "&present=1"], [390, 800, ""]];
+const all = { states: 0, errors: [], issues: [], prompts: 0 };
+(async () => {
+  for (const [w, h, extra] of SIZES) {
+    const f = document.createElement("iframe");
+    f.style.cssText = "border:0;width:" + w + "px;height:" + h + "px";
+    f.src = "demo.html#level=5&lang=en" + extra;
+    document.body.append(f);
+    await new Promise((r) => { f.onload = r; });
+    let r; try { r = sweep(f.contentWindow, ["en", "tr"]); } catch (e) { r = { crashed: String(e && e.stack || e) }; }
+    if (r.crashed) { all.crashed = r.crashed; break; }
+    all.states += r.states; all.prompts = r.prompts;
+    all.errors.push(...r.errors.map((x) => w + " px: " + x)); all.issues.push(...r.issues.map((x) => w + " px: " + x));
+    f.remove();
+  }
+  document.getElementById("out").textContent = "RESULT" + JSON.stringify(all) + "END";
+})();
 </script>`);
     const run = spawnSync(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files", "--force-prefers-reduced-motion",
       `--user-data-dir=${join(dir, "profile")}`, "--window-size=1400,900", "--virtual-time-budget=60000", "--dump-dom",
@@ -92,7 +104,7 @@ f.onload = () => {
     assert.deepEqual(r.errors, [], "script errors");
     assert.deepEqual(r.issues, [], "problems on the page");
     assert.equal(r.prompts, 5);
-    assert.ok(r.states > 1000, `only ${r.states} states were visited`);
+    assert.ok(r.states > 3000, `only ${r.states} states were visited`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
