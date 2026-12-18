@@ -66,7 +66,57 @@ function sweep(win, langs) {
   return { states, prompts, errors: errors.slice(0, 10), issues: issues.slice(0, 20) };
 }
 
-test("the demo page in a browser: every prompt, level, step, view and language", { skip: !BROWSER && "no Chromium-based browser (set BROWSER)" }, () => {
+// Runs inside the page too: the dialogs (guide, prompt list, search, MCP servers), which the sweep never opens
+function dialogs(win) {
+  const d = win.document, $ = (id) => d.getElementById(id), out = {};
+  const key = (k) => d.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true }));
+  const counter = () => $("counter").textContent;
+  // Guide: opens with ?, a level and a view pick leave it open and change the page, the language buttons too
+  key("?");
+  out.guideOpens = $("help").open;
+  d.querySelectorAll("#guide-levels .glvl")[1].click();
+  out.guideLevel = $("help").open && d.querySelectorAll("#guide-levels .glvl")[1].getAttribute("aria-current") === "true";
+  const before = d.documentElement.classList.contains("map");
+  d.querySelector("#guide-views .gview[aria-pressed=false]").click();
+  out.guideView = $("help").open && d.documentElement.classList.contains("map") !== before;
+  d.querySelector("#guide-views .gview[aria-pressed=false]").click();
+  const other = d.querySelector("#guide-langs [aria-pressed=false]"), lang = d.documentElement.lang;
+  other.click();
+  out.guideLang = $("help").open && d.documentElement.lang !== lang;
+  d.querySelector("#guide-langs [aria-pressed=false]").click();
+  const c = counter(); key("ArrowRight");
+  out.guideHoldsKeys = counter() === c;
+  $("guide-start").click();
+  out.guideCloses = !$("help").open;
+  // Prompt list: one row per prompt, a click opens that prompt
+  $("prompt-btn").click();
+  const rows = d.querySelectorAll("#prompts-list .gprompt");
+  out.promptRows = rows.length;
+  rows[2].click();
+  out.promptPicked = !$("prompts").open && /^Prompt 3 /.test($("l-example").textContent);
+  // Search: "/" opens the list with the field, a hit opens its step and marks the word
+  key("/");
+  $("find").value = "ConfirmDialog"; $("find").dispatchEvent(new win.Event("input", { bubbles: true }));
+  out.findHits = d.querySelectorAll("#prompts-list .gfind").length;
+  d.querySelector("#prompts-list .gfind").click();
+  out.findMarks = !$("prompts").open && d.querySelectorAll("#panel mark.found").length > 0;
+  // MCP servers: at the end of prompt 3 the column is a stack of two, and its list names both
+  key("4"); key("End");
+  if (d.documentElement.classList.contains("map")) key("g");
+  const lane = d.querySelector("#lanes button.lane");
+  out.mcpStack = !!lane && lane.classList.contains("stack") && lane.querySelector(".cnt").textContent === "2" && lane.querySelector("small").textContent === "issues";
+  lane.click();
+  out.mcpList = [...d.querySelectorAll("#servers-list .gserver b")].map((x) => x.textContent).join(",");
+  $("servers-close").click();
+  key("g");
+  const box = d.querySelector(".hnode.pick");
+  box.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  out.mcpMap = $("servers").open && box.querySelector(".sub").textContent === "issues";
+  $("servers-close").click(); key("g");
+  return out;
+}
+
+test("the demo page in a browser: every prompt, level, step, view and language; the dialogs", { skip: !BROWSER && "no Chromium-based browser (set BROWSER)" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "player-browser-"));
   try {
     const build = spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), join(ROOT, "examples", "demo-events.jsonl"), "-o", join(dir, "demo.html")], { encoding: "utf8" });
@@ -85,6 +135,7 @@ test("the demo page in a browser: every prompt, level, step, view and language",
 <pre id="out"></pre>
 <script>
 ${sweep}
+${dialogs}
 // A projector-sized window, presentation mode on a small laptop (the header must still fit), and a phone
 const SIZES = [["demo", 1280, 800, ""], ["demo", 1100, 700, "&present=1"], ["demo", 390, 800, ""]${plugin ? ', ["plugin", 1280, 800, ""]' : ""}];
 const all = { states: 0, errors: [], issues: [], prompts: 0 };
@@ -97,6 +148,7 @@ const all = { states: 0, errors: [], issues: [], prompts: 0 };
     await new Promise((r) => { f.onload = r; });
     let r; try { r = sweep(f.contentWindow, ["en", "tr"]); } catch (e) { r = { crashed: String(e && e.stack || e) }; }
     if (r.crashed) { all.crashed = r.crashed; break; }
+    if (!all.dialogs) { try { all.dialogs = dialogs(f.contentWindow); } catch (e) { all.crashed = "dialogs: " + String(e && e.stack || e); break; } }
     all.states += r.states; all.prompts = r.prompts;
     all.errors.push(...r.errors.map((x) => page + ", " + w + " px: " + x)); all.issues.push(...r.issues.map((x) => page + ", " + w + " px: " + x));
     f.remove();
@@ -114,6 +166,9 @@ const all = { states: 0, errors: [], issues: [], prompts: 0 };
     assert.deepEqual(r.errors, [], "script errors");
     assert.deepEqual(r.issues, [], "problems on the page");
     assert.equal(r.prompts, 5);
+    assert.deepEqual(r.dialogs, { guideOpens: true, guideLevel: true, guideView: true, guideLang: true, guideHoldsKeys: true, guideCloses: true,
+      promptRows: 5, promptPicked: true, findHits: r.dialogs.findHits, findMarks: true, mcpStack: true, mcpList: "issues,ui-docs", mcpMap: true });
+    assert.ok(r.dialogs.findHits > 0);
     assert.ok(r.states > (plugin ? 5000 : 3000), `only ${r.states} states were visited`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
