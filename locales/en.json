@@ -294,6 +294,8 @@
     "label": "reply",
     "title": "The reply is shown to the developer",
     "summary": "This request made {llm, plural, one {# LLM call} other {# LLM calls}}{sub, plural, =0 {} other { (plus # in subagents)}}{tool, plural, =0 {} one { and # tool call ({names})} other { and # tool calls ({names})}}.",
+    "files": "Files touched ({n}; files of shell commands are not in the log)",
+    "filesMore": "{n, plural, one {# more file} other {# more files}}",
     "unknownEvents": "Events the player doesn't show (present in the log)",
     "unknownRow": "{n, plural, one {# time} other {# times}} · {sample}"
   },

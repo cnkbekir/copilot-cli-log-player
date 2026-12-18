@@ -145,7 +145,7 @@ Switch with the `G` key or the button at the top; the selected step and the bott
 | Level | Columns shown | What it adds |
 |---|---|---|
 | 1 · Talking to the LLM | Developer, Harness, LLM | Request → LLM → reply. The system prompt shows as one line, "hidden system prompt". |
-| 2 · Agent loop | + Tools | tool_call → tool → result → LLM again. Skill / VS Code / MCP tools and subagents also go in the "Tools" column. |
+| 2 · Agent loop | + Tools | tool_call → tool → result → LLM again. Skill / VS Code / MCP tools and subagents also go in the "Tools" column. The last step lists the files the tools touched. |
 | 3 · Context | (same) | Token bar, cache use, AI-credit cost, how long the LLM and each tool took, sections of the system prompt, text the CLI adds to the prompt, the model's reasoning summary |
 | 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | Loading SKILL.md, `tool_search_tool`, the MCP server (the box names the server called last; with several it becomes a stack with a count, and a click lists them with their tools), the subagent's own task and LLM calls |
 | 5 · Hooks & more | + Hooks, Side LLM | Every hook (input/output), small models that run apart from the main model |

@@ -1846,6 +1846,22 @@
       },
       {
        "kind": "summary",
+       "level": 2,
+       "label": {
+        "k": "final.files",
+        "p": {
+         "n": 1
+        }
+       },
+       "rows": [
+        [
+         "src/components/TodoItem.tsx",
+         "view"
+        ]
+       ]
+      },
+      {
+       "kind": "summary",
        "label": {
         "k": "cost.prompt.title"
        },

@@ -414,6 +414,8 @@
     return { total: cu.totalNanoAiu, rows };
   }
 
+  /** Tools whose `path` argument is a file they read or write (apply_patch names its files in the patch text) */
+  const FILE_TOOLS = new Set(["view", "edit", "create", "str_replace_editor"]);
   const KNOWN_EVENTS = new Set([
     "user.message", "assistant.turn_start", "assistant.turn_end", "assistant.message",
     "tool.execution_start", "tool.execution_complete", "external_tool.requested", "external_tool.completed",
@@ -1116,6 +1118,29 @@
         }
       }
       const lastDet = [{ label: M("common.shownReply"), text: cut(last || "") }];
+      // Files the file tools named, in the order they were first touched, with the tools as the log names them.
+      // Only calls that succeeded; a shell command's files aren't in the log as such, so they aren't guessed.
+      const touched = new Map();
+      for (const c of comps.values()) {
+        if (g(c.data, "success") === false) continue;
+        const sd0 = starts.get(c.data.toolCallId);
+        if (!sd0 || truthy(g(sd0, "mcpServerName"))) continue;
+        const nm = S(or_(g(sd0, "toolName"), "?")), a0 = g(sd0, "arguments");
+        const paths = [];
+        if (typeof a0 === "string") {
+          for (const m of a0.matchAll(/^\*\*\* (?:Update File|Add File|Delete File|Move to): (.+)$/gm)) paths.push(m[1].trim());
+        } else if (FILE_TOOLS.has(nm) && typeof g(a0, "path") === "string") paths.push(a0.path);
+        for (const f of paths) {
+          const key = cwd && f.startsWith(cwd) ? relPath(f, cwd) || "." : clean(f);
+          if (!touched.has(key)) touched.set(key, new Map());
+          touched.get(key).set(nm, (touched.get(key).get(nm) || 0) + 1);
+        }
+      }
+      if (touched.size) {
+        const rowsF = [...touched].slice(0, 40).map(([f, by]) => [f, [...by].map(([nm, k]) => (k > 1 ? `${nm} ×${k}` : nm)).join(" · ")]);
+        if (touched.size > 40) rowsF.push([M("final.filesMore", { n: touched.size - 40 }), ""]);
+        lastDet.push({ kind: "summary", level: 2, label: M("final.files", { n: touched.size }), rows: rowsF });
+      }
       const unknown = new Map();
       for (const e of evs) {
         const t = g(e, "type", "?");

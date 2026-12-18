@@ -294,6 +294,8 @@
     "label": "yanıt",
     "title": "Yanıt geliştiriciye gösterilir",
     "summary": "Bu istek için {llm} LLM çağrısı{sub, plural, =0 {} other { (subagent'larda # tane daha)}}{tool, plural, =0 {} other { ve # tool çağrısı ({names})}} yapıldı.",
+    "files": "Dokunulan dosyalar ({n}; shell komutlarının dosyaları logda yok)",
+    "filesMore": "{n} dosya daha",
     "unknownEvents": "Oynatıcının göstermediği olaylar (logda var)",
     "unknownRow": "{n} kez · {sample}"
   },

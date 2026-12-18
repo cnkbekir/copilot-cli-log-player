@@ -158,6 +158,28 @@ describe("Demo data", () => {
     assert.deepEqual(d.prompts.map((p) => p.summary.llm), [1, 1]);
   });
 
+  test("the final step lists the files the file tools touched", () => {
+    // A path argument (view, edit, create) and the file lines of an apply_patch text; a failed call and a shell
+    // command add nothing; a path under the working directory is written relative to it, so both forms meet.
+    const ev = (type, d = {}) => ({ type, data: d, timestamp: "2026-01-15T09:30:00.000Z" });
+    const u = { usage: { inputTokens: 100, outputTokens: 1, toolTokenCount: 10 } };
+    const calls = [["c1", "view", { path: "/x/src/a.js" }], ["c2", "view", { path: "/x/src/a.js" }],
+      ["c3", "apply_patch", "*** Begin Patch\n*** Update File: src/a.js\n@@\n-1\n+2\n*** Add File: b.txt\n+hi\n*** End Patch"],
+      ["c4", "bash", { command: "rm /x/c.txt" }], ["c5", "view", { path: "/x/missing.js" }], ["c6", "create", { path: "/y/out.md" }]];
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }),
+      ev("user.message", { content: "a", transformedContent: "a" }), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "", toolRequests: calls.map(([id, name, a]) => ({ toolCallId: id, name, arguments: a, type: "function" })) }),
+      ...calls.flatMap(([id, name, a]) => [ev("tool.execution_start", { toolCallId: id, toolName: name, arguments: a }),
+        ev("tool.execution_complete", id === "c5" ? { toolCallId: id, success: false, error: { message: "no such file" } }
+          : { toolCallId: id, success: true, result: { content: "ok" } })]),
+      ev("assistant.turn_end"), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "done" }), ev("assistant.turn_end")]);
+    const b = d.prompts[0].steps.at(-1).details.find((x) => x.label && x.label.k === "final.files");
+    assert.equal(b.level, 2);
+    assert.equal(b.label.p.n, 3);
+    assert.deepEqual(b.rows, [["src/a.js", "view ×2 · apply_patch"], ["b.txt", "apply_patch"], ["/y/out.md", "create"]]);
+  });
+
   test("a refused tool, the permission outcome, and several tool requests in one reply", () => {
     // As in a real 1.0.128 log: a tool refused because nobody could approve it writes permission.requested/completed;
     // one refused by a rule has only error.code "denied". Neither has a result: the model gets error.message.
