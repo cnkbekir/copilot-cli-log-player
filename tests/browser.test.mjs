@@ -8,7 +8,7 @@
 // skipped without one. Set BROWSER to its path if it isn't found. It takes a few seconds.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -71,24 +71,34 @@ test("the demo page in a browser: every prompt, level, step, view and language",
   try {
     const build = spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), join(ROOT, "examples", "demo-events.jsonl"), "-o", join(dir, "demo.html")], { encoding: "utf8" });
     assert.equal(build.status, 0, build.stderr);
+    // The plugin's page: the raw log is embedded and parsed in the browser (replay.sh; not on Windows)
+    let plugin = false;
+    if (process.platform !== "win32") {
+      mkdirSync(join(dir, "home", "session-state"), { recursive: true });
+      const r = spawnSync("sh", [join(ROOT, "skills", "replay", "replay.sh"), join(ROOT, "examples", "demo-events.jsonl"), "--no-open"],
+        { encoding: "utf8", env: { ...process.env, COPILOT_HOME: join(dir, "home") } });
+      assert.equal(r.status, 0, r.stderr);
+      copyFileSync(r.stdout.trim(), join(dir, "plugin.html"));
+      plugin = true;
+    }
     writeFileSync(join(dir, "harness.html"), `<!doctype html><meta charset="utf-8"><title>harness</title>
 <pre id="out"></pre>
 <script>
 ${sweep}
 // A projector-sized window, presentation mode on a small laptop (the header must still fit), and a phone
-const SIZES = [[1280, 800, ""], [1100, 700, "&present=1"], [390, 800, ""]];
+const SIZES = [["demo", 1280, 800, ""], ["demo", 1100, 700, "&present=1"], ["demo", 390, 800, ""]${plugin ? ', ["plugin", 1280, 800, ""]' : ""}];
 const all = { states: 0, errors: [], issues: [], prompts: 0 };
 (async () => {
-  for (const [w, h, extra] of SIZES) {
+  for (const [page, w, h, extra] of SIZES) {
     const f = document.createElement("iframe");
     f.style.cssText = "border:0;width:" + w + "px;height:" + h + "px";
-    f.src = "demo.html#level=5&lang=en" + extra;
+    f.src = page + ".html#level=5&lang=en" + extra;
     document.body.append(f);
     await new Promise((r) => { f.onload = r; });
     let r; try { r = sweep(f.contentWindow, ["en", "tr"]); } catch (e) { r = { crashed: String(e && e.stack || e) }; }
     if (r.crashed) { all.crashed = r.crashed; break; }
     all.states += r.states; all.prompts = r.prompts;
-    all.errors.push(...r.errors.map((x) => w + " px: " + x)); all.issues.push(...r.issues.map((x) => w + " px: " + x));
+    all.errors.push(...r.errors.map((x) => page + ", " + w + " px: " + x)); all.issues.push(...r.issues.map((x) => page + ", " + w + " px: " + x));
     f.remove();
   }
   document.getElementById("out").textContent = "RESULT" + JSON.stringify(all) + "END";
@@ -104,7 +114,7 @@ const all = { states: 0, errors: [], issues: [], prompts: 0 };
     assert.deepEqual(r.errors, [], "script errors");
     assert.deepEqual(r.issues, [], "problems on the page");
     assert.equal(r.prompts, 5);
-    assert.ok(r.states > 3000, `only ${r.states} states were visited`);
+    assert.ok(r.states > (plugin ? 5000 : 3000), `only ${r.states} states were visited`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
