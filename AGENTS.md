@@ -36,6 +36,7 @@ single-file HTML (data + CSS + vanilla JS)
 | `examples/make_demo_log.mjs` | Generates an entirely made-up demo log (`examples/demo-events.jsonl`) with English prompts. The README images come from it. |
 | `examples/demo-expected.json` | The expected parser output for the demo log. The smoke test compares against it every time. |
 | `tests/smoke.test.mjs` | Smoke test (`node --test`). |
+| `tests/browser.test.mjs` | Browser test (also run by `node --test`; skipped without an installed Edge/Chrome). |
 | `docs/svg_wrap.mjs` | Wraps each README PNG in an SVG (see "Testing", step 5). |
 
 ### Step structure
@@ -177,6 +178,7 @@ The smoke test checks the options, the URL parameters and the migration.
 
 0. **Smoke test** (no dependencies, under a second): `node --test`. It processes the demo log end to end; compares the parser's output with the saved expected output (`examples/demo-expected.json`); checks the step fields, the model on LLM steps, that the context total matches the measured value, that `ORDER`/`LANES`/`MAP` in the template agree, that data and language files are embedded in the HTML, that keys and placeholders match across language files, that every key used exists, the formatter, the old option and URL names, and secret masking (the parser's samples, the builder, the same table in both scripts, `replay.sh` end to end). If `~/.copilot/session-state/*/events.jsonl` exists it processes the real logs too (no crash, no Turkish in English); otherwise that test is skipped. It doesn't check what the browser draws (map arrows, header overflow); step 3 is for that. It doesn't regenerate the demo log; if you run `make_demo_log.mjs`, the event ids (id, toolCallId…) are regenerated randomly, don't commit that change unless needed.
    - **Updating the expected output:** if you changed something in the parser or the demo log on purpose, `node copilot_log_player.mjs examples/demo-events.jsonl --json --pretty > examples/demo-expected.json`, then check with `git diff examples/demo-expected.json` that the difference is only where you expect it.
+   - **Browser test** (`tests/browser.test.mjs`, about 3 seconds, no dependencies): builds the demo page and opens it in a headless Chromium that is already installed (Edge or Chrome at their usual paths, or `BROWSER=<path>`; skipped otherwise). Inside the page it steps through every prompt, level, step, both views and both languages (≈1,300 states) and fails on a script error, a page wider than the window (at 1280 px), a button without a name, or "[object Object]" / "undefined" / "NaN" in what the page itself writes (the diagram, the header, the panel's headings). It found the multi-line prompt bug (the demo's last prompt has two lines for that reason). It doesn't look at how things are drawn; step 3 still is for that.
 1. **Regenerate the demo log and build the player:**
    ```bash
    node examples/make_demo_log.mjs

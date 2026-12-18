@@ -213,6 +213,7 @@ examples/make_demo_log.mjs    Uydurma demo logu üretir
 examples/demo-events.jsonl    Demo log (README görselleri bundan)
 examples/demo-expected.json   Demo logdan beklenen ayrıştırıcı çıktısı (duman testi karşılaştırır)
 tests/smoke.test.mjs          Duman testi: node --test
+tests/browser.test.mjs        Tarayıcı testi (aynı komut; kurulu Edge ya da Chrome ister, yoksa atlanır)
 docs/                         README görselleri ve svg_wrap.mjs
 ```
 

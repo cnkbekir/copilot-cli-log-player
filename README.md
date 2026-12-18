@@ -218,6 +218,7 @@ examples/make_demo_log.mjs    Generates the made-up demo log
 examples/demo-events.jsonl    Demo log (README images come from it)
 examples/demo-expected.json   Expected parser output for the demo log (the smoke test compares)
 tests/smoke.test.mjs          Smoke test: node --test
+tests/browser.test.mjs        Browser test (same command; needs an installed Edge or Chrome, skipped otherwise)
 docs/                         README images and svg_wrap.mjs
 ```
 
