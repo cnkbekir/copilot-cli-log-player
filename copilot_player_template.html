@@ -1407,7 +1407,7 @@ function levelRows(){
 }
 // The prompt list (guide and header dialog): a click opens that prompt at its first step, then after(k) decides what happens
 // p.text is cut to 60 characters by the parser (for titles); the list shows what was typed, taken from the prompt's first step
-function promptFull(p){ const s=p.steps.find(x=>x.from==="user"), d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : tx(p.text); }
+function promptFull(p){ const s=p.steps.find(x=>x.from==="user"), d=s?.details?.[0]; return d?.text!=null ? tx(d.text) : tx(p.text); } // a very long prompt is a "truncated" message: still longer than p.text
 function promptButtons(after, plain){ // plain: the guide's narrow rows, counts only
   return DATA.prompts.map((p,k)=>el("button",{class:"gprompt","aria-current":String(k===st.p),
       onclick:()=>{ if(k!==st.p){ st.p=k; st.i=0; render(); } after(k); }},
