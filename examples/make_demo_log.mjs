@@ -433,7 +433,7 @@ const SUMMARY = "<overview>\nThe user is working on the todo-app project: they r
   prevTin = SYS_TOKENS + TOOL_TOKENS;    // only the unchanged start of the request is still in the cache
 }
 wait(4000);
-user("what have we done so far in this session?");
+user("what have we done so far in this session?\nKeep it to three bullet points."); // two lines: the header shows "… (+1 line)"
 llmCall(0, "So far: the tests ran green, the UI change used the project's component library, and a subagent listed 4 TODO/FIXME comments. "
   + "The open item is the fixed timeout in `src/api/client.ts:17`.", [], { outTokens: 48, thinkMs: 1900 });
 emit("assistant.turn_end", { turnId: "0" });

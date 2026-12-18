@@ -125,6 +125,15 @@ describe("Demo data", () => {
     assert.ok(new Set(contexts.map(([, b]) => b.limit)).size > 1, "the subagent's limit should differ from the main model's");
   });
 
+  test("a multi-line prompt is shortened to a message", () => {
+    // The template must write prompt texts with tx(): a string for one line, a message object for more
+    const texts = data.prompts.map((p) => p.text);
+    assert.equal(typeof texts[0], "string");
+    assert.equal(texts.at(-1).k, "content.moreLines");
+    assert.equal(texts.at(-1).p.n, 1);
+    assert.doesNotMatch(read(TEMPLATE), /prompts\[[^\]]*\]\.text[^)]|nextP\.text\.(length|slice)/);
+  });
+
   test("MCP steps name their server", () => {
     const calls = data.prompts.flatMap((p) => p.steps).filter((s) => s.to === "mcp" && s.kind === "tool");
     assert.ok(calls.length >= 3);

@@ -622,6 +622,7 @@ try{
 }catch(e){}
 if(!LANG_LIST.includes(ui.lang)) ui.lang=browserLang();
 const t = (k,p) => FORMAT.t(ui.lang,k,p);       // UI text (key + parameters)
+const shortText = (v,n) => v.length>n ? v.slice(0,n-1)+"…" : v;
 const tx = v => FORMAT.value(ui.lang,v);        // a value from the data: a message object or text from the log
 const nf = (n,style) => FORMAT.number(ui.lang,n,style);
 const fmt = n => nf(n||0);
@@ -701,7 +702,7 @@ function el(tag, attrs={}, ...kids){
 function renderHeader(){
   document.getElementById("title").textContent = tx(DATA.title);
   // Prompt picker: the button shows where we are ("Prompt 2 / 4") and the prompt's text; the list opens in a dialog
-  const count=t("ui.promptCount",{no:st.p+1, n:DATA.prompts.length}), text=DATA.prompts[st.p].text;
+  const count=t("ui.promptCount",{no:st.p+1, n:DATA.prompts.length}), text=tx(DATA.prompts[st.p].text); // a multi-line prompt is a message object ("first line (+3 lines)")
   document.getElementById("l-example").textContent=count;
   document.getElementById("prompt-text").textContent=text;
   document.getElementById("prompt-btn").setAttribute("aria-label",`${count}: ${text}. ${t("ui.exampleTitle")}`);
@@ -819,7 +820,7 @@ function endButtons(s){
   const all=DATA.prompts[st.p].steps.length, nextP=DATA.prompts[st.p+1];
   return el("div",{class:"row-end"},
     all>s.length ? el("button",{class:"more-steps",onclick:()=>setLevel(5)},t("ui.moreSteps",{n:all-s.length})) : null,
-    nextP ? el("button",{class:"more-steps",onclick:()=>{st.p++;st.i=0;render();}},t("ui.nextExample",{no:nextP.no,text:nextP.text.length>48?nextP.text.slice(0,47)+"…":nextP.text})) : null);
+    nextP ? el("button",{class:"more-steps",onclick:()=>{st.p++;st.i=0;render();}},t("ui.nextExample",{no:nextP.no,text:shortText(tx(nextP.text),48)})) : null);
 }
 // The map has no "after the last row": the same buttons appear under it on the last step, and the map gives them room
 function mapEnd(s){
@@ -1406,7 +1407,7 @@ function levelRows(){
 }
 // The prompt list (guide and header dialog): a click opens that prompt at its first step, then after(k) decides what happens
 // p.text is cut to 60 characters by the parser (for titles); the list shows what was typed, taken from the prompt's first step
-function promptFull(p){ const s=p.steps.find(x=>x.from==="user"), d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : p.text; }
+function promptFull(p){ const s=p.steps.find(x=>x.from==="user"), d=s?.details?.[0]; return s?.from==="user" && typeof d?.text==="string" ? d.text : tx(p.text); }
 function promptButtons(after, plain){ // plain: the guide's narrow rows, counts only
   return DATA.prompts.map((p,k)=>el("button",{class:"gprompt","aria-current":String(k===st.p),
       onclick:()=>{ if(k!==st.p){ st.p=k; st.i=0; render(); } after(k); }},
