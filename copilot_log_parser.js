@@ -785,14 +785,22 @@
       const mcpIds = [...starts].filter(([, d]) => truthy(g(d, "mcpServerName"))).map(([c]) => c);
       const noId = toolHooks.get(null) || [];
       toolHooks.delete(null);
+      // The hook's input names the server and the tool: a call with the same names is preferred, and a call that
+      // already has its hook is left to the others (parallel MCP calls); among the rest, the closest in the log.
+      const paired = new Set();
       for (const e of noId) {
+        const inp = g(e.data, "input", {}) || {};
+        const same = (c) => g(starts.get(c), "mcpServerName") === g(inp, "serverName") && g(starts.get(c), "mcpToolName") === g(inp, "toolName");
+        let pool = mcpIds.filter((c) => !paired.has(c));
+        if (pool.some(same)) pool = pool.filter(same);
+        if (!pool.length) pool = mcpIds;
         let best = null, bestDist = Infinity;
-        for (const c of mcpIds) {
+        for (const c of pool) {
           const x = evs.find((x) => x.type === "tool.execution_start" && x.data.toolCallId === c);
           const dist = Math.abs(I(e) - I(x));
           if (dist < bestDist) { bestDist = dist; best = c; }
         }
-        if (truthy(best)) addHook(best, e);
+        if (truthy(best)) { addHook(best, e); paired.add(best); }
       }
 
       function toolSteps(r, source = "cli", lvl = 2, byHarness = false) {

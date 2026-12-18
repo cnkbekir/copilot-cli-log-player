@@ -158,6 +158,23 @@ describe("Demo data", () => {
     assert.deepEqual(d.prompts.map((p) => p.summary.llm), [1, 1]);
   });
 
+  test("parallel MCP calls: each preMcpToolCall hook goes to its own call", () => {
+    // The hook's input has no toolCallId, only the server and tool names; three calls start before their hooks run.
+    const ev = (type, d = {}) => ({ type, data: d, timestamp: "2026-01-15T09:30:00.000Z" });
+    const u = { usage: { inputTokens: 100, outputTokens: 1, toolTokenCount: 10 } };
+    const st = (id, srv, tool) => ev("tool.execution_start", { toolCallId: id, toolName: `${srv}-${tool}`, mcpServerName: srv, mcpToolName: tool, mcpTransport: "http", arguments: {} });
+    const hk = (id, srv, tool) => [ev("hook.start", { hookInvocationId: id, hookType: "preMcpToolCall", input: { serverName: srv, toolName: tool } }),
+      ev("hook.end", { hookInvocationId: id, hookType: "preMcpToolCall", success: true })];
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }),
+      ev("user.message", { content: "a", transformedContent: "a" }), ev("assistant.turn_start"), ev("session.usage_record", u),
+      ev("assistant.message", { content: "", toolRequests: [["c1", "a-find"], ["c2", "b-list"], ["c3", "b-list"]].map(([toolCallId, name]) => ({ toolCallId, name, arguments: {}, type: "function" })) }),
+      st("c1", "a", "find"), st("c2", "b", "list"), st("c3", "b", "list"), ...hk("h3", "b", "list"), ...hk("h2", "b", "list"), ...hk("h1", "a", "find"),
+      ...["c1", "c2", "c3"].map((c) => ev("tool.execution_complete", { toolCallId: c, success: true, result: { content: "ok" } })),
+      ev("assistant.turn_end"), ev("assistant.turn_start"), ev("session.usage_record", u), ev("assistant.message", { content: "done" }), ev("assistant.turn_end")]);
+    const seq = d.prompts[0].steps.filter((x) => x.kind === "hook" || x.to === "mcp").map((x) => (x.kind === "hook" ? "hook " + JSON.parse(x.details[0].text).serverName : x.server));
+    assert.deepEqual(seq, ["hook a", "a", "hook b", "b", "hook b", "b"]);
+  });
+
   test("the final step lists the files the file tools touched", () => {
     // A path argument (view, edit, create) and the file lines of an apply_patch text; a failed call and a shell
     // command add nothing; a path under the working directory is written relative to it, so both forms meet.
