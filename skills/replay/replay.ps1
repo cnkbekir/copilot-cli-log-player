@@ -59,7 +59,7 @@ foreach ($a in $args) {
     }
     exit 0
   }
-  elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 15 -Encoding UTF8 | Select-Object -Skip 1 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
+  elseif ($a -eq '-h' -or $a -eq '--help') { Get-Content -LiteralPath $MyInvocation.MyCommand.Path -TotalCount 15 -Encoding UTF8 | ForEach-Object { $_ -replace '^# ?', '' }; exit 0 }
   elseif ($a -match '^\d+([,-]\d+)*$') { $Prompts = $a }
   elseif (Test-Path -LiteralPath $a -PathType Leaf) { $Log = (Resolve-Path -LiteralPath $a).Path }
   else {

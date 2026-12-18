@@ -639,6 +639,34 @@ describe("Likely secrets are masked", () => {
       done();
     }
   });
+
+  // PowerShell is rarely on a development machine: set PWSH to its path, or have pwsh/powershell on PATH.
+  const PWSH = process.env.PWSH || ["pwsh", "powershell"].find((c) => spawnSync(c, ["-NoLogo", "-NoProfile", "-Command", "1"]).status === 0);
+  test("replay.ps1 writes the same page as replay.sh, line breaks aside", { skip: (!SH && "no sh") || (!PWSH && "no PowerShell (set PWSH)") }, () => {
+    const [d, done] = tempDir();
+    try {
+      const dir = join(d, "session-state", "demo1234-aaaa");
+      mkdirSync(dir, { recursive: true });
+      const extra = [...SAMPLES.map(([s]) => s), ...PLAIN, "Türkçe ığüşöç İĞÜŞÖÇ <script>x</script> <!-- y"].map(line);
+      writeFileSync(join(dir, "events.jsonl"), read(DEMO).trimEnd() + "\n" + extra.join("\n") + "\n");
+      writeFileSync(join(dir, "workspace.yaml"), 'id: demo1234-aaaa\nname: "Deneme: ığüş"\nclient_name: vscode-agent-host\n');
+      const env = { ...process.env, COPILOT_HOME: d, POWERSHELL_TELEMETRY_OPTOUT: "1" };
+      const out = (cmd, pre, args) => {
+        const r = spawnSync(cmd, [...pre, "--no-open", ...args], { encoding: "utf8", env });
+        assert.equal(r.status, 0, r.stderr);
+        return read(r.stdout.trim()).replace(/\r?\n/g, "");
+      };
+      for (const args of [[], ["--no-redact"], ["2,5"], ["demo12", "3-4", "--no-redact"]]) {
+        const a = out(SH, [join(ROOT, "skills", "replay", "replay.sh")], args);
+        const b = out(PWSH, ["-NoLogo", "-NoProfile", "-File", join(ROOT, "skills", "replay", "replay.ps1")], args);
+        assert.ok(a === b, `different pages with ${JSON.stringify(args)}`);
+        assert.ok(a.includes('"client": "vscode-agent-host"') && a.includes("Deneme: ığüş"));
+        assert.equal(a.includes(GH), args.includes("--no-redact"));
+      }
+    } finally {
+      done();
+    }
+  });
 });
 
 describe("The client that ran the harness (workspace.yaml: client_name)", () => {
