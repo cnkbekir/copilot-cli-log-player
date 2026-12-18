@@ -1633,6 +1633,12 @@ render();
 // #guide=1 opens it on purpose.
 try{ if(hashParams(HASH0)("guide")==="1" || (!localStorage.getItem("copilot-player-guide") && HASH0.length<2)) toggleHelp(true); }catch(e){}
 // An address typed or followed in the same tab (only the #… part changes, so the page isn't loaded again): go to that place
+// Touch: a sideways swipe on the flow steps like ←/→ (the panel is left alone: its code boxes scroll sideways)
+{ let x0=null,y0=0; const F=document.getElementById("flow");
+  F.addEventListener("touchstart",e=>{ if(e.touches.length===1){x0=e.touches[0].clientX;y0=e.touches[0].clientY;} else x0=null; },{passive:true});
+  F.addEventListener("touchend",e=>{ if(x0===null) return; const c=e.changedTouches[0], dx=c.clientX-x0, dy=c.clientY-y0; x0=null;
+    if(Math.abs(dx)<50||Math.abs(dx)<2*Math.abs(dy)) return;
+    const n=steps().length; st.i=Math.max(0,Math.min(st.i+(dx<0?1:-1),n-1)); render(); },{passive:true}); }
 window.addEventListener("hashchange",()=>{
   const get=hashParams(location.hash), n=k=>get(k)!==null?parseInt(get(k),10):null;
   const p0=st.p;
