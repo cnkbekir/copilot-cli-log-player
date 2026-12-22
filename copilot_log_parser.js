@@ -578,7 +578,7 @@
     }
     function chosenModel(pos) {
       let m = null;
-      for (const e of autoChoices) if (m === null || I(e) < pos) m = g(e.data, "chosenModel");
+      for (const e of autoChoices) if (!truthy(g(e, "agentId")) && (m === null || I(e) < pos)) m = g(e.data, "chosenModel");
       return modelNames.get(m) || m;
     }
     let cwd = "";
@@ -619,8 +619,9 @@
     const assets = new Map();
     for (const e of events) if (e.type === "session.binary_asset" && truthy(g(e.data, "assetId"))) assets.set(e.data.assetId, e.data);
     const baseName = (path) => String(path).split(/[\\/]/).pop();
-    const attachmentsOf = (d) => or_(g(d, "attachments"), []).filter(isDict);
-    const imagesOf = (d) => or_(g(or_(g(d, "result"), {}), "binaryResultsForLlm"), []).filter((b) => isDict(b) && g(b, "type") === "image");
+    const listOf = (x) => (Array.isArray(x) ? x.filter(isDict) : []);
+    const attachmentsOf = (d) => listOf(g(d, "attachments"));
+    const imagesOf = (d) => listOf(g(or_(g(d, "result"), {}), "binaryResultsForLlm")).filter((b) => g(b, "type") === "image");
     const isImage = (a) => String(g(a, "mimeType") || "").startsWith("image/");
     const attachmentName = (a) => S(or_(g(a, "displayName"), or_(g(a, "path") && baseName(a.path), or_(g(a, "type"), "?"))));
     const imageInfo = (a) => M("attachment.image", { mime: S(g(a, "mimeType", "?")), kb: fl(or_(g(a, "byteLength"), 0)) / 1024 });
@@ -698,7 +699,7 @@
       });
       const tin = g(u, "inputTokens", 0);
       const toolsTok = g(u, "toolTokenCount", 0);
-      const systemTok = u === null ? sys.token : Math.min(sys.token, Math.max(tin - toolsTok, 0) || sys.token);
+      const systemTok = tin > 0 ? Math.min(sys.token, Math.max(tin - toolsTok, 0)) : sys.token;
       const histTok = Math.max(tin - toolsTok - systemTok, 0);
       const scaled = scaleTo(items, histTok, encryptedIdx.filter((i) => i > from && i < cutAt).length);
       return {
@@ -790,7 +791,7 @@
       if (added) det.push({ label: M("prompt.added"), text: cut(added), level: 3 });
       // Auto mode: which model the harness's router picked for this prompt, with the reason and scores as the log writes them
       const firstTurn = main.find((e) => e.type === "assistant.turn_start");
-      const until = firstTurn ? I(firstTurn) : userI;
+      const until = firstTurn ? I(firstTurn) : I(main[main.length - 1]) + 1;
       const lastBefore = mainTurnStarts.filter((i) => i < userI).pop() ?? -1;
       const choice = autoChoices.filter((e) => !truthy(g(e, "agentId")) && I(e) > lastBefore && I(e) < until).pop();
       if (choice) {

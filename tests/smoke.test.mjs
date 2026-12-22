@@ -194,6 +194,14 @@ describe("Demo data", () => {
     assert.deepEqual(ctx.map((c) => [c.total, !!c.unmeasured]), [[0, true], [200, false]]);
   });
 
+  test("a subagent's model choice isn't the main agent's; a list field of the wrong type is ignored", () => {
+    const ev = (type, d = {}, x = {}) => ({ type, data: d, ...x });
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("session.auto_mode_resolved", { chosenModel: "main-model" }), ev("system.message", { content: "s" }),
+      ev("user.message", { content: "a", transformedContent: "a", attachments: {} }), ev("session.auto_mode_resolved", { chosenModel: "sub-model" }, { agentId: "x" }),
+      ev("assistant.turn_start"), ev("assistant.turn_end"), ev("abort", { reason: "user_abort" })]);
+    assert.equal(d.prompts[0].steps.find((s) => s.to === "llm").model, "main-model");
+  });
+
   test("a file named with @, an image a tool returned, plan mode", () => {
     const ev = (type, d = {}) => ({ type, data: d });
     const img = { assetId: "sha256:1", mimeType: "image/svg+xml", byteLength: 5 };
