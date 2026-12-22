@@ -144,9 +144,9 @@ Switch with the `G` key or the button at the top; the selected step and the bott
 
 | Level | Columns shown | What it adds |
 |---|---|---|
-| 1 · Talking to the LLM | Developer, Harness, LLM | Request → LLM → reply. The system prompt shows as one line, "hidden system prompt". |
+| 1 · Talking to the LLM | Developer, Harness, LLM | Request → LLM → reply. The system prompt shows as one line, "hidden system prompt". An attached image is shown, and a request stopped with Esc ends with "stopped". |
 | 2 · Agent loop | + Tools | tool_call → tool → result → LLM again. Skill / VS Code / MCP tools and subagents also go in the "Tools" column. The last step lists the files the tools touched. |
-| 3 · Context | (same) | Token bar, cache use, AI-credit cost, how long the LLM and each tool took, sections of the system prompt, text the CLI adds to the prompt, the model's reasoning summary |
+| 3 · Context | (same) | Token bar, cache use, AI-credit cost, how long the LLM and each tool took, sections of the system prompt, text the CLI adds to the prompt, the model's reasoning summary, how auto mode chose the prompt's model (the log's reason and scores), why the cache started over (another model, a new system prompt) |
 | 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | Loading SKILL.md, `tool_search_tool`, the MCP server (the box names the server called last; with several it becomes a stack with a count, and a click lists them with their tools), the subagent's own task and LLM calls |
 | 5 · Hooks & more | + Hooks, Side LLM | Every hook (input/output), small models that run apart from the main model |
 
@@ -195,14 +195,14 @@ The list of messages sent to the LLM is not a single event in the log; it is reb
 
 The generated HTML carries the **real content** of the log: tool output (e.g. `ls -la` → user name, file names), skill and MCP replies, the model's reasoning summary. The home directory path is replaced with `~`; everything else stays as it is. For the system prompt (copilot-instructions.md, AGENTS.md) only section names and sizes are shown, not the text. Check the content before sharing files made in a company setting.
 
-**Likely secrets are masked.** API keys and tokens in well-known formats (GitHub, OpenAI, Anthropic, AWS, Google, Slack), JWTs, private key blocks and passwords inside URLs are written as `[REDACTED]`, both on the page and in the log that `/replay` embeds. Only these formats are recognized: a password in plain words, a customer name or an internal address is not. `--no-redact` (the Node generator and both scripts) keeps everything.
+**Likely secrets are masked.** API keys and tokens in well-known formats (GitHub, OpenAI, Anthropic, AWS, Google, Slack), JWTs, private key blocks and passwords inside URLs are written as `[REDACTED]`, both on the page and in the log that `/replay` embeds. Only these formats are recognized: a password in plain words, a customer name or an internal address is not. `--no-redact` (the Node generator and both scripts) keeps everything. **Images are not masked:** an image you attached, or one a tool opened, is in the page as it is.
 
 **A page made with `/replay` carries more:** the log is embedded unparsed, as it is. What the page doesn't show (the full system prompt, encrypted reasoning blocks, home directory paths) is still inside the file. Sharing such a page means sharing the session log. For a page you will share, use the Node generator (`node copilot_log_player.mjs`).
 
 ## Limits
 
 - The `events.jsonl` format is not documented by GitHub and may change between versions. Tested with Copilot CLI `1.0.114` and a `1.0.122` log written by VS Code; older versions may lack hook, skill and MCP events.
-- Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Several tool calls in one reply, and tool calls refused for lack of permission (nobody to approve, or a deny rule), were tested with a real `1.0.128` log; an approval given by hand in an interactive session was not seen yet.
+- Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Several tool calls in one reply, and tool calls refused for lack of permission (nobody to approve, or a deny rule), were tested with a real `1.0.128` log; approvals and refusals given by hand, plan mode, image attachments and a request stopped with Esc were tested with real `1.0.129` logs.
 - The `/replay` scripts have been tested on macOS and Windows (`replay.ps1`, Windows PowerShell 5.1). On machines where IT enforces a PowerShell execution policy through Group Policy, the script may not run.
 
 ## Files

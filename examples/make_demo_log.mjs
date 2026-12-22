@@ -10,7 +10,8 @@
 // The ids (id, toolCallId, messageId…) are random on every run; timestamps and numbers are
 // fixed. After regenerating, update examples/demo-expected.json too (see AGENTS.md, "Testing").
 import { writeFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -132,6 +133,7 @@ ${rules("Editing", 15)}
 </editing_constraints>
 `;
 const SYS_TOKENS = round(L(SYSTEM) / CHARS_PER_TOKEN);
+let model = MODEL, sysTokens = SYS_TOKENS; // the main agent's; example 6 changes both
 
 function hook(htype, inp, output = null, dur = 3) {
   const hid = randomUUID();
@@ -143,7 +145,7 @@ function hook(htype, inp, output = null, dur = 3) {
 
 /** The main model's usage record: the previous call's input is in the cache, the newly added part is written to it. */
 function usage(outTokens, reasoningTokens, finishReason, cache, dtMs) {
-  const tin = SYS_TOKENS + TOOL_TOKENS + round(convChars / CHARS_PER_TOKEN);
+  const tin = sysTokens + TOOL_TOKENS + round(convChars / CHARS_PER_TOKEN);
   const read = cache ? Math.min(prevTin, tin - 3) : 0;
   const write = tin - read - 3;
   prevTin = tin;
@@ -151,11 +153,11 @@ function usage(outTokens, reasoningTokens, finishReason, cache, dtMs) {
   const nano = Object.keys(counts).reduce((s, k) => s + counts[k] * PRICE[k], 0);
   totalNano += nano;
   emit("session.usage_record", { usage: {
-    model: MODEL, inputTokens: tin, outputTokens: outTokens,
+    model, inputTokens: tin, outputTokens: outTokens,
     cacheReadTokens: read, cacheWriteTokens: write, cacheTtlSeconds: 1800, reasoningTokens,
     toolTokenCount: TOOL_TOKENS, availableToolCount: TOOL_COUNT, maxPromptTokens: MAX_PROMPT,
     copilotUsage: { totalNanoAiu: nano, tokenDetails: Object.entries(counts).map(([k, v]) =>
-      ({ tokenType: k, tokenCount: v, batchSize: 1_000_000, costPerBatch: PRICE[k] * 1_000_000, model: MODEL })) },
+      ({ tokenType: k, tokenCount: v, batchSize: 1_000_000, costPerBatch: PRICE[k] * 1_000_000, model })) },
     duration: dtMs, finishReason } }, dtMs);
 }
 
@@ -172,7 +174,7 @@ function llmCall(turn, content = "", toolRequests = [], { reasoning = "", outTok
     convChars += L(json(args, { ascii: true }));
   }
   convChars += L(content);
-  emit("assistant.message", { messageId: randomUUID(), content, toolRequests: reqs, reasoningText: reasoning, model: MODEL }, 2);
+  emit("assistant.message", { messageId: randomUUID(), content, toolRequests: reqs, reasoningText: reasoning, model }, 2);
   return reqs;
 }
 
@@ -196,11 +198,11 @@ function wait(ms) {
   t += ms;
 }
 
-function user(text, extra = "") {
+function user(text, extra = "", attachments = null) {
   hook("userPromptSubmitted", { prompt: text }, extra ? { additionalContext: extra } : null);
   const tr = `<current_datetime>${seconds()}</current_datetime>\n\n${text}` + (extra ? `\n\n<system_reminder>\n${extra}\n</system_reminder>` : "");
   hook("userPromptTransformed", { prompt: text, transformedPrompt: tr });
-  emit("user.message", { content: text, transformedContent: tr }, 3);
+  emit("user.message", { content: text, transformedContent: tr, ...(attachments ? { attachments } : {}) }, 3);
   convChars += L(tr);
 }
 
@@ -218,7 +220,8 @@ function stop() {
 // ── Session ───────────────────────────────────────────────────────────────
 emit("session.start", { sessionId: "demo-session", copilotVersion: "1.0.114-demo", selectedModel: "auto", context: { cwd: CWD } }, 0);
 hook("sessionStart", { source: "new" });
-emit("session.auto_mode_resolved", { chosenModel: MODEL, selectionReason: "Demo: automatic model choice." });
+emit("session.auto_mode_resolved", { chosenModel: MODEL, selectionReason: "Demo: automatic model choice.",
+  categoryScores: { code_gen: 0.0042, tool_use: 0.0026, reasoning: 0.0254, debugging: 0.0031 } });
 emit("system.message", { role: "system", content: SYSTEM });
 
 // 1) hello
@@ -438,6 +441,57 @@ llmCall(0, "So far: the tests ran green, the UI change used the project's compon
   + "The open item is the fixed timeout in `src/api/client.ts:17`.", [], { outTokens: 48, thinkMs: 1900 });
 emit("assistant.turn_end", { turnId: "0" });
 stop();
+
+// 6) an image and another model: the harness chooses the model again, writes a new system prompt, and nothing can be read
+//    from the cache (a cache belongs to one model). The image is in the log once, as base64 (session.binary_asset).
+/** A small PNG drawn here: a made-up screen with three todos, the last one without a delete button */
+function demoPng(w = 240, h = 120) {
+  const px = Buffer.alloc((w * 3 + 1) * h, 255);
+  const rect = (x, y, rw, rh, c) => {
+    for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) px.set(c, j * (w * 3 + 1) + 1 + i * 3);
+  };
+  for (let j = 0; j < h; j++) px[j * (w * 3 + 1)] = 0; // each line's filter byte
+  rect(0, 0, w, 20, [47, 93, 170]);
+  [90, 120, 70].forEach((len, i) => {
+    const y = 32 + i * 28;
+    rect(12, y, 14, 14, [120, 130, 145]); rect(14, y + 2, 10, 10, i ? [255, 255, 255] : [60, 160, 90]);
+    rect(36, y + 4, len, 6, [70, 78, 92]);
+    if (i < 2) rect(208, y, 16, 14, [200, 70, 70]);
+  });
+  const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const chunk = (type, body) => {
+    const d = Buffer.concat([Buffer.from(type), body]), len = Buffer.alloc(4), crc = Buffer.alloc(4);
+    len.writeUInt32BE(body.length);
+    crc.writeUInt32BE((d.reduce((c, b) => table[(c ^ b) & 255] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0);
+    return Buffer.concat([len, d, crc]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", deflateSync(px)), chunk("IEND", Buffer.alloc(0))]);
+}
+wait(30000);
+{
+  const png = demoPng(), image = { assetId: "sha256:" + createHash("sha256").update(png).digest("hex"), mimeType: "image/png", byteLength: png.length };
+  model = "gpt-demo-large";
+  emit("session.auto_mode_resolved", { chosenModel: model, selectionReason: "Demo: automatic model choice.",
+    categoryScores: { code_gen: 0.4005, tool_use: 0.3529, reasoning: 0.5405, debugging: 0.2749 }, hasImage: true });
+  emit("session.binary_asset", { ...image, type: "image", data: png.toString("base64") });
+  user("one row has no delete button in this screenshot, which one?", "", [{ type: "file", path: `${CWD}/screenshot.png`, displayName: "screenshot.png", ...image }]);
+  const system = SYSTEM.replace(/<editing_constraints>[\s\S]*?<\/editing_constraints>\n/, "");
+  sysTokens = round(L(system) / CHARS_PER_TOKEN);
+  emit("system.message", { role: "system", content: system });
+  convChars += 1150 * CHARS_PER_TOKEN; // the image's tokens: part of the measured input, not written anywhere in the log
+}
+llmCall(0, "The third row: the first two have a red delete button on the right, the third one doesn't.", [], { outTokens: 40, thinkMs: 2600, cache: false });
+emit("assistant.turn_end", { turnId: "0" });
+stop();
+
+// 7) stopped with Esc while the LLM was writing: no reply, no usage record and no agentStop hook, only `abort`
+wait(12000);
+user("write a long design document for the delete flow");
+emit("assistant.turn_start", { turnId: "0" }, 3);
+emit("assistant.turn_end", { turnId: "0" }, 2400);
+emit("abort", { reason: "user_abort" }, 2);
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "demo-events.jsonl");
 writeFileSync(out, events.map((e) => json(e) + "\n").join(""), "utf8");

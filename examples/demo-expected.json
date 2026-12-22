@@ -75,6 +75,67 @@
        },
        "text": "<current_datetime>2026-01-15T09:30:00+00:00</current_datetime>",
        "level": 3
+      },
+      {
+       "kind": "summary",
+       "label": {
+        "k": "prompt.auto.title"
+       },
+       "rows": [
+        [
+         {
+          "k": "prompt.auto.model"
+         },
+         "gpt-demo"
+        ],
+        [
+         {
+          "k": "prompt.auto.reason"
+         },
+         "Demo: automatic model choice."
+        ],
+        [
+         {
+          "k": "prompt.auto.scores"
+         },
+         {
+          "k": "prompt.auto.scoresValue",
+          "p": {
+           "list": [
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "reasoning",
+              "score": 0.0254
+             }
+            },
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "code_gen",
+              "score": 0.0042
+             }
+            },
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "debugging",
+              "score": 0.0031
+             }
+            },
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "tool_use",
+              "score": 0.0026
+             }
+            }
+           ]
+          }
+         }
+        ]
+       ],
+       "level": 3
       }
      ],
      "kind": "main"
@@ -808,7 +869,8 @@
          "text": {
           "k": "context.hidden.text",
           "p": {
-           "encrypted": 0
+           "encrypted": 0,
+           "images": 0
           }
          },
          "token": 1,
@@ -974,7 +1036,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_03192f7dee584a07b2d3c385\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"npm test -- --run\",\n        \"description\": \"Run unit tests\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_1ebaadc9576e41d687d95860\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"npm test -- --run\",\n        \"description\": \"Run unit tests\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -1060,7 +1122,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_03192f7dee584a07b2d3c385\",\n  \"toolName\": \"bash\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_1ebaadc9576e41d687d95860\",\n  \"toolName\": \"bash\"\n}"
       }
      ],
      "kind": "hook"
@@ -1383,7 +1445,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_9ec4252cfa184b2e8cabaf88\",\n      \"name\": \"view\",\n      \"args\": {\n        \"path\": \"src/components/TodoItem.tsx\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_ecff8fbde2aa468999069122\",\n      \"name\": \"view\",\n      \"args\": {\n        \"path\": \"src/components/TodoItem.tsx\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -1469,7 +1531,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_9ec4252cfa184b2e8cabaf88\",\n  \"toolName\": \"view\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_ecff8fbde2aa468999069122\",\n  \"toolName\": \"view\"\n}"
       }
      ],
      "kind": "hook"
@@ -2416,7 +2478,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_b87b006b0ddd42789edb621d\",\n      \"name\": \"skill\",\n      \"args\": {\n        \"skill\": \"react-ui\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_a015e0c53b604bbb8b9dc769\",\n      \"name\": \"skill\",\n      \"args\": {\n        \"skill\": \"react-ui\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -2561,7 +2623,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_b87b006b0ddd42789edb621d\",\n  \"toolName\": \"skill\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_a015e0c53b604bbb8b9dc769\",\n  \"toolName\": \"skill\"\n}"
       }
      ],
      "kind": "hook"
@@ -2966,7 +3028,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_8f9161d99f9840ea984fb8b3\",\n      \"name\": \"tool_search_tool\",\n      \"args\": {\n        \"query\": \"ui-docs MCP search components\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_8738a78a4d294b2e962c0e4a\",\n      \"name\": \"tool_search_tool\",\n      \"args\": {\n        \"query\": \"ui-docs MCP search components\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -3055,7 +3117,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_8f9161d99f9840ea984fb8b3\",\n  \"toolName\": \"tool_search_tool\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_8738a78a4d294b2e962c0e4a\",\n  \"toolName\": \"tool_search_tool\"\n}"
       }
      ],
      "kind": "hook"
@@ -3499,7 +3561,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_02c0d2d0695c49f2807943eb\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {}\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_1645bda4a40a4dfdac1d26be\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {}\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -3629,7 +3691,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_02c0d2d0695c49f2807943eb\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_1645bda4a40a4dfdac1d26be\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
       }
      ],
      "kind": "hook"
@@ -4084,7 +4146,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_4827b379f5c14fb99112d86b\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {\n        \"search\": \"confirm dialog\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_727c16b6417b4f0299b20f2a\",\n      \"name\": \"ui-docs-search-components\",\n      \"args\": {\n        \"search\": \"confirm dialog\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -4214,7 +4276,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_4827b379f5c14fb99112d86b\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_727c16b6417b4f0299b20f2a\",\n  \"toolName\": \"ui-docs-search-components\"\n}"
       }
      ],
      "kind": "hook"
@@ -4712,7 +4774,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_f43c997066004b6cb3e159fe\",\n      \"name\": \"issues-search-issues\",\n      \"args\": {\n        \"query\": \"confirm dialog\",\n        \"state\": \"open\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_2a90918d64a94b1c930e79b5\",\n      \"name\": \"issues-search-issues\",\n      \"args\": {\n        \"query\": \"confirm dialog\",\n        \"state\": \"open\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -4842,7 +4904,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_f43c997066004b6cb3e159fe\",\n  \"toolName\": \"issues-search-issues\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_2a90918d64a94b1c930e79b5\",\n  \"toolName\": \"issues-search-issues\"\n}"
       }
      ],
      "kind": "hook"
@@ -6152,7 +6214,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_6462bd844ccc40e5a07e9b26\",\n      \"name\": \"task\",\n      \"args\": {\n        \"description\": \"TODO report\",\n        \"prompt\": \"Find every TODO and FIXME comment under src/. For each one give the file, line and a short description; group them by importance. Don't change any code, only write the report.\",\n        \"agent_type\": \"general-purpose\",\n        \"name\": \"todo-audit\",\n        \"mode\": \"background\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_4ca78cd4902a404f9b631487\",\n      \"name\": \"task\",\n      \"args\": {\n        \"description\": \"TODO report\",\n        \"prompt\": \"Find every TODO and FIXME comment under src/. For each one give the file, line and a short description; group them by importance. Don't change any code, only write the report.\",\n        \"agent_type\": \"general-purpose\",\n        \"name\": \"todo-audit\",\n        \"mode\": \"background\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -6248,7 +6310,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_6462bd844ccc40e5a07e9b26\",\n  \"toolName\": \"task\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_4ca78cd4902a404f9b631487\",\n  \"toolName\": \"task\"\n}"
       }
      ],
      "kind": "hook"
@@ -7112,7 +7174,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_2d17e8a2050547bfae972dee\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n        \"description\": \"Find TODO comments\"\n      }\n    }\n  ]\n}"
+       "text": "{\n  \"toolCalls\": [\n    {\n      \"id\": \"call_f987ec1108a341e385eeba0e\",\n      \"name\": \"bash\",\n      \"args\": {\n        \"command\": \"grep -rn 'TODO\\\\|FIXME' src/\",\n        \"description\": \"Find TODO comments\"\n      }\n    }\n  ]\n}"
       }
      ],
      "kind": "hook"
@@ -7149,7 +7211,7 @@
        "label": {
         "k": "hook.input"
        },
-       "text": "{\n  \"toolCallId\": \"call_2d17e8a2050547bfae972dee\",\n  \"toolName\": \"bash\"\n}"
+       "text": "{\n  \"toolCallId\": \"call_f987ec1108a341e385eeba0e\",\n  \"toolName\": \"bash\"\n}"
       }
      ],
      "kind": "hook"
@@ -8939,6 +9001,1035 @@
     "llm": 1,
     "tools": 0,
     "credits": 0.2635445
+   }
+  },
+  {
+   "no": 6,
+   "text": "one row has no delete button in this screenshot, which one?",
+   "steps": [
+    {
+     "from": "user",
+     "to": "cli",
+     "level": 1,
+     "label": {
+      "k": "prompt.label"
+     },
+     "title": {
+      "k": "prompt.title"
+     },
+     "description": {
+      "k": "prompt.text",
+      "p": {
+       "quote": "one row has no delete button in this screenshot, which one?",
+       "client": "github/cli"
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "prompt.typed"
+       },
+       "text": "one row has no delete button in this screenshot, which one?",
+       "highlight": true
+      },
+      {
+       "kind": "summary",
+       "label": {
+        "k": "attachment.title",
+        "p": {
+         "n": 1
+        }
+       },
+       "rows": [
+        [
+         "screenshot.png",
+         {
+          "k": "attachment.image",
+          "p": {
+           "mime": "image/png",
+           "kb": 0.533203125
+          }
+         }
+        ]
+       ]
+      },
+      {
+       "kind": "image",
+       "label": "screenshot.png",
+       "info": null,
+       "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAB4CAIAAABD1OhwAAAB6UlEQVR4nO3csU3DUABF0WzEAtQuGQDBHtRswAbUTMJWpKNE/nKwv2/O0SujKNK/le348vD6ZZbZ5fBfYHbDCdpSE7SlJmhLTdCWmqAtNUFbaoK21ARtqQnaUhO0pSZoS03QlpqgLTVBW2qCttQEbakJ2lITtKV2+YEQQZMiaFIETYqgSRE0KYImRdCkCJoUQZMiaFIETcqqoN/eP1buv38uZ/e9LEMb/X5Bs6uJgn78fP5jgmYNQZOSCnp5erHfjR5Vg6CzGz2qBkFnN3pUDYLObvSoGgSd3ehRNQg6u9GjakgFDYImZaKg3fpmO0GTMkXQcBaCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSPD7KrqZ4fFTQ3MpEQW//DAialFTQh7854E629vCPIGgT9ABBB7f28I8gaBP0AEEHt/bwjyBoE/QAl+3YlaBJmShot77ZTtCkTBE0nIWgSRE0KYImRdCkCJoUQZMiaFIETYqgSRE0KYImRdCkCJoUj4+SImhS/AWLFEGT4jUG2RcG3CdBCzpF0IJOEbSgUwQt6BRBCzrFZTtSBE2KW9+kCJoUj4+SImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSriGDPNksTGduAAAAAElFTkSuQmCC"
+      },
+      {
+       "label": {
+        "k": "prompt.added"
+       },
+       "text": "<current_datetime>2026-01-15T09:32:23+00:00</current_datetime>",
+       "level": 3
+      },
+      {
+       "kind": "summary",
+       "label": {
+        "k": "prompt.auto.title"
+       },
+       "rows": [
+        [
+         {
+          "k": "prompt.auto.model"
+         },
+         "gpt-demo-large"
+        ],
+        [
+         {
+          "k": "prompt.auto.reason"
+         },
+         "Demo: automatic model choice."
+        ],
+        [
+         {
+          "k": "prompt.auto.scores"
+         },
+         {
+          "k": "prompt.auto.scoresValue",
+          "p": {
+           "list": [
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "reasoning",
+              "score": 0.5405
+             }
+            },
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "code_gen",
+              "score": 0.4005
+             }
+            },
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "tool_use",
+              "score": 0.3529
+             }
+            },
+            {
+             "k": "prompt.auto.score",
+             "p": {
+              "name": "debugging",
+              "score": 0.2749
+             }
+            }
+           ]
+          }
+         }
+        ]
+       ],
+       "level": 3
+      }
+     ],
+     "kind": "main"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "userPromptSubmitted",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "userPromptSubmitted",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.userPromptSubmitted"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"prompt\": \"one row has no delete button in this screenshot, which one?\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "userPromptTransformed",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "userPromptTransformed",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.userPromptTransformed"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"prompt\": \"one row has no delete button in this screenshot, which one?\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:32:23+00:00</current_datetime>\\n\\none row has no delete button in this screenshot, which one?\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "level": 1,
+     "label": {
+      "k": "llm.call.label",
+      "p": {
+       "n": 1
+      }
+     },
+     "title": {
+      "k": "llm.call.title",
+      "p": {
+       "n": 1
+      }
+     },
+     "description": {
+      "k": "llm.call.text",
+      "p": {
+       "memory": true,
+       "first": true,
+       "new": 2
+      }
+     },
+     "details": [
+      {
+       "kind": "context",
+       "total": 22284,
+       "cache_read": 0,
+       "tools": 9120,
+       "tool_count": 25,
+       "system": 11759,
+       "system_sections": [
+        {
+         "name": {
+          "k": "system.section.tools"
+         },
+         "token": 4825
+        },
+        {
+         "name": "copilot-instructions.md",
+         "token": 3689
+        },
+        {
+         "name": "AGENTS.md",
+         "token": 1086
+        },
+        {
+         "name": {
+          "k": "system.section.code_change_instructions"
+         },
+         "token": 1018
+        },
+        {
+         "name": {
+          "k": "system.skillListOther"
+         },
+         "token": 643
+        },
+        {
+         "name": {
+          "k": "system.section.environment_limitations"
+         },
+         "token": 312
+        },
+        {
+         "name": {
+          "k": "system.skillListGroup",
+          "p": {
+           "location": {
+            "k": "system.location.project"
+           },
+           "n": 4
+          }
+         },
+         "token": 131
+        },
+        {
+         "name": {
+          "k": "system.skillListGroup",
+          "p": {
+           "location": {
+            "k": "system.location.plugin"
+           },
+           "n": 1
+          }
+         },
+         "token": 33
+        },
+        {
+         "name": {
+          "k": "system.otherText"
+         },
+         "token": 22
+        }
+       ],
+       "history": 1405,
+       "items": [
+        {
+         "role": "summary",
+         "title": {
+          "k": "context.msg.summary",
+          "p": {
+           "n": 25
+          }
+         },
+         "text": "<overview>\nThe user is working on the todo-app project: they ran the tests, asked for a UI change with the project's component library, and had a subagent list the TODO and FIXME comments.\n</overview>\n\n<history>\n1. The user said hello.\n2. The user asked to run the tests; they passed.\n3. The user asked for a UI change; the react-ui skill and the ui-docs and issues MCP servers were used.\n4. The user asked for a TODO report; a background subagent found 4 entries.\n</history>\n\n<work_done>\n- Tests run, all green.\n- TODO report written (4 entries).\n</work_done>\n\n<next_steps>\n- Fix the fixed timeout in src/api/client.ts:17 if the user agrees.\n</next_steps>\n\n<checkpoint_title>Tests, UI change and TODO report</checkpoint_title>",
+         "token": 158,
+         "new": false
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.user"
+         },
+         "text": "what have we done so far in this session?\nKeep it to three bullet points.",
+         "full": "<current_datetime>2026-01-15T09:31:51+00:00</current_datetime>\n\nwhat have we done so far in this session?\nKeep it to three bullet points.",
+         "token": 30,
+         "new": false
+        },
+        {
+         "role": "assistant",
+         "title": {
+          "k": "context.msg.llmReply"
+         },
+         "text": "So far: the tests ran green, the UI change used the project's component library, and a subagent listed 4 TODO/FIXME comments. The open item is the fixed timeout in `src/api/client.ts:17`.",
+         "token": 41,
+         "new": false
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.user"
+         },
+         "text": "one row has no delete button in this screenshot, which one?",
+         "full": "<current_datetime>2026-01-15T09:32:23+00:00</current_datetime>\n\none row has no delete button in this screenshot, which one?",
+         "token": 27,
+         "new": true
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.attachment",
+          "p": {
+           "name": "screenshot.png"
+          }
+         },
+         "text": {
+          "k": "attachment.image",
+          "p": {
+           "mime": "image/png",
+           "kb": 0.533203125
+          }
+         },
+         "token": 0,
+         "image": true,
+         "new": true
+        },
+        {
+         "role": "hidden",
+         "title": {
+          "k": "context.hidden.title"
+         },
+         "text": {
+          "k": "context.hidden.text",
+          "p": {
+           "encrypted": 0,
+           "images": 1
+          }
+         },
+         "token": 1149,
+         "new": false
+        }
+       ],
+       "scaling": "gap",
+       "cache_written": 22281,
+       "cache_ttl": 1800,
+       "limit": 128000,
+       "cost": {
+        "total": 280542500,
+        "rows": [
+         {
+          "type": "input",
+          "label": {
+           "k": "cost.tokenType.input"
+          },
+          "token": 3,
+          "unit": 10000,
+          "amount": 30000
+         },
+         {
+          "type": "cache_read",
+          "label": {
+           "k": "cost.tokenType.cache_read"
+          },
+          "token": 0,
+          "unit": 1000,
+          "amount": 0
+         },
+         {
+          "type": "cache_write",
+          "label": {
+           "k": "cost.tokenType.cache_write"
+          },
+          "token": 22281,
+          "unit": 12500,
+          "amount": 278512500
+         },
+         {
+          "type": "output",
+          "label": {
+           "k": "cost.tokenType.output"
+          },
+          "token": 40,
+          "unit": 50000,
+          "amount": 2000000
+         }
+        ]
+       },
+       "system_estimated": true,
+       "tool_list": {
+        "loaded": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation",
+         "issues-search-issues"
+        ],
+        "deferred": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       },
+       "changed": {
+        "from": "gpt-demo",
+        "to": "gpt-demo-large",
+        "before": 55807,
+        "after": 54091
+       },
+       "cold": true
+      }
+     ],
+     "kind": "llm",
+     "model": "gpt-demo-large"
+    },
+    {
+     "from": "llm",
+     "to": "cli",
+     "level": 1,
+     "label": {
+      "k": "llm.reply.label"
+     },
+     "title": {
+      "k": "llm.reply.title"
+     },
+     "description": {
+      "k": "llm.reply.text",
+      "p": {
+       "tokens": 40
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "llm.reply.reply"
+       },
+       "text": "The third row: the first two have a red delete button on the right, the third one doesn't.",
+       "highlight": true
+      }
+     ],
+     "kind": "return",
+     "ms": 2600,
+     "model": "gpt-demo-large"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "agentStop",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "agentStop",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.agentStop"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"stopReason\": \"end_turn\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "level": 1,
+     "label": {
+      "k": "final.label"
+     },
+     "title": {
+      "k": "final.title"
+     },
+     "description": {
+      "k": "final.summary",
+      "p": {
+       "llm": 1,
+       "sub": 0,
+       "tool": 0,
+       "names": []
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "common.shownReply"
+       },
+       "text": "The third row: the first two have a red delete button on the right, the third one doesn't."
+      },
+      {
+       "kind": "summary",
+       "label": {
+        "k": "cost.prompt.title"
+       },
+       "rows": [
+        [
+         {
+          "k": "cost.prompt.llmCalls"
+         },
+         {
+          "k": "cost.prompt.llmCallsValue",
+          "p": {
+           "n": 1,
+           "sub": 0
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.total"
+         },
+         {
+          "k": "cost.prompt.totalValue",
+          "p": {
+           "credits": 0.2805425,
+           "usd": 0.002805425,
+           "sub": false
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.perCall"
+         },
+         {
+          "k": "cost.prompt.perCallValue",
+          "p": {
+           "list": [
+            {
+             "k": "cost.prompt.perCallItem",
+             "p": {
+              "credits": 0.2805425,
+              "sub": false
+             }
+            }
+           ]
+          }
+         }
+        ],
+        [
+         {
+          "k": "cost.prompt.premium"
+         },
+         {
+          "k": "cost.prompt.premiumValue",
+          "p": {
+           "n": "1"
+          }
+         }
+        ]
+       ],
+       "level": 3
+      }
+     ],
+     "kind": "main"
+    }
+   ],
+   "summary": {
+    "llm": 1,
+    "tools": 0,
+    "credits": 0.2805425
+   }
+  },
+  {
+   "no": 7,
+   "text": "write a long design document for the delete flow",
+   "steps": [
+    {
+     "from": "user",
+     "to": "cli",
+     "level": 1,
+     "label": {
+      "k": "prompt.label"
+     },
+     "title": {
+      "k": "prompt.title"
+     },
+     "description": {
+      "k": "prompt.text",
+      "p": {
+       "quote": "write a long design document for the delete flow",
+       "client": "github/cli"
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "prompt.typed"
+       },
+       "text": "write a long design document for the delete flow",
+       "highlight": true
+      },
+      {
+       "label": {
+        "k": "prompt.added"
+       },
+       "text": "<current_datetime>2026-01-15T09:32:38+00:00</current_datetime>",
+       "level": 3
+      }
+     ],
+     "kind": "main"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "userPromptSubmitted",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "userPromptSubmitted",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.userPromptSubmitted"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"prompt\": \"write a long design document for the delete flow\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "hooks",
+     "level": 5,
+     "label": {
+      "k": "hook.label",
+      "p": {
+       "type": "userPromptTransformed",
+       "sub": false
+      }
+     },
+     "title": {
+      "k": "hook.title",
+      "p": {
+       "type": "userPromptTransformed",
+       "sub": false
+      }
+     },
+     "description": {
+      "k": "hook.text",
+      "p": {
+       "desc": {
+        "k": "hook.desc.userPromptTransformed"
+       },
+       "added": false
+      }
+     },
+     "details": [
+      {
+       "label": {
+        "k": "hook.input"
+       },
+       "text": "{\n  \"prompt\": \"write a long design document for the delete flow\",\n  \"transformedPrompt\": \"<current_datetime>2026-01-15T09:32:38+00:00</current_datetime>\\n\\nwrite a long design document for the delete flow\"\n}"
+      }
+     ],
+     "kind": "hook"
+    },
+    {
+     "from": "cli",
+     "to": "llm",
+     "level": 1,
+     "label": {
+      "k": "llm.call.label",
+      "p": {
+       "n": 1
+      }
+     },
+     "title": {
+      "k": "llm.call.title",
+      "p": {
+       "n": 1
+      }
+     },
+     "description": {
+      "k": "llm.call.text",
+      "p": {
+       "memory": true,
+       "first": true,
+       "new": 1
+      }
+     },
+     "details": [
+      {
+       "kind": "context",
+       "total": 0,
+       "cache_read": 0,
+       "tools": 0,
+       "tool_count": 0,
+       "system": 11759,
+       "system_sections": [
+        {
+         "name": {
+          "k": "system.section.tools"
+         },
+         "token": 4825
+        },
+        {
+         "name": "copilot-instructions.md",
+         "token": 3689
+        },
+        {
+         "name": "AGENTS.md",
+         "token": 1086
+        },
+        {
+         "name": {
+          "k": "system.section.code_change_instructions"
+         },
+         "token": 1018
+        },
+        {
+         "name": {
+          "k": "system.skillListOther"
+         },
+         "token": 643
+        },
+        {
+         "name": {
+          "k": "system.section.environment_limitations"
+         },
+         "token": 312
+        },
+        {
+         "name": {
+          "k": "system.skillListGroup",
+          "p": {
+           "location": {
+            "k": "system.location.project"
+           },
+           "n": 4
+          }
+         },
+         "token": 131
+        },
+        {
+         "name": {
+          "k": "system.skillListGroup",
+          "p": {
+           "location": {
+            "k": "system.location.plugin"
+           },
+           "n": 1
+          }
+         },
+         "token": 33
+        },
+        {
+         "name": {
+          "k": "system.otherText"
+         },
+         "token": 22
+        }
+       ],
+       "history": 0,
+       "items": [
+        {
+         "role": "summary",
+         "title": {
+          "k": "context.msg.summary",
+          "p": {
+           "n": 25
+          }
+         },
+         "text": "<overview>\nThe user is working on the todo-app project: they ran the tests, asked for a UI change with the project's component library, and had a subagent list the TODO and FIXME comments.\n</overview>\n\n<history>\n1. The user said hello.\n2. The user asked to run the tests; they passed.\n3. The user asked for a UI change; the react-ui skill and the ui-docs and issues MCP servers were used.\n4. The user asked for a TODO report; a background subagent found 4 entries.\n</history>\n\n<work_done>\n- Tests run, all green.\n- TODO report written (4 entries).\n</work_done>\n\n<next_steps>\n- Fix the fixed timeout in src/api/client.ts:17 if the user agrees.\n</next_steps>\n\n<checkpoint_title>Tests, UI change and TODO report</checkpoint_title>",
+         "token": 158,
+         "new": false
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.user"
+         },
+         "text": "what have we done so far in this session?\nKeep it to three bullet points.",
+         "full": "<current_datetime>2026-01-15T09:31:51+00:00</current_datetime>\n\nwhat have we done so far in this session?\nKeep it to three bullet points.",
+         "token": 30,
+         "new": false
+        },
+        {
+         "role": "assistant",
+         "title": {
+          "k": "context.msg.llmReply"
+         },
+         "text": "So far: the tests ran green, the UI change used the project's component library, and a subagent listed 4 TODO/FIXME comments. The open item is the fixed timeout in `src/api/client.ts:17`.",
+         "token": 41,
+         "new": false
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.user"
+         },
+         "text": "one row has no delete button in this screenshot, which one?",
+         "full": "<current_datetime>2026-01-15T09:32:23+00:00</current_datetime>\n\none row has no delete button in this screenshot, which one?",
+         "token": 27,
+         "new": false
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.attachment",
+          "p": {
+           "name": "screenshot.png"
+          }
+         },
+         "text": {
+          "k": "attachment.image",
+          "p": {
+           "mime": "image/png",
+           "kb": 0.533203125
+          }
+         },
+         "token": 0,
+         "image": true,
+         "new": false
+        },
+        {
+         "role": "assistant",
+         "title": {
+          "k": "context.msg.llmReply"
+         },
+         "text": "The third row: the first two have a red delete button on the right, the third one doesn't.",
+         "token": 20,
+         "new": false
+        },
+        {
+         "role": "user",
+         "title": {
+          "k": "context.msg.user"
+         },
+         "text": "write a long design document for the delete flow",
+         "full": "<current_datetime>2026-01-15T09:32:38+00:00</current_datetime>\n\nwrite a long design document for the delete flow",
+         "token": 24,
+         "new": true
+        }
+       ],
+       "scaling": null,
+       "cache_written": null,
+       "cache_ttl": null,
+       "limit": null,
+       "cost": null,
+       "system_estimated": true,
+       "unmeasured": true,
+       "tool_list": {
+        "loaded": [
+         "bash",
+         "read_bash",
+         "write_bash",
+         "stop_bash",
+         "list_bash",
+         "view",
+         "edit",
+         "create",
+         "apply_patch",
+         "glob",
+         "rg",
+         "web_fetch",
+         "ask_user",
+         "task",
+         "read_agent",
+         "write_agent",
+         "list_agents",
+         "skill",
+         "tool_search_tool",
+         "sql",
+         "report_intent",
+         "update_todo",
+         "read_resource",
+         "fetch_copilot_cli_documentation",
+         "issues-search-issues"
+        ],
+        "deferred": [
+         "ui-docs-search-components",
+         "ui-docs-get-component",
+         "ui-docs-get-example"
+        ]
+       }
+      }
+     ],
+     "kind": "llm",
+     "model": "gpt-demo-large"
+    },
+    {
+     "from": "user",
+     "to": "cli",
+     "level": 1,
+     "label": {
+      "k": "abort.label"
+     },
+     "title": {
+      "k": "abort.title"
+     },
+     "description": {
+      "k": "abort.text"
+     },
+     "details": [
+      {
+       "kind": "summary",
+       "label": {
+        "k": "abort.event"
+       },
+       "rows": [
+        [
+         {
+          "k": "abort.reason"
+         },
+         "user_abort"
+        ]
+       ]
+      }
+     ],
+     "kind": "main"
+    },
+    {
+     "from": "cli",
+     "to": "user",
+     "level": 1,
+     "label": {
+      "k": "final.stopped.label"
+     },
+     "title": {
+      "k": "final.stopped.title"
+     },
+     "description": {
+      "k": "final.summary",
+      "p": {
+       "llm": 1,
+       "sub": 0,
+       "tool": 0,
+       "names": []
+      }
+     },
+     "details": [],
+     "kind": "main"
+    }
+   ],
+   "summary": {
+    "llm": 1,
+    "tools": 0
    }
   }
  ],

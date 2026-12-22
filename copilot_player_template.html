@@ -180,6 +180,8 @@ html.panel-hidden #dock{display:none}
 #panel .model{margin:0 0 6px;font-size:14px;color:var(--muted)}
 #panel .model b{color:var(--ink);font-weight:600}
 .block{margin:10px 0}
+.logimg{display:block;max-width:100%;max-height:340px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.note.strong{color:var(--ink)}
 .block>.t{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 pre{margin:0;white-space:pre-wrap;word-break:break-word;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,"Cascadia Mono",Consolas,monospace;max-height:260px;overflow:auto}
 .block.highlight pre{border-left:4px solid var(--accent)}
@@ -1047,6 +1049,11 @@ function freeCacheWrite(k){
   const u=type=>k.rows.find(s=>s.type===type)?.unit;
   return u("cache_write")===0 && u("input")>0;
 }
+// Why less than usual could be read: another model, or a system prompt that isn't the previous call's
+function changeNotes(b){
+  const c=b.changed; if(!c) return [];
+  return [c.to!=null && t("cache.modelChanged",{from:c.from, to:c.to}), c.after!=null && t("cache.systemChanged",{before:c.before, after:c.after})].filter(Boolean);
+}
 function cacheBlock(b){
   const free=freeCacheWrite(b.cost);
   const read=b.cache_read||0, written=b.cache_written||0, other=Math.max(b.total-read-written,0);
@@ -1057,7 +1064,7 @@ function cacheBlock(b){
   const share=percent(read,b.total), tk=n=>t("num.tokens",{n});
   const min=b.cache_ttl?Math.round(b.cache_ttl/60):0;
   const ttl=min?t("cache.ttl",{min}):"";
-  const comment = read===0 ? t("cache.noneRead",{ttl}) : t("cache.someRead",{percent:share, ttl});
+  const comment = read===0 ? t("cache.noneRead",{ttl}) : t(b.changed ? "cache.someReadChanged" : "cache.someRead",{percent:share, ttl});
   const explain = free ? t("cache.freeWrite")
     : t("cache.explain") + (other>0 && other<20 ? t("cache.smallTail",{n:other}) : "");
   return el("div",{class:"block cache"},
@@ -1066,6 +1073,7 @@ function cacheBlock(b){
       ...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,0.0001)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.total>.12?`${n} ${fmt(v)}`:""))),
     el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v)}`))),
     el("p",{class:"note"},comment),
+    ...changeNotes(b).map(x=>el("p",{class:"note strong"},x)),
     el("p",{class:"note"},explain));
 }
 // Cost: this call's cost by token type (units as in the log: 1 AIU = 10⁹ nanoAIU)
@@ -1098,23 +1106,32 @@ function costNotes(k){
   notes.push(el("p",{class:"note"},t("cost.note.conversion",{monthly: DATA.monthly_credits ? {k:"cost.note.monthly", p:{n:DATA.monthly_credits}} : ""})));
   return notes;
 }
+// An image the LLM was sent: drawn from the log's own data (base64), nothing is fetched
+function imageBlock(b){
+  const name=tx(b.label), info=b.info?tx(b.info):"";
+  return el("div",{class:"block"},el("div",{class:"t"},name),
+    b.src ? el("img",{class:"logimg",src:b.src,alt:info?`${name} · ${info}`:name}) : el("p",{class:"note"},t("ui.imageMissing")),
+    info?el("p",{class:"note"},info):null);
+}
 function summaryBlock(b){
   return el("div",{class:"block"},el("div",{class:"t"},tx(b.label)),
     el("table",{class:"ktable summary"},el("tbody",{},...b.rows.map(([k,v])=>el("tr",{},el("th",{scope:"row"},tx(k)),el("td",{},tx(v)))))));
 }
 function contextBlock(b){
   const wrap=el("div",{class:"block"});
-  if(st.lvl>=3){
+  if(b.unmeasured) wrap.append(el("div",{class:"ctxhead"},el("p",{class:"note strong"},t("ctx.unmeasured"))));
+  if(st.lvl>=3 && !b.unmeasured){
     const parts=[[t("ctx.part.system"),b.system,"var(--c-backend)"],[t("ctx.part.tools"),b.tools,"var(--c-messagebus)"],[t("ctx.part.conversation"),b.history,"var(--c-cloud)"]];
     const tk=n=>t("num.tokens",{n});
     // The token summary sticks to the top of the panel; it stays visible while the messages scroll
     wrap.append(el("div",{class:"ctxhead"},
       el("div",{class:"t"},el("span",{},t("ctx.total",{total:b.total||0, cache:b.cache_read||0})),growth(b)),
       el("div",{class:"bar",role:"img","aria-label":parts.map(([n,v])=>`${n} ${tk(v||0)}`).join(", ")},...parts.map(([n,v,c])=>el("div",{style:`flex:${Math.max(v,1)};background:${c}`,title:`${n}: ${fmt(v)}`},v/b.total>.12?`${n} ${fmt(v)}`:""))),
-      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${tk(v||0)} (${percent(v,b.total,1)})`))),
+      el("div",{class:"legend"},...parts.map(([n,v,c])=>el("span",{},el("i",{style:`background:${c}`}),`${n}: ${b.system_estimated && n!==parts[1][0]?"≈":""}${tk(v||0)} (${percent(v,b.total,1)})`))),
       summaryLine(b)));
     const det=el("details",{},el("summary",{},t("ctx.systemInside",{system:b.system||0, n:b.tool_count, tools:b.tools||0})),
       el("div",{class:"sections"},...systemSectionRows(b.system_sections)));
+    if(b.system_estimated) det.append(el("p",{class:"note"},t("ctx.systemEstimated")));
     wrap.append(det);
     // 1.0.122+: session.tool_baseline. Deferred tool definitions aren't in the context from the start;
     // a definition is added when the model searches for it with tool_search_tool.
@@ -1132,7 +1149,7 @@ function contextBlock(b){
   if(st.lvl>=3 && b.scaling) msgs.append(el("p",{class:"note",style:"margin:0 0 4px"},
     t(b.scaling==="gap" ? "ctx.estimatedDiff" : "ctx.estimatedScaled",{n:b.history||0})));
   if(st.lvl<3) msgs.append(el("div",{class:"msg muted"},t("ctx.hiddenSystem")));
-  else msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},t("role.system")),el("b",{},t("ctx.systemRow")),el("span",{class:"tk"},t("ctx.approxTokens",{n:b.system+b.tools})))));
+  else if(!b.unmeasured) msgs.append(el("div",{class:"msg"},el("div",{class:"h"},el("span",{class:"role",style:"--c:var(--c-backend)"},t("role.system")),el("b",{},t("ctx.systemRow")),el("span",{class:"tk"},t("ctx.approxTokens",{n:b.system+b.tools})))));
   for(const it of b.items){
     if(it.role==="hidden" && st.lvl<3) continue; // a detail of the token count: level 3+ only
     const rc=ROLE[it.role]||"external", rn=ROLE[it.role] ? t(`role.${it.role}`) : it.role, head=tx(it.title);
@@ -1145,7 +1162,7 @@ function contextBlock(b){
         onkeydown:e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); toggle(e.currentTarget); } }},
       body);
     msgs.append(el("div",{class:"msg"+(it.new?" new":"")+(it.role==="hidden"?" invisible":"")},
-      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},head+(it.new?t("ctx.isNew"):"")),st.lvl>=3?el("span",{class:"tk",title:it.estimate!=null?t("ctx.estimateScaledTitle",{n:it.estimate}):t("ctx.estimateTitle")},t("ctx.approxTokens",{n:it.token||0})):null),pre));
+      el("div",{class:"h"},el("span",{class:"role",style:`--c:var(--c-${rc})`},rn),el("b",{},head+(it.new?t("ctx.isNew"):"")),st.lvl>=3?el("span",{class:"tk",title:it.estimate!=null?t("ctx.estimateScaledTitle",{n:it.estimate}):t("ctx.estimateTitle")},it.image?t("ctx.noTokens"):t("ctx.approxTokens",{n:it.token||0})):null),pre));
   }
   wrap.append(msgs);
   // The detailed cache and cost tables below the messages (their summaries are in the sticky header)
@@ -1162,7 +1179,7 @@ function growth(b){
   const calls=[];
   outer: for(let p=0;p<=st.p;p++) for(const x of DATA.prompts[p].steps){
     if(x.label?.k==="compaction.done.label"){ if(calls.length) calls.push({cut:true}); }
-    else if(x.from==="cli" && x.to==="llm"){ const c=x.details.find(y=>y.kind==="context"); if(c) calls.push({p,x,c}); }
+    else if(x.from==="cli" && x.to==="llm"){ const c=x.details.find(y=>y.kind==="context"); if(c && !c.unmeasured) calls.push({p,x,c}); }
     if(x===cur) break outer;
   }
   const real=calls.filter(k=>!k.cut);
@@ -1201,13 +1218,14 @@ function summaryLine(b){
       t("ctx.fullLimit",{percent:y, n:b.limit})));
   }
   if(b.cache_written!=null && b.total) parts.push(el("span",{},el("b",{},t("ctx.cacheLabel")),
-    b.cache_read ? t("ctx.cacheFrom",{percent:percent(b.cache_read,b.total)}) : t("ctx.cacheFirst")));
+    b.cache_read ? t("ctx.cacheFrom",{percent:percent(b.cache_read,b.total)})
+      : t(b.changed?.to!=null ? "ctx.cacheModelChanged" : b.cold ? "ctx.cacheNone" : "ctx.cacheFirst")));
   if(b.cost) parts.push(el("span",{},el("b",{},t("ctx.costLabel")),tx(costOf(b.cost.total))));
   if(!parts.length) return null;
   parts.push(el("span",{class:"sub"},t("ctx.detailsBelow")));
   return el("div",{class:"summary-line"},...parts);
 }
-function renderBlock(b){ return b.kind==="context" ? contextBlock(b) : b.kind==="summary" ? summaryBlock(b) : b.kind==="cost" ? costBlock(b.cost) : textBlock(b); }
+function renderBlock(b){ return b.kind==="context" ? contextBlock(b) : b.kind==="summary" ? summaryBlock(b) : b.kind==="cost" ? costBlock(b.cost) : b.kind==="image" ? imageBlock(b) : textBlock(b); }
 // "Expand all": the choice is kept between steps; on every new step the boxes open accordingly
 function applyExpand(P){
   P.querySelectorAll(".msg pre:not(.short)").forEach(p=>{ p.classList.toggle("open",!!ui.expandAll); p.setAttribute("aria-expanded",String(!!ui.expandAll)); });

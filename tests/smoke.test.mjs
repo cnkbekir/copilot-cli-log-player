@@ -81,7 +81,7 @@ describe("Demo data", () => {
   });
 
   test("number of prompts and warnings", () => {
-    assert.equal(data.prompts.length, 5);
+    assert.equal(data.prompts.length, 7);
     assert.deepEqual(data.warnings, [], "the demo log should have no unknown events");
   });
 
@@ -100,7 +100,8 @@ describe("Demo data", () => {
   test("every prompt ends with the reply", () => {
     for (const p of data.prompts) {
       const last = p.steps.at(-1);
-      assert.deepEqual([last.from, last.to, last.label], ["cli", "user", { k: "final.label" }], p.no);
+      const label = p.steps.some((s) => s.label.k === "abort.label") ? "final.stopped.label" : "final.label";
+      assert.deepEqual([last.from, last.to, last.label], ["cli", "user", { k: label }], p.no);
     }
   });
 
@@ -112,7 +113,7 @@ describe("Demo data", () => {
 
   test("context total matches the measured one", () => {
     // The token total of the messages (the invisible part included) should equal the measured conversation tokens
-    for (const [s, b] of contexts) {
+    for (const [s, b] of contexts.filter(([, b]) => !b.unmeasured)) {
       assert.equal(b.system + b.tools + b.history, b.total, s.label);
       near(b.items.reduce((t, o) => t + o.token, 0), b.history, b.items.length, s.label);
     }
@@ -121,7 +122,7 @@ describe("Demo data", () => {
   test("context window limit", () => {
     // Every call carries maxPromptTokens from the log; the main model and the subagent have separate limits
     assert.ok(contexts.length);
-    for (const [, b] of contexts) assert.ok(b.limit && b.total <= b.limit);
+    for (const [, b] of contexts.filter(([, b]) => !b.unmeasured)) assert.ok(b.limit && b.total <= b.limit);
     assert.ok(new Set(contexts.map(([, b]) => b.limit)).size > 1, "the subagent's limit should differ from the main model's");
   });
 
@@ -129,8 +130,8 @@ describe("Demo data", () => {
     // The template must write prompt texts with tx(): a string for one line, a message object for more
     const texts = data.prompts.map((p) => p.text);
     assert.equal(typeof texts[0], "string");
-    assert.equal(texts.at(-1).k, "content.moreLines");
-    assert.equal(texts.at(-1).p.n, 1);
+    assert.equal(texts[4].k, "content.moreLines");
+    assert.equal(texts[4].p.n, 1);
     assert.doesNotMatch(read(TEMPLATE), /prompts\[[^\]]*\]\.text[^)]|nextP\.text\.(length|slice)/);
   });
 
@@ -154,6 +155,59 @@ describe("Demo data", () => {
     assert.ok(ctx.total < before.total, "the context is smaller after the compaction");
     const cost = p.steps.at(-1).details.find((b) => b.kind === "summary" && b.label.k === "cost.prompt.title");
     assert.ok(cost.rows.some(([k]) => k.k === "cost.prompt.compaction"));
+  });
+
+  test("an attached image, another model, a new system prompt", () => {
+    const p = data.prompts[5], det = p.steps[0].details, call = p.steps.find((s) => s.from === "cli" && s.to === "llm");
+    const img = det.find((b) => b.kind === "image");
+    assert.match(img.src, /^data:image\/png;base64,[A-Za-z0-9+/=]+$/);
+    const auto = det.find((b) => b.label?.k === "prompt.auto.title");
+    assert.equal(auto.level, 3);
+    assert.equal(auto.rows[0][1], "gpt-demo-large");
+    assert.equal(auto.rows[2][1].p.list[0].p.name, "reasoning", "scores: the highest first");
+    const ctx = call.details[0], first = data.prompts[0].steps.find((s) => s.to === "llm").details[0];
+    assert.equal(call.model, "gpt-demo-large");
+    assert.ok(ctx.system_estimated && ctx.system < first.system && !first.system_estimated);
+    assert.ok(!ctx.system_sections.some((x) => x.name.k === "system.section.editing_constraints"), "the sections are the new system prompt's");
+    assert.deepEqual([ctx.changed.from, ctx.changed.to], ["gpt-demo", "gpt-demo-large"]);
+    assert.ok(ctx.changed.after < ctx.changed.before && ctx.cold);
+    assert.ok(ctx.items.some((it) => it.image && it.new && it.token === 0));
+    assert.equal(ctx.items.find((it) => it.role === "hidden").text.p.images, 1);
+  });
+
+  test("a stopped request: no invented reply or token counts", () => {
+    const p = data.prompts[6];
+    assert.deepEqual(p.steps.filter((s) => s.level === 1).map((s) => s.label.k), ["prompt.label", "llm.call.label", "abort.label", "final.stopped.label"]);
+    const call = p.steps.find((s) => s.to === "llm");
+    assert.equal(call.model, "gpt-demo-large", "the latest automatic choice, not the session's first");
+    assert.ok(call.details[0].unmeasured);
+    assert.ok(!p.steps.at(-1).details.some((b) => b.label?.k === "common.shownReply"));
+  });
+
+  test("a call without a usage record doesn't shift the next calls' numbers", () => {
+    const ev = (type, d = {}) => ({ type, data: d });
+    const u = (n) => ev("session.usage_record", { usage: { inputTokens: n, outputTokens: 1, toolTokenCount: 10 } });
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }),
+      ev("user.message", { content: "a", transformedContent: "a" }), ev("assistant.turn_start"), ev("session.error", { message: "x" }), ev("assistant.turn_end"),
+      ev("assistant.turn_start"), u(200), ev("assistant.message", { content: "one" }), ev("assistant.turn_end")]);
+    const ctx = d.prompts[0].steps.filter((s) => s.from === "cli" && s.to === "llm").map((s) => s.details[0]);
+    assert.deepEqual(ctx.map((c) => [c.total, !!c.unmeasured]), [[0, true], [200, false]]);
+  });
+
+  test("a file named with @, an image a tool returned, plan mode", () => {
+    const ev = (type, d = {}) => ({ type, data: d });
+    const img = { assetId: "sha256:1", mimeType: "image/svg+xml", byteLength: 5 };
+    const d = P.build([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }),
+      ev("session.binary_asset", { ...img, data: "AAAA" }), ev("session.mode_changed", { previousMode: "interactive", newMode: "plan" }),
+      ev("user.message", { content: "a", transformedContent: "a", attachments: [{ type: "file", path: "/x/a.js", displayName: "@a.js", taggedFilesEntry: "* /x/a.js (5 lines)" }] }),
+      ev("assistant.turn_start"), ev("assistant.message", { toolRequests: [{ toolCallId: "1", name: "view", arguments: { path: "/x/i.svg" } }] }),
+      ev("tool.execution_start", { toolCallId: "1", toolName: "view", arguments: { path: "/x/i.svg" } }),
+      ev("tool.execution_complete", { toolCallId: "1", success: true, result: { content: "ok", binaryResultsForLlm: [{ type: "image", ...img }] } }), ev("assistant.turn_end")]);
+    const det = d.prompts[0].steps[0].details;
+    assert.deepEqual(det.find((b) => b.label?.k === "attachment.title").rows, [["@a.js", "* /x/a.js (5 lines)"]]);
+    assert.equal(det.find((b) => b.label?.k === "prompt.mode").rows[0][1], "plan");
+    const back = d.prompts[0].steps.find((s) => s.from === "tools");
+    assert.equal(back.details.find((b) => b.kind === "image").src, null, "only image types a browser draws safely are embedded");
   });
 
   test("a resume after the prompt keeps the prompt's own turns", () => {
@@ -303,7 +357,7 @@ describe("Template", () => {
       assert.ok(!html.includes("/*__DATA__*/null"), "the data should be embedded in the template");
       const m = /const DATA = (\{.*?\}) \|\| dataFromEvents\(\);\n/s.exec(html);
       assert.ok(m);
-      assert.equal(JSON.parse(m[1]).prompts.length, 5);
+      assert.equal(JSON.parse(m[1]).prompts.length, 7);
       const dl = /<script type="application\/json" id="langs">\n(.*)\n<\/script>/.exec(html);
       assert.ok(dl, "the language files should be embedded");
       assert.deepEqual(JSON.parse(dl[1]), LANGS);
@@ -316,7 +370,7 @@ describe("Template", () => {
   test("--list numbers the prompts", () => {
     const r = spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), DEMO, "--list"], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout.trim().split("\n").length, 5);
+    assert.equal(r.stdout.trim().split("\n").length, 7);
   });
 });
 

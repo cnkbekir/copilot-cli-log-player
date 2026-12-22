@@ -428,7 +428,11 @@
     "subagent.configured", "subagent.selected", "session.model_change",
     "session.compaction_start", "session.compaction_complete", "session.context_changed",
     "permission.requested", "permission.completed",
+    "abort", "session.binary_asset", "session.mode_changed", "session.mode_notice_delivered",
   ]);
+  // Image types a browser can draw; anything else in the log is only named
+  const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+  const MAX_IMAGE = 4_000_000; // base64 characters; a bigger image would make the page too heavy
   const KNOWN_PREFIXES = ["model."];
 
   function encryptedReasoning(d) {
@@ -439,11 +443,12 @@
 
   /** Makes the estimated token total of the messages equal the measured conversation total. Returns "gap", "scaled" or null. */
   function scaleTo(items, target, encrypted = 0) {
+    const images = items.filter((it) => it.image).length;
     const total = items.reduce((t, it) => t + it.token, 0);
     if (target <= 0 || total <= 0) return null;
     if (total <= target) {
       if (target > total) {
-        items.push({ role: "hidden", title: M("context.hidden.title"), text: M("context.hidden.text", { encrypted }), token: target - total, new: false });
+        items.push({ role: "hidden", title: M("context.hidden.title"), text: M("context.hidden.text", { encrypted, images }), token: target - total, new: false });
       }
       return "gap";
     }
@@ -492,6 +497,17 @@
     return out;
   }
 
+  /**
+   * The usage record of each LLM turn, null where the log has none (a call the user stopped or that failed).
+   * Paired by place in the log, not by order: one missing record would shift every later call's numbers.
+   */
+  function turnUsage(turnList, usage, I) {
+    return turnList.map(([ts], i) => {
+      const from = I(ts), to = i + 1 < turnList.length ? I(turnList[i + 1][0]) : Infinity;
+      return usage.find((e) => I(e) > from && I(e) < to) || null;
+    });
+  }
+
   /** Merges a turn's messages into one reply: [tool requests, last text, reasoning summaries] */
   function merged(msgs) {
     const reqs = [];
@@ -536,10 +552,35 @@
     const ratio = smText ? (L(smText) + L(firstUser)) / Math.max(sysTokRaw, 1) : 4.0;
     const tok = (chars) => round(chars / ratio);
     const sections = (txt, tk) => (txt ? systemSections(txt).sort((a, b) => b[1] - a[1]).map(([n, c]) => ({ name: n, token: tk(c) })) : []);
-    const sysSections = sections(smText, tok);
+    // The harness writes the system prompt again when it changes (another model, plan mode…): each call gets the latest
+    // one before it. Only the first one's size is measured (nothing else is in that call); a later one is estimated
+    // from its length with the same ratio.
+    const systemByText = new Map();
+    const systemMsgs = mainAll.filter((e) => e.type === "system.message").map((e) => [I(e), g(e.data, "content", "") || ""]);
+    function systemAt(pos) {
+      let text = smText;
+      for (const [i, c] of systemMsgs) if (i < pos) text = c;
+      if (!systemByText.has(text)) {
+        const secs = sections(text, tok);
+        systemByText.set(text, { text, sections: secs, token: secs.reduce((t, x) => t + x.token, 0), estimated: text !== smText });
+      }
+      return systemByText.get(text);
+    }
 
-    const amr = events.find((e) => e.type === "session.auto_mode_resolved");
-    const model = amr ? g(amr.data, "chosenModel") : "LLM";
+    const autoChoices = events.filter((e) => e.type === "session.auto_mode_resolved");
+    const model = autoChoices.length ? g(autoChoices[0].data, "chosenModel") : "LLM";
+    // The model of a call without a usage record: the latest automatic choice before it, by the name the usage records give it
+    const modelNames = new Map();
+    for (const e of events) {
+      if (e.type !== "session.usage_record") continue;
+      const u = or_(g(e.data, "usage"), {});
+      if (truthy(g(u, "model")) && truthy(g(u, "modelDisplayName"))) modelNames.set(u.model, u.modelDisplayName);
+    }
+    function chosenModel(pos) {
+      let m = null;
+      for (const e of autoChoices) if (m === null || I(e) < pos) m = g(e.data, "chosenModel");
+      return modelNames.get(m) || m;
+    }
     let cwd = "";
     for (const e of events) {
       if (e.type === "session.start" || e.type === "session.resume") {
@@ -574,6 +615,24 @@
       }
     }
 
+    // Images are written once, as base64 (session.binary_asset); messages and tool results point to them with assetId
+    const assets = new Map();
+    for (const e of events) if (e.type === "session.binary_asset" && truthy(g(e.data, "assetId"))) assets.set(e.data.assetId, e.data);
+    const baseName = (path) => String(path).split(/[\\/]/).pop();
+    const attachmentsOf = (d) => or_(g(d, "attachments"), []).filter(isDict);
+    const imagesOf = (d) => or_(g(or_(g(d, "result"), {}), "binaryResultsForLlm"), []).filter((b) => isDict(b) && g(b, "type") === "image");
+    const isImage = (a) => String(g(a, "mimeType") || "").startsWith("image/");
+    const attachmentName = (a) => S(or_(g(a, "displayName"), or_(g(a, "path") && baseName(a.path), or_(g(a, "type"), "?"))));
+    const imageInfo = (a) => M("attachment.image", { mime: S(g(a, "mimeType", "?")), kb: fl(or_(g(a, "byteLength"), 0)) / 1024 });
+    /** What the LLM gets for a file named with @: the log's own line (path and size), not the file's content */
+    const attachmentValue = (a) => (isImage(a) ? imageInfo(a)
+      : truthy(g(a, "taggedFilesEntry")) ? clean(a.taggedFilesEntry) : S(or_(g(a, "path") && clean(a.path), g(a, "type", "?"))));
+    function imageBlock(a, name) {
+      const as = assets.get(g(a, "assetId")), mime = as ? g(as, "mimeType") : null, data = as ? g(as, "data") : null;
+      const ok = IMAGE_TYPES.has(mime) && typeof data === "string" && data.length <= MAX_IMAGE && /^[A-Za-z0-9+/=]+$/.test(data);
+      return { kind: "image", label: name, info: imageInfo(a), src: ok ? `data:${mime};base64,${data}` : null };
+    }
+
     function conversation(evs_, tk) {
       const conv = [];
       for (const e of evs_) {
@@ -585,6 +644,11 @@
             text: cut(g(d, "content", "")), full: cut(g(d, "transformedContent", "")),
             token: tk(L(or_(g(d, "transformedContent", ""), g(d, "content", "")) || "")),
           }]);
+          for (const a of attachmentsOf(d)) {
+            const entry = g(a, "taggedFilesEntry");
+            conv.push([i, Object.assign({ role: "user", title: M("context.msg.attachment", { name: attachmentName(a) }), text: attachmentValue(a),
+              token: !isImage(a) && truthy(entry) ? tk(L(entry)) : 0 }, isImage(a) ? { image: true } : {})]);
+          }
         } else if (t === "assistant.message") {
           const by = synthetic.has(e) ? "harness" : "llm";
           for (const r of or_(g(d, "toolRequests"), [])) {
@@ -595,6 +659,7 @@
         } else if (t === "tool.execution_complete") {
           const res = g(or_(g(d, "result"), {}), "content", "") || g(or_(g(d, "error"), {}), "message", "") || ""; // a failed tool: the error's message
           conv.push([i, { role: "tool", title: M("context.msg.toolResult", { name: S(execNameOf(d.toolCallId)) }), text: cut(res), token: tk(L(res)) }]);
+          for (const b of imagesOf(d)) conv.push([i, { role: "tool", title: M("context.msg.toolImage", { name: S(execNameOf(d.toolCallId)) }), text: imageInfo(b), token: 0, image: true }]);
         } else if (t === "skill.invoked") {
           const c = g(d, "content", "") || "";
           conv.push([i, { role: "skill", title: M("context.msg.skill", { name: S(g(d, "name")) }), text: cut(c), token: tk(L(c)), level: 4 }]);
@@ -619,7 +684,7 @@
     const convMain = conversation(mainAll, tok);
     const encryptedMain = mainAll.filter((e) => e.type === "assistant.message" && encryptedReasoning(e.data)).map(I);
 
-    function buildContext(u, conv, encryptedIdx, cutAt, since, systemTok, systemSecs, sinceSummary = since) {
+    function buildContext(u, conv, encryptedIdx, cutAt, since, sys, sinceSummary = since) {
       // After a compaction the conversation starts at its summary. Which of the earlier messages the harness kept
       // is not in the log (only their count, messagesRemoved); the player shows the summary in place of all of them,
       // and scaleTo() below still makes the rows add up to the measured total.
@@ -633,15 +698,19 @@
       });
       const tin = g(u, "inputTokens", 0);
       const toolsTok = g(u, "toolTokenCount", 0);
+      const systemTok = u === null ? sys.token : Math.min(sys.token, Math.max(tin - toolsTok, 0) || sys.token);
       const histTok = Math.max(tin - toolsTok - systemTok, 0);
       const scaled = scaleTo(items, histTok, encryptedIdx.filter((i) => i > from && i < cutAt).length);
       return {
         kind: "context", total: tin, cache_read: g(u, "cacheReadTokens", 0), tools: toolsTok,
-        tool_count: g(u, "availableToolCount", 0), system: systemTok, system_sections: systemSecs,
+        tool_count: g(u, "availableToolCount", 0), system: systemTok, system_sections: sys.sections,
         history: histTok, items, scaling: scaled,
         cache_written: g(u, "cacheWriteTokens"), cache_ttl: g(u, "cacheTtlSeconds"),
         limit: g(u, "maxPromptTokens"),
         cost: cost(u),
+        ...(sys.estimated ? { system_estimated: true } : {}),
+        // No usage record: the messages are known, the measured numbers are not
+        ...(u === null ? { unmeasured: true } : {}),
       };
     }
 
@@ -659,6 +728,7 @@
 
     const out = [];
     const warnings = [];
+    let prevMeasured = null; // the previous measured main call: { model, sys }
     prompts.forEach((p, pi) => {
       const pn = pi + 1;
       let evs = p.events;
@@ -711,7 +781,25 @@
       // 1) prompt
       const added = strip(String(g(user, "transformedContent", "") || "").split(String(g(user, "content", "") || "")).join(""));
       let det = [{ label: M("prompt.typed"), text: cut(g(user, "content", "")), highlight: true }];
+      const atts = attachmentsOf(user);
+      if (atts.length) det.push({ kind: "summary", label: M("attachment.title", { n: atts.length }), rows: atts.map((a) => [attachmentName(a), attachmentValue(a)]) });
+      for (const a of atts) if (isImage(a)) det.push(Object.assign(imageBlock(a, attachmentName(a)), { info: null })); // its type and size are in the table above
+      let mode = null;
+      for (const e of mainAll) if (e.type === "session.mode_changed" && I(e) < userI) mode = g(e.data, "newMode");
+      if (truthy(mode) && mode !== "interactive") det.push({ kind: "summary", label: M("prompt.mode"), rows: [[M("prompt.modeRow"), S(mode)]] });
       if (added) det.push({ label: M("prompt.added"), text: cut(added), level: 3 });
+      // Auto mode: which model the harness's router picked for this prompt, with the reason and scores as the log writes them
+      const firstTurn = main.find((e) => e.type === "assistant.turn_start");
+      const until = firstTurn ? I(firstTurn) : userI;
+      const lastBefore = mainTurnStarts.filter((i) => i < userI).pop() ?? -1;
+      const choice = autoChoices.filter((e) => !truthy(g(e, "agentId")) && I(e) > lastBefore && I(e) < until).pop();
+      if (choice) {
+        const cd = choice.data, rowsM = [[M("prompt.auto.model"), S(modelNames.get(g(cd, "chosenModel")) || g(cd, "chosenModel", "?"))]];
+        if (truthy(g(cd, "selectionReason"))) rowsM.push([M("prompt.auto.reason"), S(cd.selectionReason)]);
+        const scores = Object.entries(or_(g(cd, "categoryScores"), {})).sort((a, b) => fl(b[1]) - fl(a[1]));
+        if (scores.length) rowsM.push([M("prompt.auto.scores"), M("prompt.auto.scoresValue", { list: scores.map(([n, v]) => M("prompt.auto.score", { name: n, score: fl(v) })) })]);
+        det.push({ kind: "summary", label: M("prompt.auto.title"), rows: rowsM, level: 3 });
+      }
       for (const e of main) {
         if (e.type === "hook.start" && e.data.hookType === "sessionStart") hookStep(e, I(e) > userI ? ownOrPrompt(e) : userI - 0.5);
       }
@@ -875,7 +963,7 @@
           } else {
             const kind = denied ? "refused" : failed ? "error" : question ? "answer" : "result";
             took(add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(denied ? "tool.refused.text" : failed ? "tool.error.text" : "tool.result.text"),
-              [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), question || denied ? NaN : ran); // a question waits for the user; a refused tool never ran
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }].concat(imagesOf(c).map((b) => imageBlock(b, M("attachment.toolImage")))), "return"), question || denied ? NaN : ran); // a question waits for the user; a refused tool never ran
           }
         }
         if (r.name === "skill") {
@@ -900,19 +988,33 @@
         for (const h of hooks) if (h.data.hookType === "postToolUse") hookStep(h);
       }
 
+      // Esc: the harness writes `abort` when the user stops the request. The LLM call it cut has no reply in the log.
+      const lastTurnI = turnList.length ? I(turnList[turnList.length - 1][0]) : -1;
+      const abort = main.find((e) => e.type === "abort" && I(e) > lastTurnI) || null;
+      const mainError = main.some((e) => e.type === "session.error" && I(e) > lastTurnI);
       let lastText = "";
-      const systemTok = sysSections.reduce((t, s_) => t + s_.token, 0);
+      const usageOf = turnUsage(turnList, usage, I);
       turnList.forEach(([tsr, msgs, tend], ci) => {
         sortKey[0] = I(tsr);
-        const u = ci < usage.length ? usage[ci].data.usage : {};
+        const u = usageOf[ci] ? usageOf[ci].data.usage : null;
         const since = ci > 0 ? I(turnList[ci - 1][0]) : userI - 1;
         let prevCall = -1;
         for (const ts of mainTurnStarts) if (ts < I(tsr)) prevCall = ts;
-        const context = buildContext(u, convMain, encryptedMain, I(tsr), since, systemTok, sysSections, Math.min(since, prevCall));
-        const tl = toolList(ci < usage.length ? I(usage[ci]) : tend ? I(tend) : I(tsr));
+        const context = buildContext(u, convMain, encryptedMain, I(tsr), since, systemAt(I(tsr)), Math.min(since, prevCall));
+        const tl = toolList(usageOf[ci] ? I(usageOf[ci]) : tend ? I(tend) : I(tsr));
         if (tl) context.tool_list = tl;
+        if (u) {
+          // Why the cache may start over: a cache belongs to one model and matches only up to the first difference
+          const now = { model: or_(g(u, "modelDisplayName"), g(u, "model")), sys: systemAt(I(tsr)).text };
+          const reset = {};
+          if (prevMeasured && truthy(now.model) && truthy(prevMeasured.model) && now.model !== prevMeasured.model) Object.assign(reset, { from: prevMeasured.model, to: now.model });
+          if (prevMeasured && now.sys !== prevMeasured.sys) Object.assign(reset, { before: L(prevMeasured.sys), after: L(now.sys) });
+          if (Object.keys(reset).length) context.changed = reset;
+          if (prevMeasured && !truthy(context.cache_read)) context.cold = true; // not the first call, still nothing in the cache
+          prevMeasured = now;
+        }
         const nNew = context.items.filter((it) => it.new).length;
-        const callModel = or_(g(u, "modelDisplayName"), or_(g(u, "model"), model !== "LLM" ? model : null));
+        const callModel = or_(g(u, "modelDisplayName"), or_(g(u, "model"), chosenModel(I(tsr))));
         const step = add("cli", "llm", 1, M("llm.call.label", { n: ci + 1 }), M("llm.call.title", { n: ci + 1 }),
           M("llm.call.text", { memory: !!(ci || pn > 1), first: !ci, new: nNew }), [context], "llm");
         if (truthy(callModel)) step.model = callModel;
@@ -926,7 +1028,7 @@
               M("llm.toolCall.text", { n: reqs.length, i: ri + 1 }), d2, "return"), g(u, "duration"));
             toolSteps(r);
           }
-        } else {
+        } else if (text || !((abort || mainError) && ci === turnList.length - 1)) {
           lastText = text || lastText;
           const d2 = [{ label: M("llm.reply.reply"), text: cut(text), highlight: true }];
           if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
@@ -986,14 +1088,15 @@
         }
         const aTurns = turns(aev);
         const errors = aev.filter((e) => e.type === "session.error");
+        const aUsageOf = turnUsage(aTurns, aUsage, I);
         aTurns.forEach(([tsr, msgs, tend], ci) => {
           nSubLlm += 1;
           const ti = I(tsr);
-          const u = ci < aUsage.length ? aUsage[ci].data.usage : null;
+          const u = aUsageOf[ci] ? aUsageOf[ci].data.usage : null;
           let d3 = [];
           if (truthy(u)) {
             const since = ci > 0 ? I(aTurns[ci - 1][0]) : task ? I(task) - 1 : -1;
-            d3 = [buildContext(u, aConv, aEncrypted, ti, since, aTok(L(aSm)), aSecs)];
+            d3 = [buildContext(u, aConv, aEncrypted, ti, since, { token: aTok(L(aSm)), sections: aSecs })];
           }
           const mdl = or_(g(or_(u, {}), "modelDisplayName"), g(or_(u, {}), "model"));
           const step = add("agent", "llm", 4, M("subagent.llm.label", { n: ci + 1 }), M("subagent.llm.title", { n: ci + 1 }),
@@ -1045,6 +1148,11 @@
               M("subagent.done.text", { notified: !!notification }), d4, "return", I(e));
           }
         }
+      }
+
+      if (abort) {
+        add("user", "cli", 1, M("abort.label"), M("abort.title"), M("abort.text"),
+          [{ kind: "summary", label: M("abort.event"), rows: [[M("abort.reason"), S(g(abort.data, "reason", "?"))]] }], "main", I(abort));
       }
 
       // Tool calls the harness adds by itself
@@ -1125,7 +1233,7 @@
           }
         }
       }
-      const lastDet = [{ label: M("common.shownReply"), text: cut(last || "") }];
+      const lastDet = last || !(abort || mainError) ? [{ label: M("common.shownReply"), text: cut(last || "") }] : [];
       // Files the file tools named, in the order they were first touched, with the tools as the log names them.
       // Only calls that succeeded; a shell command's files aren't in the log as such, so they aren't guessed.
       const touched = new Map();
@@ -1201,7 +1309,8 @@
         lastDet.push({ kind: "summary", label: M("cost.prompt.title"), rows: rows2, level: 3 });
         promptCredits = totalCredits;
       }
-      add("cli", "user", 1, M("final.label"), M("final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools, names: toolNames }),
+      const ending = abort ? "stopped" : mainError && !last ? "noReply" : null;
+      add("cli", "user", 1, M(ending ? `final.${ending}.label` : "final.label"), M(ending ? `final.${ending}.title` : "final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools, names: toolNames }),
         lastDet, "main", Infinity);
       let lastModel = null;
       for (const s_ of steps) {

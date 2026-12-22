@@ -139,9 +139,9 @@ Adres sayfayı da izler: adım değiştikçe adresteki `example`, `level` ve `st
 
 | Seviye | Görünen sütunlar | Ne eklenir |
 |---|---|---|
-| 1 · LLM ile konuşma | Geliştirici, Copilot CLI, LLM | İstek → LLM → yanıt. System prompt tek satır "gizli system prompt" olarak görünür. |
+| 1 · LLM ile konuşma | Geliştirici, Copilot CLI, LLM | İstek → LLM → yanıt. System prompt tek satır "gizli system prompt" olarak görünür. Eklenen görsel gösterilir; Esc ile durdurulan istek "durduruldu" adımıyla biter. |
 | 2 · Agent loop | + Tools | tool_call → tool → sonuç → tekrar LLM. Skill / VS Code / MCP tool'ları ve subagent'lar da "Tools" sütununda. Son adımda tool'ların dokunduğu dosyalar listelenir. |
-| 3 · Context | (aynı) | Token çubuğu, cache kullanımı, AI kredisi maliyeti, LLM'in ve her tool'un ne kadar sürdüğü, system prompt'un bölümleri, CLI'ın prompt'a eklediği metinler, modelin düşünce özeti |
+| 3 · Context | (aynı) | Token çubuğu, cache kullanımı, AI kredisi maliyeti, LLM'in ve her tool'un ne kadar sürdüğü, system prompt'un bölümleri, CLI'ın prompt'a eklediği metinler, modelin düşünce özeti, otomatik modun o prompt için modeli nasıl seçtiği (logdaki gerekçe ve puanlar), cache'in neden baştan başladığı (model ya da system prompt değişti) |
 | 4 · Skill & MCP | + Skill, VS Code, MCP, Subagent | SKILL.md'nin yüklenmesi, `tool_search_tool`, MCP sunucusu (kutu son çağrılan sunucunun adını gösterir; birden fazlaysa sayılı bir yığın olur, tıklayınca hepsi tool'larıyla listelenir), subagent'ın kendi görevi ve LLM çağrıları |
 | 5 · Hooks & dahası | + Hooks, Yan LLM | Tüm hook'lar (girdi/çıktı), ana modelden ayrı çalışan küçük modeller |
 
@@ -190,14 +190,14 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 
 Üretilen HTML, logdaki **gerçek içeriği** taşır: tool çıktıları (ör. `ls -la` → kullanıcı adı, dosya adları), skill ve MCP yanıtları, modelin düşünce özeti. Ev dizini yolu `~` ile değiştirilir; geri kalanı olduğu gibi kalır. Sistem prompt'unun (copilot-instructions.md, AGENTS.md) yalnızca bölüm adları ve boyutları gösterilir, metni gösterilmez. Şirket ortamında üretilen dosyaları paylaşmadan önce içeriğini kontrol edin.
 
-**Olası gizli anahtarlar maskelenir.** Bilinen biçimlerdeki API anahtarları ve token'lar (GitHub, OpenAI, Anthropic, AWS, Google, Slack), JWT'ler, private key blokları ve URL içindeki parolalar hem sayfada hem `/replay`'in gömdüğü logda `[REDACTED]` olarak yazılır. Yalnızca bu biçimler tanınır: düz yazılmış bir parola, müşteri adı ya da iç ağ adresi tanınmaz. `--no-redact` (Node üreticisi ve iki betik) hepsini olduğu gibi bırakır.
+**Olası gizli anahtarlar maskelenir.** Bilinen biçimlerdeki API anahtarları ve token'lar (GitHub, OpenAI, Anthropic, AWS, Google, Slack), JWT'ler, private key blokları ve URL içindeki parolalar hem sayfada hem `/replay`'in gömdüğü logda `[REDACTED]` olarak yazılır. Yalnızca bu biçimler tanınır: düz yazılmış bir parola, müşteri adı ya da iç ağ adresi tanınmaz. `--no-redact` (Node üreticisi ve iki betik) hepsini olduğu gibi bırakır. **Görseller maskelenmez:** eklediğiniz ya da bir tool'un açtığı görsel sayfada olduğu gibi yer alır.
 
 **`/replay` ile üretilen sayfa daha fazlasını taşır:** log ayrıştırılmadan, olduğu gibi gömülür. Sayfada gösterilmeyenler de (system prompt'un tam metni, şifreli düşünce blokları, ev dizini yolları) dosyanın içindedir. Böyle bir sayfayı paylaşmak, oturum logunu paylaşmak demektir. Paylaşılacak bir sayfa için Node üreticisini (`node copilot_log_player.mjs`) kullanın.
 
 ## Sınırlar
 
 - `events.jsonl` biçimi GitHub tarafından belgelenmemiştir ve sürümle değişebilir. Copilot CLI `1.0.114` ve VS Code'un yazdığı bir `1.0.122` loguyla test edildi; daha eski sürümlerde hook, skill ve MCP olayları bulunmayabilir.
-- Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Tek yanıtta gelen birden çok tool çağrısı ve izin verilmediği için reddedilen tool çağrıları (onaylayacak kimse yok ya da bir ret kuralı) gerçek bir `1.0.128` loguyla test edildi; etkileşimli oturumda elle verilen onay henüz görülmedi.
+- Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Tek yanıtta gelen birden çok tool çağrısı ve izin verilmediği için reddedilen tool çağrıları (onaylayacak kimse yok ya da bir ret kuralı) gerçek bir `1.0.128` loguyla test edildi; elle verilen onay ve ret, plan modu, görsel ekleri ve Esc ile durdurulan istek gerçek `1.0.129` loglarıyla test edildi.
 - `/replay` betikleri macOS'ta ve Windows'ta (`replay.ps1`, Windows PowerShell 5.1) denendi. BT'nin Group Policy ile PowerShell çalıştırma politikası dayattığı makinelerde betik çalışmayabilir.
 
 ## Dosyalar

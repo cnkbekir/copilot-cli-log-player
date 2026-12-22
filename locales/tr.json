@@ -45,7 +45,7 @@
   "context": {
     "hidden": {
       "title": "Logda içeriği görünmeyen kısım",
-      "text": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.{encrypted, plural, =0 {} other { Bu çağrıya kadar {encrypted} yanıtta şifreli düşünce bloğu var.}}"
+      "text": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.{images, plural, =0 {} one { # görselin token'ları da burada; sayısı logda yazmıyor.} other { # görselin token'ları da burada; sayısı logda yazmıyor.}}{encrypted, plural, =0 {} other { Bu çağrıya kadar {encrypted} yanıtta şifreli düşünce bloğu var.}}"
     },
     "msg": {
       "user": "Kullanıcı mesajı",
@@ -57,7 +57,9 @@
       "skillAgain": "Skill içeriği: {name} (yeniden yüklendi)",
       "skillNotRewritten": "(Log içeriği yeniden yazmamış: {n, number, integer} karakter, {id})",
       "notification": "Harness bildirimi (kullanıcı yazmadı)",
-      "summary": "Compaction özeti (önceki {n, number} mesajın yerine)"
+      "summary": "Compaction özeti (önceki {n, number} mesajın yerine)",
+      "attachment": "Ek: {name}",
+      "toolImage": "Tool'dan gelen görsel: {name}"
     }
   },
   "hook": {
@@ -85,7 +87,17 @@
     "title": "Geliştirici bir istek yazar",
     "text": "“{quote}” harness'a gider; burada harness {client, select, github/cli {Copilot CLI} vscode-agent-host {VS Code Agent Host} other {{client}}}. Harness bir LLM değildir: mesajı alır, LLM'e gönderilecek context'i hazırlar.",
     "typed": "Yazdığınız",
-    "added": "Harness'ın eklediği (LLM bunları da görecek)"
+    "added": "Harness'ın eklediği (LLM bunları da görecek)",
+    "mode": "Agent modu",
+    "modeRow": "Mod",
+    "auto": {
+      "title": "Bu prompt'un modeli nasıl seçildi (otomatik mod)",
+      "model": "Model",
+      "reason": "Logdaki gerekçe",
+      "scores": "Prompt'un puanları",
+      "scoresValue": "{list}",
+      "score": "{name}: {score, number, ::.00##}"
+    }
   },
   "side": {
     "smallModel": "küçük model",
@@ -297,7 +309,15 @@
     "files": "Dokunulan dosyalar ({n}; shell komutlarının dosyaları logda yok)",
     "filesMore": "{n} dosya daha",
     "unknownEvents": "Oynatıcının göstermediği olaylar (logda var)",
-    "unknownRow": "{n} kez · {sample}"
+    "unknownRow": "{n} kez · {sample}",
+    "stopped": {
+      "label": "durduruldu",
+      "title": "İstek durdurulduğu için bitti"
+    },
+    "noReply": {
+      "label": "yanıt yok",
+      "title": "İstek yanıt gelmeden bitti"
+    }
   },
   "cost": {
     "tokenType": {
@@ -352,7 +372,10 @@
     "someRead": "Girdinin {percent} kadarı cache'ten okundu; yalnızca son çağrıdan bu yana eklenenler yeniden işlendi.{ttl}",
     "freeWrite": "Bu model cache'e yazma için ayrı ücret almaz ve yazdığını logda göstermez (cache'e yazma: 0). Normal girdi kısmı normal fiyattan ödenir; bunun cache'e alınan bölümü bir sonraki çağrıda \"Cache'ten okundu\" olarak görünür.",
     "explain": "Her girdi token'ı bu üç parçadan yalnızca birinde sayılır ve bir kez ücretlendirilir. Cache'e yazılan token'lar da işlenir; ayrıca girdi ücreti ödenmez, yazma fiyatı ödenir.",
-    "smallTail": " Cache'siz {n, number} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla \"şimdi asistan yanıtlıyor\" işaretleri): bir sonraki çağrı tam olarak önceki girdi − {n, number} token'ı cache'ten okur."
+    "smallTail": " Cache'siz {n, number} token, isteğin sonuna eklenen ve hiç saklanmayan küçük kısımdır (büyük olasılıkla \"şimdi asistan yanıtlıyor\" işaretleri): bir sonraki çağrı tam olarak önceki girdi − {n, number} token'ı cache'ten okur.",
+    "modelChanged": "Önceki çağrıdan bu yana model değişti ({from} → {to}). Cache tek bir modele aittir; önceki çağrıların diğer model için yazdığı kısım burada okunamaz.",
+    "systemChanged": "Önceki çağrıdan bu yana system prompt değişti ({before, number} → {after, number} karakter). Cache yalnızca ilk farka kadar eşleşir, sonrası yeniden işlenir.",
+    "someReadChanged": "Girdinin {percent} kadarı cache'ten okundu.{ttl}"
   },
   "ctx": {
     "part": {
@@ -388,7 +411,12 @@
     "detailsBelow": "ayrıntılar mesajların altında",
     "growth": "Şimdiye kadarki her LLM çağrısında giden konuşma ({n, number} çağrı): {first, number} → {now, number} token. System prompt ve tool tanımları her çağrıda aynı, burada sayılmaz",
     "growthBar": "Prompt {prompt}: konuşma {n, number} token, toplam {total, number} · bu çağrıyı açmak için tıklayın",
-    "growthCompaction": "Compaction: konuşma burada özetle değiştirildi"
+    "growthCompaction": "Compaction: konuşma burada özetle değiştirildi",
+    "cacheNone": "cache'ten okunan yok",
+    "cacheModelChanged": "okunan yok: model değişti",
+    "unmeasured": "Logda bu çağrının ölçümü yok (durduruldu ya da hata aldı): token sayıları, cache ve maliyet bilinmiyor. Aşağıda çağrıya giden mesajlar var.",
+    "systemEstimated": "System prompt oturum sırasında değişti. Buradaki boyutu karakter sayısından tahmin edildi, bu yüzden konuşmanın boyutu da tahmin; ikisinin toplamı ölçülen değer.",
+    "noTokens": "token sayısı logda yok"
   },
   "num": {
     "percent": "%{n}",
@@ -529,7 +557,8 @@
     "noNextLlm": "Bu prompt'ta sonraki LLM çağrısı yok",
     "noPrevLlm": "Bu prompt'ta önceki LLM çağrısı yok",
     "noPrompts": "Bu logda henüz bir prompt yok.",
-    "noData": "Gösterilecek veri yok: log gömülmemiş."
+    "noData": "Gösterilecek veri yok: log gömülmemiş.",
+    "imageMissing": "Görselin verisi sayfada yok (logda yazılmamış ya da çok büyük)."
   },
   "compaction": {
     "label": "compaction",
@@ -561,5 +590,17 @@
       "text": "Konuşma olduğu gibi kalır; sonraki LLM çağrısına bütün mesajlar yeniden gider."
     },
     "outcome": "Logdaki sonuç"
+  },
+  "attachment": {
+    "title": "{n, plural, one {Ek} other {Ekler (#)}}: LLM'e giden kısım",
+    "image": "görselin kendisi ({mime}, {kb, number, integer} KB)",
+    "toolImage": "Tool'un döndürdüğü görsel (LLM bunu görür)"
+  },
+  "abort": {
+    "label": "durdur",
+    "title": "Geliştirici isteği durdurur",
+    "text": "Harness işi bu noktada keser. O sırada bir LLM çağrısı sürüyorsa yarım kalan yanıtı ve token sayıları logda yer almaz.",
+    "event": "Durdurma olayı",
+    "reason": "Logdaki neden"
   }
 }

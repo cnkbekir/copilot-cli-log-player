@@ -45,7 +45,7 @@
   "context": {
     "hidden": {
       "title": "Part whose content isn't in the log",
-      "text": "The difference between the measured conversation total and the estimated size of the visible messages. This part can't be read in the log: encrypted reasoning blocks sent back with the model's earlier replies, message and tool call framing, and system reminders the harness adds.{encrypted, plural, =0 {} one { Up to this call, # reply carries an encrypted reasoning block.} other { Up to this call, # replies carry an encrypted reasoning block.}}"
+      "text": "The difference between the measured conversation total and the estimated size of the visible messages. This part can't be read in the log: encrypted reasoning blocks sent back with the model's earlier replies, message and tool call framing, and system reminders the harness adds.{images, plural, =0 {} one { The tokens of # image are here too; the log doesn't write their number.} other { The tokens of # images are here too; the log doesn't write their number.}}{encrypted, plural, =0 {} one { Up to this call, # reply carries an encrypted reasoning block.} other { Up to this call, # replies carry an encrypted reasoning block.}}"
     },
     "msg": {
       "user": "User message",
@@ -57,7 +57,9 @@
       "skillAgain": "Skill content: {name} (loaded again)",
       "skillNotRewritten": "(The log didn't write the content again: {n, number, integer} characters, {id})",
       "notification": "Harness notification (not written by the user)",
-      "summary": "Compaction summary (in place of {n, plural, one {# earlier message} other {# earlier messages}})"
+      "summary": "Compaction summary (in place of {n, plural, one {# earlier message} other {# earlier messages}})",
+      "attachment": "Attachment: {name}",
+      "toolImage": "Image from the tool: {name}"
     }
   },
   "hook": {
@@ -85,7 +87,17 @@
     "title": "The developer writes a request",
     "text": "“{quote}” goes to the harness, here {client, select, github/cli {Copilot CLI} vscode-agent-host {VS Code Agent Host} other {{client}}}. The harness isn't an LLM: it takes the message and prepares the context to send to the LLM.",
     "typed": "What you typed",
-    "added": "Added by the harness (the LLM sees this too)"
+    "added": "Added by the harness (the LLM sees this too)",
+    "mode": "Agent mode",
+    "modeRow": "Mode",
+    "auto": {
+      "title": "How this prompt's model was chosen (auto mode)",
+      "model": "Model",
+      "reason": "Reason in the log",
+      "scores": "The prompt's scores",
+      "scoresValue": "{list}",
+      "score": "{name}: {score, number, ::.00##}"
+    }
   },
   "side": {
     "smallModel": "small model",
@@ -297,7 +309,15 @@
     "files": "Files touched ({n}; files of shell commands are not in the log)",
     "filesMore": "{n, plural, one {# more file} other {# more files}}",
     "unknownEvents": "Events the player doesn't show (present in the log)",
-    "unknownRow": "{n, plural, one {# time} other {# times}} · {sample}"
+    "unknownRow": "{n, plural, one {# time} other {# times}} · {sample}",
+    "stopped": {
+      "label": "stopped",
+      "title": "The request ended because it was stopped"
+    },
+    "noReply": {
+      "label": "no reply",
+      "title": "The request ended without a reply"
+    }
   },
   "cost": {
     "tokenType": {
@@ -352,7 +372,10 @@
     "someRead": "{percent} of the input was read from the cache; only what was added since the last call was processed again.{ttl}",
     "freeWrite": "This model doesn't charge separately for cache writes and doesn't show them in the log (cache write: 0). The regular input part is billed at the normal price; the cached share of it shows up as \"Read from cache\" in the next call.",
     "explain": "Every input token is counted in exactly one of these three parts and billed once. Tokens written to the cache are processed too; they pay the write price instead of the input price.",
-    "smallTail": " The {n, number} uncached tokens are a small part appended to the end of the request and never stored (most likely \"assistant is replying now\" markers): the next call reads exactly the previous input − {n, number} tokens from the cache."
+    "smallTail": " The {n, number} uncached tokens are a small part appended to the end of the request and never stored (most likely \"assistant is replying now\" markers): the next call reads exactly the previous input − {n, number} tokens from the cache.",
+    "modelChanged": "The model changed since the previous call ({from} → {to}). A cache belongs to one model, so what the previous calls wrote for the other model can't be read here.",
+    "systemChanged": "The system prompt changed since the previous call ({before, number} → {after, number} characters). The cache matches only up to the first difference, so everything after it is processed again.",
+    "someReadChanged": "{percent} of the input was read from the cache.{ttl}"
   },
   "ctx": {
     "part": {
@@ -388,7 +411,12 @@
     "detailsBelow": "details below the messages",
     "growth": "The conversation sent in each LLM call so far ({n, number} calls): {first, number} → {now, number} tokens. The system prompt and the tool definitions are the same in every call and are not counted here",
     "growthBar": "Prompt {prompt}: conversation {n, number} tokens, {total, number} in total · click to open this call",
-    "growthCompaction": "Compaction: the conversation was replaced by a summary here"
+    "growthCompaction": "Compaction: the conversation was replaced by a summary here",
+    "cacheNone": "nothing read from cache",
+    "cacheModelChanged": "nothing read: the model changed",
+    "unmeasured": "The log has no usage record for this call (it was stopped or it failed): its token counts, cache and cost are unknown. Below are the messages it was sent.",
+    "systemEstimated": "The system prompt changed during the session. Its size here is estimated from its character count, so the conversation's size is an estimate too; their sum is measured.",
+    "noTokens": "tokens not in the log"
   },
   "num": {
     "percent": "{n}%",
@@ -529,7 +557,8 @@
     "noNextLlm": "No next LLM call in this prompt",
     "noPrevLlm": "No previous LLM call in this prompt",
     "noPrompts": "This log has no prompts yet.",
-    "noData": "Nothing to show: no log is embedded."
+    "noData": "Nothing to show: no log is embedded.",
+    "imageMissing": "The image's data isn't in the page (not in the log, or too large)."
   },
   "compaction": {
     "label": "compaction",
@@ -561,5 +590,17 @@
       "text": "The conversation stays as it was; the next LLM call gets all the messages again."
     },
     "outcome": "Outcome in the log"
+  },
+  "attachment": {
+    "title": "{n, plural, one {Attachment} other {Attachments (#)}}: what the LLM gets",
+    "image": "the image itself ({mime}, {kb, number, integer} KB)",
+    "toolImage": "Image the tool returned (the LLM sees it)"
+  },
+  "abort": {
+    "label": "stop",
+    "title": "The developer stops the request",
+    "text": "The harness cuts the work at this point. If an LLM call was running, its unfinished reply and its token counts are not in the log.",
+    "event": "Stop event",
+    "reason": "Reason in the log"
   }
 }

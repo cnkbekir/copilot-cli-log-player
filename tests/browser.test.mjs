@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -116,7 +116,7 @@ function dialogs(win) {
   return out;
 }
 
-test("the demo page in a browser: every prompt, level, step, view and language; the dialogs", { skip: !BROWSER && "no Chromium-based browser (set BROWSER)" }, () => {
+test("the demo page in a browser: every prompt, level, step, view and language; the dialogs", { skip: !BROWSER && "no Chromium-based browser (set BROWSER)" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "player-browser-"));
   try {
     const build = spawnSync(process.execPath, [join(ROOT, "copilot_log_player.mjs"), join(ROOT, "examples", "demo-events.jsonl"), "-o", join(dir, "demo.html")], { encoding: "utf8" });
@@ -131,16 +131,17 @@ test("the demo page in a browser: every prompt, level, step, view and language; 
       copyFileSync(r.stdout.trim(), join(dir, "plugin.html"));
       plugin = true;
     }
-    writeFileSync(join(dir, "harness.html"), `<!doctype html><meta charset="utf-8"><title>harness</title>
+    // A projector-sized window, presentation mode on a small laptop (the header must still fit), and a phone;
+    // each in a browser of its own, all at the same time
+    const sizes = [["demo", 1280, 800, ""], ["demo", 1100, 700, "&present=1"], ["demo", 390, 800, ""], ...(plugin ? [["plugin", 1280, 800, ""]] : [])];
+    const harness = (size, withDialogs) => `<!doctype html><meta charset="utf-8"><title>harness</title>
 <pre id="out"></pre>
 <script>
 ${sweep}
 ${dialogs}
-// A projector-sized window, presentation mode on a small laptop (the header must still fit), and a phone
-const SIZES = [["demo", 1280, 800, ""], ["demo", 1100, 700, "&present=1"], ["demo", 390, 800, ""]${plugin ? ', ["plugin", 1280, 800, ""]' : ""}];
 const all = { states: 0, errors: [], issues: [], prompts: 0 };
 (async () => {
-  for (const [page, w, h, extra] of SIZES) {
+  for (const [page, w, h, extra] of [${JSON.stringify(size)}]) {
     const f = document.createElement("iframe");
     f.style.cssText = "border:0;width:" + w + "px;height:" + h + "px";
     f.src = page + ".html#level=5&lang=en" + extra;
@@ -148,29 +149,40 @@ const all = { states: 0, errors: [], issues: [], prompts: 0 };
     await new Promise((r) => { f.onload = r; });
     let r; try { r = sweep(f.contentWindow, ["en", "tr"]); } catch (e) { r = { crashed: String(e && e.stack || e) }; }
     if (r.crashed) { all.crashed = r.crashed; break; }
-    if (!all.dialogs) { try { all.dialogs = dialogs(f.contentWindow); } catch (e) { all.crashed = "dialogs: " + String(e && e.stack || e); break; } }
+    if (${withDialogs}) { try { all.dialogs = dialogs(f.contentWindow); } catch (e) { all.crashed = "dialogs: " + String(e && e.stack || e); break; } }
     all.states += r.states; all.prompts = r.prompts;
     all.errors.push(...r.errors.map((x) => page + ", " + w + " px: " + x)); all.issues.push(...r.issues.map((x) => page + ", " + w + " px: " + x));
     f.remove();
   }
   document.getElementById("out").textContent = "RESULT" + JSON.stringify(all) + "END";
 })();
-</script>`);
-    const run = spawnSync(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files", "--force-prefers-reduced-motion",
-      `--user-data-dir=${join(dir, "profile")}`, "--window-size=1400,900", "--virtual-time-budget=60000", "--dump-dom",
-      pathToFileURL(join(dir, "harness.html")).href], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 120000 });
-    const m = /RESULT(\{.*?\})END/s.exec(run.stdout || "");
-    assert.ok(m, `the browser printed no result (status ${run.status})\n${(run.stderr || "").slice(0, 500)}`);
-    const r = JSON.parse(m[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+</script>`;
+    const results = await Promise.all(sizes.map((size, i) => new Promise((done, fail) => {
+      const file = join(dir, `harness-${i}.html`);
+      writeFileSync(file, harness(size, i === 0));
+      const run = spawn(BROWSER, ["--headless=new", "--disable-gpu", "--no-first-run", "--allow-file-access-from-files", "--force-prefers-reduced-motion",
+        `--user-data-dir=${join(dir, `profile-${i}`)}`, "--window-size=1400,900", "--virtual-time-budget=60000", "--dump-dom", pathToFileURL(file).href], { timeout: 120000 });
+      let out = "", err = "";
+      run.stdout.setEncoding("utf8").on("data", (x) => { out += x; });
+      run.stderr.setEncoding("utf8").on("data", (x) => { err += x; });
+      run.on("error", fail);
+      run.on("close", (status) => {
+        const m = /RESULT(\{.*?\})END/s.exec(out);
+        if (!m) return fail(new Error(`the browser printed no result for ${size} (status ${status})\n${err.slice(0, 500)}`));
+        done(JSON.parse(m[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")));
+      });
+    })));
+    const r = { crashed: results.find((x) => x.crashed)?.crashed, errors: results.flatMap((x) => x.errors), issues: results.flatMap((x) => x.issues),
+      states: results.reduce((n, x) => n + x.states, 0), dialogs: results[0].dialogs };
     assert.equal(r.crashed, undefined, r.crashed);
     assert.deepEqual(r.errors, [], "script errors");
     assert.deepEqual(r.issues, [], "problems on the page");
-    assert.equal(r.prompts, 5);
+    assert.deepEqual(results.map((x) => x.prompts), sizes.map(() => 7));
     assert.deepEqual(r.dialogs, { guideOpens: true, guideLevel: true, guideView: true, guideLang: true, guideHoldsKeys: true, guideCloses: true,
-      promptRows: 5, promptPicked: true, findHits: r.dialogs.findHits, findMarks: true, mcpStack: true, mcpList: "issues,ui-docs", mcpMap: true });
+      promptRows: 7, promptPicked: true, findHits: r.dialogs.findHits, findMarks: true, mcpStack: true, mcpList: "issues,ui-docs", mcpMap: true });
     assert.ok(r.dialogs.findHits > 0);
     assert.ok(r.states > (plugin ? 5000 : 3000), `only ${r.states} states were visited`);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });
