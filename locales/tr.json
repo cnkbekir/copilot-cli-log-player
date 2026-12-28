@@ -59,7 +59,9 @@
       "notification": "Harness bildirimi (kullanıcı yazmadı)",
       "summary": "Compaction özeti (önceki {n, number} mesajın yerine)",
       "attachment": "Ek: {name}",
-      "toolImage": "Tool'dan gelen görsel: {name}"
+      "toolImage": "Tool'dan gelen görsel: {name}",
+      "continuation": "Harness'ın kendi yazdığı mesaj (autopilot)",
+      "userTool": "Kendi shell komutunuz (!) ve çıktısı"
     }
   },
   "hook": {
@@ -98,7 +100,20 @@
       "scoresValue": "{list}",
       "score": "{name}: {score, number, ::.00##}"
     },
-    "agentRow": "Custom agent"
+    "agentRow": "Custom agent",
+    "sent": {
+      "title": "Bu mesaj nasıl geldi (logda yazdığı gibi)",
+      "delivery": "İletim",
+      "steering": "steering: agent çalışırken gönderildi; sıradaki LLM çağrısına katılır",
+      "queued": "queued: agent çalışırken gönderildi; o isteğin bitmesini bekledi",
+      "source": "Kaynak",
+      "bySource": "Oturuma kendiliğinden bir mesaj gelir",
+      "content": "Mesaj"
+    },
+    "rewind": {
+      "title": "Bu prompt'tan önce konuşma geri sarıldı; silinen turlar artık logda yok",
+      "message": "Logdaki mesaj"
+    }
   },
   "side": {
     "smallModel": "küçük model",
@@ -167,7 +182,8 @@
     "harness": {
       "label": "{name} (harness)",
       "title": "Harness kendisi bir tool çağırır: {name}",
-      "text": "Bu çağrıyı LLM istemedi; öncesinde LLM çağrısı yok. Subagent bitince harness sonucunu kendisi okur, çağrıyı ve sonucunu konuşmaya ekler. Ana LLM bir sonraki çağrıda ikisini de görür."
+      "text": "Bu çağrıyı LLM istemedi; öncesinde LLM çağrısı yok. Subagent bitince harness sonucunu kendisi okur, çağrıyı ve sonucunu konuşmaya ekler. Ana LLM bir sonraki çağrıda ikisini de görür.",
+      "other": "Bu çağrıyı LLM istemedi. Arka planda kalan bir komut bitince harness çıktısını kendisi okur, çağrıyı ve sonucunu konuşmaya ekler. Ana LLM bir sonraki çağrıda ikisini de görür."
     },
     "run": {
       "title": "Tool çalışıyor: {name}",
@@ -217,7 +233,8 @@
     "call": {
       "label": "LLM çağrısı {n}",
       "title": "LLM çağrısı {n}: harness context'i LLM'e gönderir",
-      "text": "{memory, select, true {LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. } other {}}{first, select, true {Aşağıda LLM'e giden mesajlar var.} other {Bu çağrıda yeni olan {new} öğe sarıyla işaretli.}}"
+      "text": "{memory, select, true {LLM'in hafızası yoktur: her çağrıda konuşmanın tamamı yeniden gönderilir. } other {}}{first, select, true {Aşağıda LLM'e giden mesajlar var.} other {Bu çağrıda yeni olan {new} öğe sarıyla işaretli.}}",
+      "continuation": "Harness'ın kendi yazdığı mesaj (autopilot)"
     },
     "toolCall": {
       "label": "tool_call: {name}",
@@ -236,7 +253,7 @@
     "interim": {
       "label": "ara yanıt",
       "title": "Ara yanıt geliştiriciye gösterilir",
-      "text": "Ana agent turunu bitirdi; ekrandaki yanıt bu. Ama iş bitmedi: arka plandaki subagent bitince harness, siz bir şey yazmadan ana agent'ı yeniden çalıştıracak."
+      "text": "Ana agent turunu bitirdi; ekrandaki yanıt bu. Ama iş bitmedi: {why, select, autopilot {autopilot açık ve görev tamamlandı diye işaretlenmedi; harness kendisi bir mesaj yazıp agent'ı yeniden çalıştırır.} other {{why, select, agent {arka plandaki subagent} other {arka planda bırakılan iş}} bitince harness, siz bir şey yazmadan ana agent'ı yeniden çalıştıracak.}}"
     }
   },
   "subagent": {
@@ -324,6 +341,11 @@
     "noReply": {
       "label": "yanıt yok",
       "title": "İstek yanıt gelmeden bitti"
+    },
+    "warning": "Harness'ın gösterdiği uyarı",
+    "steered": {
+      "label": "sürüyor",
+      "title": "Kendi yanıtı yok: geliştirici, agent çalışırken yeni bir mesaj gönderdi"
     }
   },
   "cost": {
@@ -610,5 +632,20 @@
     "text": "Harness işi bu noktada keser. O sırada bir LLM çağrısı sürüyorsa yarım kalan yanıtı ve token sayıları logda yer almaz.",
     "event": "Durdurma olayı",
     "reason": "Logdaki neden"
+  },
+  "userTool": {
+    "label": "!{command}",
+    "title": "Geliştiricinin kendi shell komutu çalışır",
+    "text": "Başına ! konarak yazılır: harness komutu doğrudan çalıştırır, LLM çağrısı yapılmaz.",
+    "command": "Komut",
+    "resultTitle": "Komutun çıktısı harness'a döner",
+    "resultText": "Komut ve çıktısı konuşmaya eklenir: LLM bunları bir sonraki çağrıda görür.",
+    "output": "Çıktı"
+  },
+  "notification": {
+    "label": "arka plandaki iş bitti",
+    "title": "Arka planda bırakılan bir iş bitti",
+    "text": "Harness konuşmaya bir bildirim ekler; agent turunu bitirmişse siz bir şey yazmadan yeniden çalışır.",
+    "message": "Harness'ın yazdığı bildirim"
   }
 }

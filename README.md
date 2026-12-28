@@ -202,7 +202,7 @@ The generated HTML carries the **real content** of the log: tool output (e.g. `l
 ## Limits
 
 - The `events.jsonl` format is not documented by GitHub and may change between versions. Tested with Copilot CLI `1.0.114` and a `1.0.122` log written by VS Code; older versions may lack hook, skill and MCP events.
-- Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Several tool calls in one reply, and tool calls refused for lack of permission (nobody to approve, or a deny rule), were tested with a real `1.0.128` log; approvals and refusals given by hand, plan mode, image attachments and a request stopped with Esc were tested with real `1.0.129` logs.
+- Subagents (including background runs, errors, notifications and `read_agent`) were tested with a real log. Several tool calls in one reply, and tool calls refused for lack of permission (nobody to approve, or a deny rule), were tested with a real `1.0.128` log; approvals and refusals given by hand, plan mode, image attachments and a request stopped with Esc were tested with real `1.0.129` logs. Messages sent while the agent works, `!commands`, autopilot, `/after`, `/rewind`, `/fork`, a custom agent and background shell commands were tested with real `1.0.128` logs.
 - The `/replay` scripts have been tested on macOS and Windows (`replay.ps1`, Windows PowerShell 5.1). On machines where IT enforces a PowerShell execution policy through Group Policy, the script may not run.
 
 ## Files

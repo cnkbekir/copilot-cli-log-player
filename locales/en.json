@@ -59,7 +59,9 @@
       "notification": "Harness notification (not written by the user)",
       "summary": "Compaction summary (in place of {n, plural, one {# earlier message} other {# earlier messages}})",
       "attachment": "Attachment: {name}",
-      "toolImage": "Image from the tool: {name}"
+      "toolImage": "Image from the tool: {name}",
+      "continuation": "Message the harness wrote by itself (autopilot)",
+      "userTool": "Your own shell command (!) and its output"
     }
   },
   "hook": {
@@ -98,7 +100,20 @@
       "scoresValue": "{list}",
       "score": "{name}: {score, number, ::.00##}"
     },
-    "agentRow": "Custom agent"
+    "agentRow": "Custom agent",
+    "sent": {
+      "title": "How this message arrived (as the log writes it)",
+      "delivery": "Delivery",
+      "steering": "steering: sent while the agent was working; it joins the next LLM call",
+      "queued": "queued: sent while the agent was working; it waited for that request to end",
+      "source": "Source",
+      "bySource": "A message enters the session by itself",
+      "content": "The message"
+    },
+    "rewind": {
+      "title": "The conversation was rewound before this prompt; the removed turns are no longer in the log",
+      "message": "Message in the log"
+    }
   },
   "side": {
     "smallModel": "small model",
@@ -167,7 +182,8 @@
     "harness": {
       "label": "{name} (harness)",
       "title": "The harness calls a tool itself: {name}",
-      "text": "The LLM didn't ask for this call; there is no LLM call before it. When the subagent finishes, the harness reads its result itself and adds the call and its result to the conversation. The main LLM sees both in the next call."
+      "text": "The LLM didn't ask for this call; there is no LLM call before it. When the subagent finishes, the harness reads its result itself and adds the call and its result to the conversation. The main LLM sees both in the next call.",
+      "other": "The LLM didn't ask for this call. When a command left in the background finishes, the harness reads its output itself and adds the call and its result to the conversation. The main LLM sees both in its next call."
     },
     "run": {
       "title": "Tool runs: {name}",
@@ -217,7 +233,8 @@
     "call": {
       "label": "LLM call {n}",
       "title": "LLM call {n}: the harness sends the context to the LLM",
-      "text": "{memory, select, true {The LLM has no memory: the whole conversation is sent again on every call. } other {}}{first, select, true {Below are the messages sent to the LLM.} other {{new, plural, one {The # item that is new in this call is marked yellow.} other {The # items that are new in this call are marked yellow.}}}}"
+      "text": "{memory, select, true {The LLM has no memory: the whole conversation is sent again on every call. } other {}}{first, select, true {Below are the messages sent to the LLM.} other {{new, plural, one {The # item that is new in this call is marked yellow.} other {The # items that are new in this call are marked yellow.}}}}",
+      "continuation": "Message the harness wrote by itself (autopilot)"
     },
     "toolCall": {
       "label": "tool_call: {name}",
@@ -236,7 +253,7 @@
     "interim": {
       "label": "interim reply",
       "title": "The interim reply is shown to the developer",
-      "text": "The main agent ended its turn; this is the reply on screen. But the work isn't done: when the background subagent finishes, the harness will run the main agent again without you typing anything."
+      "text": "The main agent ended its turn; this is the reply on screen. But the work isn't done: {why, select, autopilot {autopilot is on and the task wasn't marked complete, so the harness writes a message itself and runs the agent again.} other {when {why, select, agent {the background subagent} other {the work left in the background}} finishes, the harness will run the main agent again without you typing anything.}}"
     }
   },
   "subagent": {
@@ -324,6 +341,11 @@
     "noReply": {
       "label": "no reply",
       "title": "The request ended without a reply"
+    },
+    "warning": "Warning the harness showed",
+    "steered": {
+      "label": "goes on",
+      "title": "No reply of its own: the developer sent a new message while the agent was working"
     }
   },
   "cost": {
@@ -610,5 +632,20 @@
     "text": "The harness cuts the work at this point. If an LLM call was running, its unfinished reply and its token counts are not in the log.",
     "event": "Stop event",
     "reason": "Reason in the log"
+  },
+  "userTool": {
+    "label": "!{command}",
+    "title": "The developer's own shell command runs",
+    "text": "Typed with ! at the start: the harness runs it directly, no LLM call is made.",
+    "command": "Command",
+    "resultTitle": "The command's output returns to the harness",
+    "resultText": "The command and its output join the conversation: the LLM sees them in the next call.",
+    "output": "Output"
+  },
+  "notification": {
+    "label": "background work finished",
+    "title": "Something left running in the background finished",
+    "text": "The harness adds a notification to the conversation; if the agent had already ended its turn, it runs again without you typing anything.",
+    "message": "Notification the harness wrote"
   }
 }

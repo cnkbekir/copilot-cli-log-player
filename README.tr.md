@@ -197,7 +197,7 @@ LLM'e giden mesaj listesi logda tek bir olay olarak yoktur; her çağrıdan önc
 ## Sınırlar
 
 - `events.jsonl` biçimi GitHub tarafından belgelenmemiştir ve sürümle değişebilir. Copilot CLI `1.0.114` ve VS Code'un yazdığı bir `1.0.122` loguyla test edildi; daha eski sürümlerde hook, skill ve MCP olayları bulunmayabilir.
-- Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Tek yanıtta gelen birden çok tool çağrısı ve izin verilmediği için reddedilen tool çağrıları (onaylayacak kimse yok ya da bir ret kuralı) gerçek bir `1.0.128` loguyla test edildi; elle verilen onay ve ret, plan modu, görsel ekleri ve Esc ile durdurulan istek gerçek `1.0.129` loglarıyla test edildi.
+- Subagent'lar (arka planda çalışma, hata, bildirim ve `read_agent` dahil) gerçek bir logla test edildi. Tek yanıtta gelen birden çok tool çağrısı ve izin verilmediği için reddedilen tool çağrıları (onaylayacak kimse yok ya da bir ret kuralı) gerçek bir `1.0.128` loguyla test edildi; elle verilen onay ve ret, plan modu, görsel ekleri ve Esc ile durdurulan istek gerçek `1.0.129` loglarıyla test edildi. Agent çalışırken gönderilen mesajlar, `!komut`lar, autopilot, `/after`, `/rewind`, `/fork`, custom agent ve arka planda bırakılan shell komutları gerçek `1.0.128` loglarıyla test edildi.
 - `/replay` betikleri macOS'ta ve Windows'ta (`replay.ps1`, Windows PowerShell 5.1) denendi. BT'nin Group Policy ile PowerShell çalıştırma politikası dayattığı makinelerde betik çalışmayabilir.
 
 ## Dosyalar

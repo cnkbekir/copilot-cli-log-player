@@ -267,11 +267,46 @@
     return events;
   }
 
+  // What the harness writes between two prompts, before the user.message it belongs to. A log without an agentStop hook has
+  // no event that closes a prompt, so these are taken back from the earlier prompt when the next message arrives.
+  const OPENERS = new Set(["instruction.update", "system.message", "session.auto_mode_resolved", "session.tool_baseline", "session.info",
+    "session.mode_changed", "session.mode_notice_delivered", "session.binary_asset", "session.context_changed", "session.model_change",
+    "session.start", "session.resume", "session.permissions_changed", "session.schedule_created", "subagent.selected", "subagent.deselected",
+    "tool.user_requested"]);
+  const isPromptHook = (e) => (e.type === "hook.start" || e.type === "hook.end") && ["userPromptSubmitted", "userPromptTransformed"].includes(g(e.data, "hookType"));
+  const isUserTool = (e) => e.type === "tool.execution_complete" && truthy(g(e.data, "isUserRequested"));
+  const isRewind = (e) => e.type === "session.info" && g(e.data, "infoType") === "rewind";
+  /** A message the harness writes to keep autopilot going: part of the same request, not a new prompt */
+  const isContinuation = (e) => e.type === "user.message" && !truthy(g(e, "agentId")) && g(e.data, "source") === "autopilot";
+
   /** splitPrompts: splits the events into user prompts. */
   function splitPrompts(events) {
     const prompts = [];
     let current = null, pending = [];
     const owner = new Map();
+    // A message sent while the agent works ("steering") is written inside a turn that has already started: the turn is
+    // the new prompt's if the LLM's answer comes after the message.
+    const answered = new Set();
+    let waiting = null;
+    for (const e of events) {
+      if (truthy(g(e, "agentId"))) continue;
+      if (e.type === "user.message") waiting = e;
+      else if (e.type === "assistant.turn_start" || e.type === "assistant.turn_end") waiting = null;
+      else if (waiting && (e.type === "session.usage_record" || e.type === "assistant.message")) { answered.add(waiting); waiting = null; }
+    }
+    function takeOpeners(from, message) {
+      const taken = [];
+      for (let i = from.length - 1; i >= 0; i--) {
+        const e = from[i];
+        if (truthy(g(e, "agentId")) || e.type === "system.notification") continue;
+        const turn = e.type === "assistant.turn_start" && answered.has(message);
+        if (!turn && !OPENERS.has(e.type) && !isPromptHook(e) && !isUserTool(e)) break;
+        taken.unshift(e);
+        from.splice(i, 1);
+        if (turn) break;
+      }
+      return taken;
+    }
     for (const e of events) {
       const t = e.type;
       const aid = g(e, "agentId");
@@ -282,16 +317,37 @@
         else target.events.push(e);
         continue;
       }
+      if (isContinuation(e) && prompts.length) {
+        current = prompts[prompts.length - 1];
+        current.events.push(...pending, e);
+        pending = [];
+        continue;
+      }
       if (t === "user.message") {
-        current = { user: e, events: pending.concat([e]) };
+        const opening = current === null ? pending : takeOpeners(current.events, e);
+        current = { user: e, events: opening.concat([e]) };
         prompts.push(current);
         pending = [];
+        continue;
+      }
+      if (isRewind(e)) {
+        // The turns the user went back over are gone from the log, but the hook of the prompt that opened them is left
+        const at = current === null ? pending : current.events;
+        while (at.length && isPromptHook(at[at.length - 1])) at.pop();
+      }
+      if (t === "session.warning" && current === null && prompts.length) {
+        prompts[prompts.length - 1].events.push(e); // about the work that just ended (e.g. autopilot's limit)
         continue;
       }
       if (t === "system.notification") {
         const sid = g(or_(g(or_(g(e, "data"), {}), "kind"), {}), "agentId");
         if (owner.has(sid)) {
           current = owner.get(sid);
+          current.events.push(...pending);
+          pending = [];
+        } else if (current === null && prompts.length) {
+          // The agent had ended its turn; something it left running (a background shell command) finished and wakes it
+          current = prompts[prompts.length - 1];
           current.events.push(...pending);
           pending = [];
         }
@@ -429,6 +485,7 @@
     "session.compaction_start", "session.compaction_complete", "session.context_changed",
     "permission.requested", "permission.completed",
     "abort", "session.binary_asset", "session.mode_changed", "session.mode_notice_delivered",
+    "session.task_complete", "session.warning", "session.schedule_created", "session.schedule_cancelled", "tool.user_requested",
   ]);
   // Image types a browser can draw; anything else in the log is only named
   const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
@@ -591,14 +648,33 @@
 
     // Tool calls the harness adds by itself (after a notification, outside an LLM turn)
     const synthetic = new Set();
-    let open = false, notified = false;
+    let open = false, notified = false, answeredTurn = false;
+    const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
     for (const e of mainAll) {
       const t = e.type;
-      if (t === "assistant.turn_start") { open = true; notified = false; }
+      if (t === "assistant.turn_start") { open = true; notified = answeredTurn = false; }
       else if (t === "assistant.turn_end") open = false;
       else if (t === "system.notification") notified = true;
-      else if (t === "assistant.message" && !open && notified) synthetic.add(e);
+      else if (t === "session.usage_record") answeredTurn = true;
+      else if (t === "assistant.message" && notified) {
+        // Inside a turn it comes before the LLM's answer, and the harness gives its own calls a UUID as their id
+        const reqs = or_(g(e.data, "toolRequests"), []);
+        if (!open || (!answeredTurn && reqs.length && reqs.every((r) => UUID.test(String(g(r, "toolCallId")))))) synthetic.add(e);
+      }
     }
+    // When each main call was sent: just before the LLM's answer. A message sent while the agent works, a notification
+    // and the harness's own calls can come after the turn's start and still be in that call.
+    const allTurns = turns(mainAll).map(([ts, msgs, tend]) => [ts, msgs.filter((m) => !synthetic.has(m)), tend]);
+    const usageOfAll = turnUsage(allTurns, usageAll, I);
+    const sentAt = new Map(), sentBefore = new Map();
+    let previousSent = -1;
+    allTurns.forEach(([ts, msgs, tend], i) => {
+      const answer = [usageOfAll[i], msgs[0]].filter(truthy).map(I);
+      const at = answer.length ? Math.min(...answer) : tend ? I(tend) : I(ts);
+      sentAt.set(ts, at);
+      sentBefore.set(ts, previousSent);
+      previousSent = at;
+    });
 
     const execName = new Map();
     for (const e of events) if (e.type === "tool.execution_start") execName.set(e.data.toolCallId, g(e.data, "toolName"));
@@ -637,6 +713,9 @@
       return { kind: "image", label: name, info: imageInfo(a), src: ok ? `data:${mime};base64,${data}` : null };
     }
 
+    const userTools = new Map(); // `!command`: toolCallId → tool.user_requested
+    for (const e of events) if (e.type === "tool.user_requested") userTools.set(g(e.data, "toolCallId"), e.data);
+    const userCommand = (d) => S(or_(g(or_(g(userTools.get(g(d, "toolCallId")), "arguments"), {}), "command"), or_(g(userTools.get(g(d, "toolCallId")), "toolName"), "?")));
     /** What a tool gave back: a failed one has no result, only the error's message */
     const toolText = (d) => g(or_(g(d, "result"), {}), "content", "") || g(or_(g(d, "error"), {}), "message", "") || "";
 
@@ -647,8 +726,8 @@
         const i = I(e);
         if (t === "user.message") {
           conv.push([i, {
-            role: "user", title: M(truthy(g(e, "agentId")) ? "context.msg.task" : "context.msg.user"),
-            text: cut(g(d, "content", "")), full: cut(g(d, "transformedContent", "")),
+            role: "user", title: M(truthy(g(e, "agentId")) ? "context.msg.task" : isContinuation(e) ? "context.msg.continuation" : "context.msg.user"),
+            text: cut(g(d, "content", "") || g(d, "transformedContent", "")), full: cut(g(d, "transformedContent", "")),
             token: tk(L(or_(g(d, "transformedContent", ""), g(d, "content", "")) || "")),
           }]);
           for (const a of attachmentsOf(d)) {
@@ -656,6 +735,9 @@
             conv.push([i, Object.assign({ role: "user", title: M("context.msg.attachment", { name: attachmentName(a) }), text: attachmentValue(a),
               token: !isImage(a) && truthy(entry) ? tk(L(entry)) : 0 }, isImage(a) || (!truthy(entry) && truthy(g(a, "assetId"))) ? { image: true } : {})]);
           }
+        } else if (isUserTool(e)) {
+          const c = userCommand(d) + "\n" + toolText(d);
+          conv.push([i, { role: "user", title: M("context.msg.userTool"), text: cut(c), token: tk(L(c)) }]);
         } else if (t === "assistant.message") {
           const by = synthetic.has(e) ? "harness" : "llm";
           for (const r of or_(g(d, "toolRequests"), [])) {
@@ -787,7 +869,7 @@
 
       // 1) prompt
       const added = strip(String(g(user, "transformedContent", "") || "").split(String(g(user, "content", "") || "")).join(""));
-      let det = [{ label: M("prompt.typed"), text: cut(g(user, "content", "")), highlight: true }];
+      let det = [{ label: M(truthy(g(user, "source")) ? "prompt.sent.content" : "prompt.typed"), text: cut(g(user, "content", "")), highlight: true }];
       const atts = attachmentsOf(user);
       if (atts.length) det.push({ kind: "summary", label: M("attachment.title", { n: atts.length }), rows: atts.map((a) => [attachmentName(a), attachmentValue(a)]) });
       for (const a of atts) if (isImage(a)) det.push(Object.assign(imageBlock(a, attachmentName(a)), { info: null })); // its type and size are in the table above
@@ -799,6 +881,13 @@
       for (const e of mainAll) if (I(e) < userI && (e.type === "subagent.selected" || e.type === "subagent.deselected")) agent = e.type === "subagent.selected" ? e.data : null;
       if (agent) agentRows.push([M("prompt.agentRow"), S(or_(g(agent, "agentDisplayName"), g(agent, "agentName", "?")))]);
       if (agentRows.length) det.push({ kind: "summary", label: M("prompt.mode"), rows: agentRows });
+      const source = g(user, "source"), delivery = g(user, "delivery");
+      const sentRows = [];
+      if (delivery === "steering" || delivery === "queued") sentRows.push([M("prompt.sent.delivery"), M("prompt.sent." + delivery)]);
+      if (truthy(source)) sentRows.push([M("prompt.sent.source"), S(source)]);
+      if (sentRows.length) det.push({ kind: "summary", label: M("prompt.sent.title"), rows: sentRows });
+      const rewind = main.filter((e) => isRewind(e) && I(e) < userI).pop();
+      if (rewind) det.push({ kind: "summary", label: M("prompt.rewind.title"), rows: [[M("prompt.rewind.message"), S(g(rewind.data, "message", "?"))]], level: 3 });
       if (added) det.push({ label: M("prompt.added"), text: cut(added), level: 3 });
       // Auto mode: which model the harness's router picked for this prompt, with the reason and scores as the log writes them
       const firstTurn = main.find((e) => e.type === "assistant.turn_start");
@@ -815,7 +904,18 @@
       for (const e of main) {
         if (e.type === "hook.start" && e.data.hookType === "sessionStart") hookStep(e, I(e) > userI ? ownOrPrompt(e) : userI - 0.5);
       }
-      add("user", "cli", 1, M("prompt.label"), M("prompt.title"),
+      // `!command`: the user has the harness run a shell command without asking the LLM; what it prints joins the conversation
+      for (const e of main) {
+        // One after the last LLM call was never sent to the LLM in this prompt; the next prompt, if any, has it
+        if (!isUserTool(e) || (I(e) > userI && !main.some((x) => x.type === "assistant.turn_start" && I(x) > I(e)))) continue;
+        const asked = main.find((x) => x.type === "tool.user_requested" && g(x.data, "toolCallId") === g(e.data, "toolCallId")) || e;
+        const cmd = userCommand(e.data);
+        add("cli", "tools", 2, M("userTool.label", { command: shorten(cmd, 40) }), M("userTool.title"), M("userTool.text"),
+          [{ label: M("userTool.command"), text: cut(cmd, 1500), highlight: true }], "tool", I(asked));
+        add("tools", "cli", 2, M("tool.result.label"), M("userTool.resultTitle"), M("userTool.resultText"),
+          [{ label: M("userTool.output"), text: cut(toolText(e.data)), highlight: true }], "return", I(e));
+      }
+      add("user", "cli", 1, M("prompt.label"), truthy(source) ? M("prompt.sent.bySource") : M("prompt.title"),
         M("prompt.text", { quote: shorten(g(user, "content", ""), 120), client: client || "github/cli" }), det, "main");
       for (const e of main) {
         if (e.type === "hook.start" && (e.data.hookType === "userPromptSubmitted" || e.data.hookType === "userPromptTransformed")) hookStep(e, ownOrPrompt(e));
@@ -848,7 +948,7 @@
       }
 
       // 2) LLM turns (main agent)
-      const turnList = turns(main);
+      const turnList = turns(main).map(([ts, msgs, tend]) => [ts, msgs.filter((m) => !synthetic.has(m)), tend]);
       const usage = main.filter((e) => e.type === "session.usage_record");
       // Permission: the harness asks before a tool that can change something runs. The log writes the request and its
       // outcome only when no rule decided (permission.requested / permission.completed); a tool refused by a rule has
@@ -860,7 +960,7 @@
       const starts = new Map(), comps = new Map(), subAgents = new Map(), humanAnswers = new Map();
       for (const e of evs) {
         if (e.type === "tool.execution_start") { starts.set(e.data.toolCallId, e.data); startedAt.set(e.data.toolCallId, Date.parse(e.timestamp)); }
-        else if (e.type === "tool.execution_complete") comps.set(e.data.toolCallId, e);
+        else if (e.type === "tool.execution_complete") { if (!isUserTool(e)) comps.set(e.data.toolCallId, e); }
         else if (e.type === "permission.requested") { const q = or_(g(e.data, "permissionRequest"), {}); if (truthy(g(q, "toolCallId"))) permAsked.set(q.toolCallId, q); }
         else if (e.type === "permission.completed" && truthy(g(e.data, "toolCallId"))) permDone.set(g(e.data, "toolCallId"), e.data);
         else if (e.type === "subagent.started") subAgents.set(g(e.data, "toolCallId"), e);
@@ -942,7 +1042,7 @@
         const toolName = nameOf(tlabel);
         if (byHarness) {
           tlabel = M("tool.harness.label", { name: nameOf(tlabel) });
-          text = M("tool.harness.text");
+          text = M(tgt === "agent" ? "tool.harness.text" : "tool.harness.other");
         }
         const done0 = comps.get(cid), err0 = done0 ? or_(g(done0.data, "error"), {}) : {};
         const pd = permDone.get(cid), pq = permAsked.get(cid);
@@ -1010,12 +1110,15 @@
       let lastText = "";
       const usageOf = turnUsage(turnList, usage, I);
       turnList.forEach(([tsr, msgs, tend], ci) => {
-        sortKey[0] = I(tsr);
+        const at = sentAt.get(tsr), before = sentBefore.get(tsr);
+        // Something joined the call after its turn started: the call comes after it
+        const joined = main.filter((e) => I(e) > I(tsr) && I(e) < at && (e.type === "user.message" || e.type === "system.notification" || synthetic.has(e)));
+        sortKey[0] = joined.length ? at : I(tsr);
         const u = usageOf[ci] ? usageOf[ci].data.usage : null;
-        const since = ci > 0 ? I(turnList[ci - 1][0]) : userI - 1;
-        let prevCall = -1;
-        for (const ts of mainTurnStarts) if (ts < I(tsr)) prevCall = ts;
-        const context = buildContext(u, convMain, encryptedMain, I(tsr), since, systemAt(I(tsr)), Math.min(since, prevCall));
+        // New in this call: what came after the previous one was sent
+        const opening = Math.min(userI, ...main.filter(isUserTool).map(I)); // a !command before the prompt is new too
+        const since = ci > 0 ? before - 1 : I(tsr) < userI ? Math.min(opening, before) - 1 : opening - 1;
+        const context = buildContext(u, convMain, encryptedMain, at, since, systemAt(I(tsr)), Math.min(since, before - 1));
         const tl = toolList(usageOf[ci] ? I(usageOf[ci]) : tend ? I(tend) : I(tsr));
         if (tl) context.tool_list = tl;
         if (u) {
@@ -1033,6 +1136,9 @@
         const step = add("cli", "llm", 1, M("llm.call.label", { n: ci + 1 }), M("llm.call.title", { n: ci + 1 }),
           M("llm.call.text", { memory: !!(ci || pn > 1), first: !ci, new: nNew }), [context], "llm");
         if (truthy(callModel)) step.model = callModel;
+        // Autopilot: the harness wrote a message by itself so that the work goes on
+        const nudge = main.find((e) => isContinuation(e) && I(e) >= before && I(e) < at);
+        if (nudge) step.details.unshift({ label: M("llm.call.continuation"), text: cut(g(nudge.data, "content", "") || g(nudge.data, "transformedContent", "")), highlight: true });
         const [reqs, text, reasoning] = merged(msgs);
         const outTok = g(u, "outputTokens", 0);
         if (reqs.length) {
@@ -1051,8 +1157,10 @@
           took(add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "return"), g(u, "duration"));
           const end = tend ? I(tend) : I(tsr);
           const next = ci + 1 < turnList.length ? I(turnList[ci + 1][0]) : null;
-          if (next !== null && agentStop.some((a_) => end <= a_ && a_ < next)) {
-            add("cli", "user", 1, M("llm.interim.label"), M("llm.interim.title"), M("llm.interim.text"),
+          const woke = next === null ? null : main.find((e) => I(e) > end && I(e) < next && (isContinuation(e) || e.type === "system.notification"));
+          if (next !== null && (woke || agentStop.some((a_) => end <= a_ && a_ < next))) {
+            const why = !woke ? "agent" : isContinuation(woke) ? "autopilot" : truthy(g(or_(g(woke.data, "kind"), {}), "agentId")) ? "agent" : "other";
+            add("cli", "user", 1, M("llm.interim.label"), M("llm.interim.title"), M("llm.interim.text", { why }),
               [{ label: M("common.shownReply"), text: cut(text) }], "main");
           }
         }
@@ -1176,6 +1284,13 @@
           [{ kind: "summary", label: M("abort.event"), rows: [[M("abort.reason"), S(g(abort.data, "reason", "?"))]] }], "main", I(abort));
       }
 
+      // A command left running in the background finished: the harness tells the agent (a subagent's is on its "done" step)
+      for (const e of main) {
+        if (e.type !== "system.notification" || truthy(g(or_(g(e.data, "kind"), {}), "agentId"))) continue;
+        add("tools", "cli", 2, M("notification.label"), M("notification.title"), M("notification.text"),
+          [{ label: M("notification.message"), text: cut(g(e.data, "content", "") || ""), highlight: true }], "return", I(e));
+      }
+
       // Tool calls the harness adds by itself
       for (const e of main) {
         if (synthetic.has(e)) {
@@ -1245,8 +1360,13 @@
       }
       const toolNames = [...byName].map(([nm, k]) => (k > 1 ? `${nm} ×${k}` : nm));
       const nLlm = turnList.length;
-      let last = lastText;
-      if (!last) {
+      // Autopilot ends its work by calling task_complete; the summary it gives is what the developer reads as the reply
+      const finished = main.filter((e) => e.type === "session.task_complete" && truthy(g(e.data, "summary"))).pop();
+      let last = (finished ? finished.data.summary : "") || lastText;
+      // The next message came while the agent was working: this request has no reply of its own, the work goes on there
+      const nextUser = pi + 1 < prompts.length ? prompts[pi + 1] : null;
+      const steered = !!nextUser && !lastText && !finished && nextUser.events.some((e) => e.type === "assistant.turn_start" && !truthy(g(e, "agentId")) && I(e) < I(nextUser.user));
+      if (!last && !steered) {
         find: for (let a_ = turnList.length - 1; a_ >= 0; a_--) {
           const ms = turnList[a_][1];
           for (let b_ = ms.length - 1; b_ >= 0; b_--) {
@@ -1254,7 +1374,7 @@
           }
         }
       }
-      const lastDet = last || !(abort || mainError) ? [{ label: M("common.shownReply"), text: cut(last || "") }] : [];
+      const lastDet = last || !(abort || mainError || steered) ? [{ label: M("common.shownReply"), text: cut(last || "") }] : [];
       // Files the file tools named, in the order they were first touched, with the tools as the log names them.
       // Only calls that succeeded; a shell command's files aren't in the log as such, so they aren't guessed.
       const touched = new Map();
@@ -1277,6 +1397,9 @@
         const rowsF = [...touched].slice(0, 40).map(([f, by]) => [f, [...by].map(([nm, k]) => (k > 1 ? `${nm} ×${k}` : nm)).join(" · ")]);
         if (touched.size > 40) rowsF.push([M("final.filesMore", { n: touched.size - 40 }), ""]);
         lastDet.push({ kind: "summary", level: 2, label: M("final.files", { n: touched.size }), rows: rowsF });
+      }
+      for (const e of main) {
+        if (e.type === "session.warning") lastDet.push({ label: M("final.warning"), text: cut(g(e.data, "message", "") || ""), highlight: true });
       }
       const unknown = new Map();
       for (const e of evs) {
@@ -1308,7 +1431,7 @@
         const after = cps.filter((c) => I(c) > lastI);
         const before = cps.filter((c) => I(c) < userI);
         let prem = null;
-        if (after.length) {
+        if (after.length && !rewind) { // after a rewind the difference would count the removed prompts too
           const a1 = or_(g(after[0].data, "totalPremiumRequests"), 0);
           const a0 = before.length ? or_(g(before[before.length - 1].data, "totalPremiumRequests"), 0) : 0;
           prem = a1 - a0;
@@ -1330,7 +1453,7 @@
         lastDet.push({ kind: "summary", label: M("cost.prompt.title"), rows: rows2, level: 3 });
         promptCredits = totalCredits;
       }
-      const ending = abort ? "stopped" : mainError && !last ? "noReply" : null;
+      const ending = abort ? "stopped" : steered ? "steered" : mainError && !last ? "noReply" : null;
       add("cli", "user", 1, M(ending ? `final.${ending}.label` : "final.label"), M(ending ? `final.${ending}.title` : "final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools, names: toolNames }),
         lastDet, "main", Infinity);
       let lastModel = null;

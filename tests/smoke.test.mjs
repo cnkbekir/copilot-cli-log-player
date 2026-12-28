@@ -777,6 +777,82 @@ describe("Messages and work outside the usual prompt → reply order", () => {
   const context = (p, n) => call(p, n).details.find((b) => b.kind === "context");
   const block = (st, k) => st.details.find((b) => b.label && b.label.k === k);
 
+  test("a message sent while the agent works belongs to the call it joins", () => {
+    // user.message comes after the turn's assistant.turn_start; the harness reads the background command by itself first
+    const d = make(user("one"), ...turn(says("", ["c1", "bash"]), start("c1", "bash"), end("c1", "moved to background")),
+      on, ...hook("userPromptSubmitted", "h2"), user("two", { delivery: "steering" }), shellDone(), says("", [HARNESS_ID, "read_bash"]), start(HARNESS_ID, "read_bash"), end(HARNESS_ID, "output"),
+      usage(3), says("BANANA"), off);
+    assert.equal(d.prompts.length, 2);
+    assert.deepEqual(d.prompts.map((p) => [p.summary.llm, p.summary.credits]), [[1, 1], [1, 3]]);
+    assert.deepEqual(keys(d.prompts[0], 2).slice(-1), ["final.steered.label"]);
+    assert.ok(!keys(d.prompts[0]).includes("llm.reply.label"), "no empty reply");
+    assert.deepEqual(keys(d.prompts[1]), ["prompt.label", "userPromptSubmitted", "notification.label", "tool.harness.label", "tool.result.label", "llm.call.label", "llm.reply.label", "final.label"]);
+    assert.equal(d.prompts[1].steps.at(-1).details[0].text, "BANANA");
+    const fresh = context(d.prompts[1]).items.filter((x) => x.new).map((x) => x.text);
+    for (const x of ["two", "output", "moved to background"]) assert.ok(fresh.includes(x), x);
+    assert.ok(!fresh.includes("one"));
+    assert.equal(block(d.prompts[1].steps[0], "prompt.sent.title").rows[0][1].k, "prompt.sent.steering");
+  });
+
+  test("a background command that ends after the reply wakes the agent in the same prompt", () => {
+    const d = make(user("go"), ...turn(says("started")), ...hook("agentStop", "h1"), shellDone(), says("", [HARNESS_ID, "read_bash"]), start(HARNESS_ID, "read_bash"), end(HARNESS_ID, "finished"),
+      ...turn(says("it finished")), ...hook("agentStop", "h2"));
+    assert.equal(d.prompts.length, 1);
+    const p = d.prompts[0];
+    assert.deepEqual([p.summary.llm, p.summary.credits], [2, 2]);
+    assert.deepEqual(keys(p, 2), ["prompt.label", "llm.call.label", "llm.reply.label", "llm.interim.label", "notification.label", "tool.harness.label", "tool.result.label", "llm.call.label", "llm.reply.label", "final.label"]);
+    assert.equal(p.steps.find((x) => x.label.k === "llm.interim.label").description.p.why, "other");
+    assert.equal(p.steps.find((x) => x.label.k === "tool.harness.label").description.k, "tool.harness.other");
+    assert.equal(p.steps.at(-1).details[0].text, "it finished");
+  });
+
+  test("autopilot: the harness's own messages stay in the prompt, the summary is the reply", () => {
+    const d = make(ev("session.mode_changed", { newMode: "autopilot" }), user("do it"), ...turn(says("hello")), ...hook("agentStop", "h1"), ...hook("userPromptSubmitted", "h2"),
+      ev("user.message", { content: "", transformedContent: "You have not marked the task as complete", source: "autopilot" }),
+      ...turn(says("", ["c1", "task_complete"]), start("c1", "task_complete"), end("c1", "ok"), ev("session.task_complete", { summary: "All done", success: true })),
+      ...hook("agentStop", "h3"), ev("session.warning", { warningType: "x", message: "limit reached" }));
+    assert.deepEqual(d.warnings, []);
+    assert.equal(d.prompts.length, 1);
+    const p = d.prompts[0];
+    assert.equal(p.steps.find((x) => x.label.k === "llm.interim.label").description.p.why, "autopilot");
+    assert.match(block(call(p, 2), "llm.call.continuation").text, /not marked/);
+    assert.ok(context(p, 2).items.some((x) => x.new && x.title.k === "context.msg.continuation"));
+    assert.equal(p.steps.at(-1).details[0].text, "All done");
+    assert.equal(block(p.steps.at(-1), "final.warning").text, "limit reached");
+  });
+
+  test("a prompt the user didn't type (/after) says so", () => {
+    const d = make(user("[Scheduled prompt #1]\nping", { source: "schedule-1" }), ...turn(says("pong")));
+    const st = d.prompts[0].steps[0];
+    assert.equal(st.title.k, "prompt.sent.bySource");
+    assert.equal(st.details[0].label.k, "prompt.sent.content");
+    assert.deepEqual(block(st, "prompt.sent.title").rows.map((r) => r[1]), ["schedule-1"]);
+  });
+
+  test("!command: run by the user, seen by the LLM in the next call, not a tool call of the LLM", () => {
+    const bang = (id, command, out) => [ev("tool.user_requested", { toolCallId: id, toolName: "local_shell", arguments: { command } }), ev("tool.execution_complete", { toolCallId: id, isUserRequested: true, success: true, result: { content: out } })];
+    const d = make(user("one"), ...turn(says("1")), ...bang("u1", "echo plum", "plum"), user("two"), ...turn(says("2")), ...bang("u2", "pwd", "/x"));
+    assert.deepEqual(d.warnings, []);
+    assert.deepEqual(d.prompts.map((p) => p.summary.tools), [0, 0]);
+    assert.deepEqual(keys(d.prompts[0], 2), ["prompt.label", "llm.call.label", "llm.reply.label", "final.label"]);
+    assert.deepEqual(keys(d.prompts[1], 2), ["userTool.label", "tool.result.label", "prompt.label", "llm.call.label", "llm.reply.label", "final.label"]);
+    const item = context(d.prompts[1]).items.find((x) => x.title.k === "context.msg.userTool");
+    assert.ok(item.new && item.text === "echo plum\nplum");
+  });
+
+  test("without an agentStop hook the next prompt's own hook isn't left in the earlier prompt", () => {
+    const d = make(...hook("userPromptSubmitted", "h1"), user("one"), ...turn(says("1")), ...hook("userPromptSubmitted", "h2"), user("two"), ...turn(says("2")));
+    assert.deepEqual(d.prompts.map((p) => keys(p).filter((k) => k === "userPromptSubmitted").length), [1, 1]);
+  });
+
+  test("/rewind: the removed prompt leaves nothing behind, the log's message is shown", () => {
+    const d = make(user("one"), ...turn(says("1")), ...hook("agentStop", "h1"), ...hook("userPromptSubmitted", "h2"), ev("session.info", { infoType: "rewind", message: "Rewound the conversation." }),
+      ...hook("userPromptSubmitted", "h3"), user("two"), ...turn(says("2")));
+    const p = d.prompts[1];
+    assert.equal(keys(p).filter((k) => k === "userPromptSubmitted").length, 1);
+    assert.equal(block(p.steps[0], "prompt.rewind.title").rows[0][1], "Rewound the conversation.");
+  });
+
   test("a hook that blocks a tool, a custom agent, a document, text next to a tool request", () => {
     const d = make(ev("subagent.selected", { agentName: "doc-writer" }), user("go", { attachments: [{ type: "file", displayName: "note.pdf", path: "/x/note.pdf", mimeType: "application/pdf", assetId: "sha256:1", byteLength: 2048 }] }),
       ...turn(says("I'll remove it"), says("", ["c1", "bash"]), start("c1", "bash"), ...hook("preToolUse", "h1", { c1: "Denied by preToolUse hook: off limits" }),
