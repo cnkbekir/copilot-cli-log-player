@@ -307,6 +307,7 @@
       }
       return taken;
     }
+    let busy = false; // the main agent is in the middle of a request: its last turn asked for a tool, or is still open
     for (const e of events) {
       const t = e.type;
       const aid = g(e, "agentId");
@@ -317,8 +318,10 @@
         else target.events.push(e);
         continue;
       }
+      if (t === "user.message" || t === "assistant.turn_start") busy = true;
+      else if (t === "assistant.message") busy = or_(g(e.data, "toolRequests"), []).length > 0;
       if (isContinuation(e) && prompts.length) {
-        current = prompts[prompts.length - 1];
+        current = current || prompts[prompts.length - 1];
         current.events.push(...pending, e);
         pending = [];
         continue;
@@ -341,7 +344,8 @@
       }
       if (t === "system.notification") {
         const sid = g(or_(g(or_(g(e, "data"), {}), "kind"), {}), "agentId");
-        if (owner.has(sid)) {
+        // While another prompt is being worked on the notification joins that work; otherwise it wakes the agent for its own
+        if (owner.has(sid) && !(current !== null && busy)) {
           current = owner.get(sid);
           current.events.push(...pending);
           pending = [];
@@ -1152,13 +1156,15 @@
           }
         } else if (text || !((abort || mainError) && ci === turnList.length - 1)) {
           lastText = text || lastText;
-          const d2 = [{ label: M("llm.reply.reply"), text: cut(text), highlight: true }];
+          // The model can end its turn without writing anything (seen after it started a background subagent)
+          const said = truthy(text) ? "llm.reply" : "llm.emptyReply";
+          const d2 = truthy(text) ? [{ label: M("llm.reply.reply"), text: cut(text), highlight: true }] : [];
           if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
-          took(add("llm", "cli", 1, M("llm.reply.label"), M("llm.reply.title"), M("llm.reply.text", { tokens: outTok }), d2, "return"), g(u, "duration"));
+          took(add("llm", "cli", 1, M(said + ".label"), M(said + ".title"), M(said + ".text", { tokens: outTok }), d2, "return"), g(u, "duration"));
           const end = tend ? I(tend) : I(tsr);
           const next = ci + 1 < turnList.length ? I(turnList[ci + 1][0]) : null;
           const woke = next === null ? null : main.find((e) => I(e) > end && I(e) < next && (isContinuation(e) || e.type === "system.notification"));
-          if (next !== null && (woke || agentStop.some((a_) => end <= a_ && a_ < next))) {
+          if (truthy(text) && next !== null && (woke || agentStop.some((a_) => end <= a_ && a_ < next))) {
             const why = !woke ? "agent" : isContinuation(woke) ? "autopilot" : truthy(g(or_(g(woke.data, "kind"), {}), "agentId")) ? "agent" : "other";
             add("cli", "user", 1, M("llm.interim.label"), M("llm.interim.title"), M("llm.interim.text", { why }),
               [{ label: M("common.shownReply"), text: cut(text) }], "main");
@@ -1284,9 +1290,9 @@
           [{ kind: "summary", label: M("abort.event"), rows: [[M("abort.reason"), S(g(abort.data, "reason", "?"))]] }], "main", I(abort));
       }
 
-      // A command left running in the background finished: the harness tells the agent (a subagent's is on its "done" step)
+      // A command left running in the background finished: the harness tells the agent (a subagent's is on its "done" step, unless it was started in another prompt)
       for (const e of main) {
-        if (e.type !== "system.notification" || truthy(g(or_(g(e.data, "kind"), {}), "agentId"))) continue;
+        if (e.type !== "system.notification" || subEvents.has(g(or_(g(e.data, "kind"), {}), "agentId"))) continue;
         add("tools", "cli", 2, M("notification.label"), M("notification.title"), M("notification.text"),
           [{ label: M("notification.message"), text: cut(g(e.data, "content", "") || ""), highlight: true }], "return", I(e));
       }
@@ -1374,7 +1380,7 @@
           }
         }
       }
-      const lastDet = last || !(abort || mainError || steered) ? [{ label: M("common.shownReply"), text: cut(last || "") }] : [];
+      const lastDet = last ? [{ label: M("common.shownReply"), text: cut(last) }] : [];
       // Files the file tools named, in the order they were first touched, with the tools as the log names them.
       // Only calls that succeeded; a shell command's files aren't in the log as such, so they aren't guessed.
       const touched = new Map();
@@ -1453,7 +1459,7 @@
         lastDet.push({ kind: "summary", label: M("cost.prompt.title"), rows: rows2, level: 3 });
         promptCredits = totalCredits;
       }
-      const ending = abort ? "stopped" : steered ? "steered" : mainError && !last ? "noReply" : null;
+      const ending = abort ? "stopped" : steered ? "steered" : !last ? "noReply" : null;
       add("cli", "user", 1, M(ending ? `final.${ending}.label` : "final.label"), M(ending ? `final.${ending}.title` : "final.title"), M("final.summary", { llm: nLlm, sub: nSubLlm, tool: nTools, names: toolNames }),
         lastDet, "main", Infinity);
       let lastModel = null;

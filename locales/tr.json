@@ -250,6 +250,11 @@
       "text": "Tool istemeden düz metin döndürdü ({tokens} token). Bu, agent loop'un bittiği anlamına gelir.",
       "reply": "LLM'in yanıtı"
     },
+    "emptyReply": {
+      "label": "boş yanıt",
+      "title": "LLM bir şey yazmadan turunu bitirir",
+      "text": "Ne metin ne de tool isteği döndürdü ({tokens} token). Bu, agent loop'un bittiği anlamına gelir."
+    },
     "interim": {
       "label": "ara yanıt",
       "title": "Ara yanıt geliştiriciye gösterilir",

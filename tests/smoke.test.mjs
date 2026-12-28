@@ -870,6 +870,23 @@ describe("Messages and work outside the usual prompt → reply order", () => {
     assert.deepEqual([ask.label.p.name, ask.description.k], ["exit_plan_mode", "tool.ask.plan"]);
   });
 
+  test("a turn the model ends without writing anything isn't shown as an empty box", () => {
+    const p = make(user("go"), ...turn(says("", ["c1", "bash"]), start("c1", "bash"), end("c1", "ok")), ...turn(says(""))).prompts[0];
+    assert.deepEqual(keys(p, 1), ["prompt.label", "llm.call.label", "llm.call.label", "llm.emptyReply.label", "final.noReply.label"]);
+    assert.ok(!p.steps.at(-1).details.some((b) => b.label?.k === "common.shownReply"));
+  });
+
+  test("a subagent of an earlier prompt that ends in the middle of the next one doesn't take its work", () => {
+    // Made up from the shell command's order; in the one real try the harness wrote no notification here
+    const sub = (type, d = {}) => ev(type, d, { agentId: "a1" });
+    const d = make(user("one"), ...turn(says("", ["c1", "task"]), start("c1", "task"), sub("subagent.started", { toolCallId: "c1", agentName: "x" }), end("c1", "Agent started in background")), ...turn(says("started")), ...hook("agentStop", "h1"),
+      user("two"), ...turn(says("", ["c2", "bash"]), start("c2", "bash"), sub("subagent.completed", { toolCallId: "c1" }), end("c2", "ok")),
+      ev("system.notification", { content: "agent done", kind: { type: "agent_idle", agentId: "a1" } }), ...turn(says("two is done")), ...hook("agentStop", "h2"));
+    assert.deepEqual(d.prompts.map((p) => p.summary.llm), [2, 2]);
+    assert.equal(d.prompts[1].steps.at(-1).details[0].text, "two is done");
+    assert.ok(keys(d.prompts[1]).includes("notification.label") && !keys(d.prompts[0]).includes("notification.label"));
+  });
+
   test("two subagents the main agent waits for: results come after their work, steps say whose they are", () => {
     const sub = (id, name, call_) => ev("subagent.started", { toolCallId: call_, agentName: name, agentDisplayName: name }, { agentId: id });
     const of = (id, ...xs) => xs.map((e) => ({ ...e, agentId: id }));
