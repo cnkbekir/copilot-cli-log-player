@@ -757,6 +757,57 @@ describe("Likely secrets are masked", () => {
   });
 });
 
+describe("Messages and work outside the usual prompt → reply order", () => {
+  // Each log below repeats the event order of a real Copilot CLI 1.0.128 session (28 December 2026) with made-up content.
+  const ev = (type, d = {}, x = {}) => ({ type, data: d, timestamp: "2026-01-15T09:30:00.000Z", ...x });
+  const usage = (credits = 1) => ev("session.usage_record", { usage: { inputTokens: 100, outputTokens: 2, toolTokenCount: 10, copilotUsage: { totalNanoAiu: credits * 1e9, tokenDetails: [{ tokenType: "input", tokenCount: 100, batchSize: 1, costPerBatch: credits * 1e7 }] } } });
+  const user = (content, x = {}) => ev("user.message", { content, transformedContent: content, delivery: "idle", ...x });
+  const says = (content, ...reqs) => ev("assistant.message", { content, toolRequests: reqs.map(([toolCallId, name, a = {}]) => ({ toolCallId, name, arguments: a, type: "function" })) });
+  const start = (id, name) => ev("tool.execution_start", { toolCallId: id, toolName: name, arguments: {} });
+  const end = (id, content) => ev("tool.execution_complete", { toolCallId: id, success: true, result: { content } });
+  const on = ev("assistant.turn_start"), off = ev("assistant.turn_end");
+  const turn = (...xs) => [ev("assistant.turn_start"), usage(), ...xs, ev("assistant.turn_end")];
+  const hook = (hookType, id, output) => [ev("hook.start", { hookInvocationId: id, hookType }), ev("hook.end", { hookInvocationId: id, hookType, success: true, output })];
+  const shellDone = (id = "0") => ev("system.notification", { content: `<system_notification>shell ${id} completed</system_notification>`, kind: { type: "shell_completed", shellId: id } });
+  const HARNESS_ID = "c9b434a5-dc53-4435-8c29-22724a4b3867";
+  // Fresh objects every time: the parser compares events by identity
+  const make = (...xs) => P.build(JSON.parse(JSON.stringify([ev("session.start", { context: { cwd: "/x" } }), ev("system.message", { content: "s" }), ...xs])));
+  const keys = (p, level = 5) => p.steps.filter((x) => x.level <= level).map((x) => (x.label.k === "hook.label" ? x.title.p.type ?? "hook" : x.label.k || x.label));
+  const call = (p, n = 1) => p.steps.filter((x) => x.label.k === "llm.call.label")[n - 1];
+  const context = (p, n) => call(p, n).details.find((b) => b.kind === "context");
+  const block = (st, k) => st.details.find((b) => b.label && b.label.k === k);
+
+  test("a hook that blocks a tool, a custom agent, a document, text next to a tool request", () => {
+    const d = make(ev("subagent.selected", { agentName: "doc-writer" }), user("go", { attachments: [{ type: "file", displayName: "note.pdf", path: "/x/note.pdf", mimeType: "application/pdf", assetId: "sha256:1", byteLength: 2048 }] }),
+      ...turn(says("I'll remove it"), says("", ["c1", "bash"]), start("c1", "bash"), ...hook("preToolUse", "h1", { c1: "Denied by preToolUse hook: off limits" }),
+        ev("tool.execution_complete", { toolCallId: "c1", success: false, error: { message: "Denied by preToolUse hook: off limits", code: "denied" } })), ...turn(says("ok")));
+    const st = d.prompts[0].steps;
+    assert.equal(st.find((x) => x.label.k === "tool.denied.label").description.k, "tool.denied.byHook");
+    assert.deepEqual(block(st[0], "prompt.mode").rows.map((r) => r[1]), ["doc-writer"]);
+    assert.equal(block(st[0], "attachment.title").rows[0][1].k, "attachment.file");
+    assert.equal(block(st.find((x) => x.label.k === "llm.toolCall.label"), "llm.toolCall.alsoText").text, "I'll remove it");
+  });
+
+  test("the plan approval names its own tool", () => {
+    const d = make(user("plan"), ...turn(says("", ["c1", "exit_plan_mode"]), start("c1", "exit_plan_mode"), ev("human_response.recorded", { toolCallId: "c1" }), end("c1", "Plan approved!")), ...turn(says("done")));
+    const ask = d.prompts[0].steps.find((x) => x.label.k === "tool.ask.label");
+    assert.deepEqual([ask.label.p.name, ask.description.k], ["exit_plan_mode", "tool.ask.plan"]);
+  });
+
+  test("two subagents the main agent waits for: results come after their work, steps say whose they are", () => {
+    const sub = (id, name, call_) => ev("subagent.started", { toolCallId: call_, agentName: name, agentDisplayName: name }, { agentId: id });
+    const of = (id, ...xs) => xs.map((e) => ({ ...e, agentId: id }));
+    const work = (id, text) => of(id, user("task " + id, { source: "agent-1" }), ev("system.message", { content: "s" }), ev("assistant.turn_start"), usage(), says(text), ev("assistant.turn_end"));
+    const d = make(user("go"), on, usage(), says("", ["c1", "task"], ["c2", "task"]), start("c1", "task"), start("c2", "task"), sub("a1", "first", "c1"), sub("a2", "second", "c2"),
+      ...work("a1", "r1"), ...work("a2", "r2"), ...of("a1", ev("subagent.completed", { toolCallId: "c1" })), end("c1", "r1"), ...of("a2", ev("subagent.completed", { toolCallId: "c2" })), end("c2", "r2"), off,
+      ...turn(says("done")));
+    const st = d.prompts[0].steps, at = (f) => st.findIndex(f);
+    assert.ok(at((x) => x.from === "agent" && x.label.k === "tool.result.label") > at((x) => x.label.k === "subagent.done.label"));
+    assert.deepEqual(st.filter((x) => x.label.k === "subagent.done.label").map((x) => x.description.k), ["subagent.done.waited", "subagent.done.waited"]);
+    assert.deepEqual(st.filter((x) => x.label.k === "subagent.llm.label").map((x) => x.title.p.who.p.agent), ["first", "second"]);
+  });
+});
+
 describe("The client that ran the harness (workspace.yaml: client_name)", () => {
   const yaml = 'id: demo\nlast_client_name: other\nclient_name: vscode-agent-host\n';
   const SH = ["/bin/sh", "/usr/bin/sh"].find(existsSync);

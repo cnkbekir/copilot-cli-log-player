@@ -45,7 +45,7 @@
   "context": {
     "hidden": {
       "title": "Part whose content isn't in the log",
-      "text": "The difference between the measured conversation total and the estimated size of the visible messages. This part can't be read in the log: encrypted reasoning blocks sent back with the model's earlier replies, message and tool call framing, and system reminders the harness adds.{images, plural, =0 {} one { The tokens of # image are here too; the log doesn't write their number.} other { The tokens of # images are here too; the log doesn't write their number.}}{encrypted, plural, =0 {} one { Up to this call, # reply carries an encrypted reasoning block.} other { Up to this call, # replies carry an encrypted reasoning block.}}"
+      "text": "The difference between the measured conversation total and the estimated size of the visible messages. This part can't be read in the log: encrypted reasoning blocks sent back with the model's earlier replies, message and tool call framing, and system reminders the harness adds.{images, plural, =0 {} one { The tokens of # attached image or document are here too; the log doesn't write their number.} other { The tokens of # attached images or documents are here too; the log doesn't write their number.}}{encrypted, plural, =0 {} one { Up to this call, # reply carries an encrypted reasoning block.} other { Up to this call, # replies carry an encrypted reasoning block.}}"
     },
     "msg": {
       "user": "User message",
@@ -97,7 +97,8 @@
       "scores": "The prompt's scores",
       "scoresValue": "{list}",
       "score": "{name}: {score, number, ::.00##}"
-    }
+    },
+    "agentRow": "Custom agent"
   },
   "side": {
     "smallModel": "small model",
@@ -117,8 +118,9 @@
   },
   "tool": {
     "ask": {
-      "label": "question (ask_user)",
-      "text": "The LLM asks you a question to move on. This is a tool call too: the harness shows the question, and your answer enters the context of the next LLM call as the tool result."
+      "label": "question ({name})",
+      "text": "The LLM asks you a question to move on. This is a tool call too: the harness shows the question, and your answer enters the context of the next LLM call as the tool result.",
+      "plan": "In plan mode the LLM presents its plan through this tool and waits for your decision. The harness shows the plan, and your choice enters the context of the next LLM call as the tool result."
     },
     "subagent": {
       "text": "The harness hands the work to a separate subagent ({name}, type: {type}). A subagent is a separate LLM session: it doesn't see the main conversation, only the task text the main LLM wrote. It runs its own agent loop; the main LLM sees only its result, not its intermediate steps.{task}",
@@ -142,7 +144,8 @@
     "denied": {
       "label": "{name} (not allowed)",
       "title": "Tool not allowed: {name}",
-      "text": "The harness asks for permission before it runs a tool that can change something. The permission was not given, so the tool did not run."
+      "text": "The harness asks for permission before it runs a tool that can change something. The permission was not given, so the tool did not run.",
+      "byHook": "A preToolUse hook blocked this call before it ran; the hook's reason is what the LLM gets."
     },
     "refused": {
       "label": "refused",
@@ -220,7 +223,8 @@
       "label": "tool_call: {name}",
       "title": "The LLM asks for a tool: {name}",
       "text": "The LLM can't run the tool itself. It only returns a request that says 'call this tool with these arguments'; running it is the harness's job.{n, plural, one {} other { This reply asks for # tools at once; this is request {i}.}}",
-      "request": "The request the LLM returned"
+      "request": "The request the LLM returned",
+      "alsoText": "Text in the same reply (shown on screen)"
     },
     "reasoning": "The model's reasoning summary",
     "reply": {
@@ -257,28 +261,29 @@
     },
     "llm": {
       "label": "subagent LLM call {n}",
-      "title": "The subagent makes its own LLM call ({n})",
+      "title": "The subagent makes its own LLM call ({n}){who}",
       "text": "This is a separate context, independent of the main conversation: the subagent's system prompt, tools and task. {model}{usage, select, true {Below are the messages sent to the LLM in this call.} other {The log has no usage record for this call; the call may have failed.}}",
       "model": "Model: {model} (may differ from the main agent's). "
     },
     "toolCall": {
-      "title": "The subagent's LLM asks for a tool: {name}",
+      "title": "The subagent's LLM asks for a tool: {name}{who}",
       "text": "The subagent works with the same agent loop: the LLM asks for a tool, the subagent runs it, and the result is added to the next call.",
       "request": "Request"
     },
     "toolRun": {
-      "title": "The subagent runs the tool: {name}",
+      "title": "The subagent runs the tool: {name}{who}",
       "text": "The subagent's tool results go only into its own context, not into the main conversation."
     },
     "reply": {
-      "title": "The subagent's LLM replies with text",
+      "title": "The subagent's LLM replies with text{who}",
       "text": "The subagent's last reply is its result. The main LLM doesn't see it directly; the result is passed to the main context separately."
     },
     "failed": {
       "label": "failed",
       "title": "Subagent failed: {name}",
       "text": "The subagent couldn't finish its work. The main LLM doesn't learn this by itself; it sees it only when it reads the subagent's status (read_agent).{model}",
-      "model": " Model: {model} ({reason})."
+      "model": " Model: {model} ({reason}).",
+      "waited": "The subagent couldn't finish its work. The main agent was waiting for it: the error goes back as the result of the tool call that started it.{model}"
     },
     "done": {
       "label": "done",
@@ -289,8 +294,10 @@
       "seconds": "{s, number, seconds} s",
       "totalTokens": "Total tokens",
       "toolCalls": "Tool calls",
-      "notification": "Notification the harness sent to the main agent"
-    }
+      "notification": "Notification the harness sent to the main agent",
+      "waited": "The subagent finished its work. The main agent was waiting for it: the subagent's last reply goes back as the result of the tool call that started it."
+    },
+    "whose": " · {agent}"
   },
   "model": {
     "requestedNotRun": "{model} (requested, didn't run)"
@@ -594,7 +601,8 @@
   "attachment": {
     "title": "{n, plural, one {Attachment} other {Attachments (#)}}: what the LLM gets",
     "image": "the image itself ({mime}, {kb, number, integer} KB)",
-    "toolImage": "Image the tool returned (the LLM sees it)"
+    "toolImage": "Image the tool returned (the LLM sees it)",
+    "file": "the file itself ({mime}, {kb, number, integer} KB)"
   },
   "abort": {
     "label": "stop",

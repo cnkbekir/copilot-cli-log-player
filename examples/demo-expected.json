@@ -6994,7 +6994,8 @@
      "title": {
       "k": "subagent.llm.title",
       "p": {
-       "n": 1
+       "n": 1,
+       "who": ""
       }
      },
      "description": {
@@ -7101,7 +7102,8 @@
      "title": {
       "k": "subagent.toolCall.title",
       "p": {
-       "name": "bash"
+       "name": "bash",
+       "who": ""
       }
      },
      "description": {
@@ -7126,7 +7128,8 @@
      "title": {
       "k": "subagent.toolRun.title",
       "p": {
-       "name": "bash"
+       "name": "bash",
+       "who": ""
       }
      },
      "description": {
@@ -7229,7 +7232,8 @@
      "title": {
       "k": "subagent.llm.title",
       "p": {
-       "n": 2
+       "n": 2,
+       "who": ""
       }
      },
      "description": {
@@ -7359,7 +7363,10 @@
       "k": "llm.reply.label"
      },
      "title": {
-      "k": "subagent.reply.title"
+      "k": "subagent.reply.title",
+      "p": {
+       "who": ""
+      }
      },
      "description": {
       "k": "subagent.reply.text"
@@ -7529,12 +7536,7 @@
      "title": {
       "k": "tool.harness.title",
       "p": {
-       "name": {
-        "k": "tool.harness.label",
-        "p": {
-         "name": "read_agent"
-        }
-       }
+       "name": "read_agent"
       }
      },
      "description": {

@@ -627,12 +627,18 @@
     const imageInfo = (a) => M("attachment.image", { mime: S(g(a, "mimeType", "?")), kb: fl(or_(g(a, "byteLength"), 0)) / 1024 });
     /** What the LLM gets for a file named with @: the log's own line (path and size), not the file's content */
     const attachmentValue = (a) => (isImage(a) ? imageInfo(a)
-      : truthy(g(a, "taggedFilesEntry")) ? clean(a.taggedFilesEntry) : S(or_(g(a, "path") && clean(a.path), g(a, "type", "?"))));
+      : truthy(g(a, "taggedFilesEntry")) ? clean(a.taggedFilesEntry)
+      // A document sent as it is (a PDF): its content is in the log as session.binary_asset
+      : truthy(g(a, "assetId")) && truthy(g(a, "mimeType")) ? M("attachment.file", { mime: S(a.mimeType), kb: Math.max(1, fl(or_(g(a, "byteLength"), 0)) / 1024) })
+      : S(or_(g(a, "path") && clean(a.path), g(a, "type", "?"))));
     function imageBlock(a, name) {
       const as = assets.get(g(a, "assetId")), mime = as ? g(as, "mimeType") : null, data = as ? g(as, "data") : null;
       const ok = IMAGE_TYPES.has(mime) && typeof data === "string" && data.length <= MAX_IMAGE && /^[A-Za-z0-9+/=]+$/.test(data);
       return { kind: "image", label: name, info: imageInfo(a), src: ok ? `data:${mime};base64,${data}` : null };
     }
+
+    /** What a tool gave back: a failed one has no result, only the error's message */
+    const toolText = (d) => g(or_(g(d, "result"), {}), "content", "") || g(or_(g(d, "error"), {}), "message", "") || "";
 
     function conversation(evs_, tk) {
       const conv = [];
@@ -648,7 +654,7 @@
           for (const a of attachmentsOf(d)) {
             const entry = g(a, "taggedFilesEntry");
             conv.push([i, Object.assign({ role: "user", title: M("context.msg.attachment", { name: attachmentName(a) }), text: attachmentValue(a),
-              token: !isImage(a) && truthy(entry) ? tk(L(entry)) : 0 }, isImage(a) ? { image: true } : {})]);
+              token: !isImage(a) && truthy(entry) ? tk(L(entry)) : 0 }, isImage(a) || (!truthy(entry) && truthy(g(a, "assetId"))) ? { image: true } : {})]);
           }
         } else if (t === "assistant.message") {
           const by = synthetic.has(e) ? "harness" : "llm";
@@ -658,7 +664,7 @@
           }
           if (truthy(g(d, "content"))) conv.push([i, { role: "assistant", title: M("context.msg.llmReply"), text: cut(d.content), token: tk(L(d.content)) }]);
         } else if (t === "tool.execution_complete") {
-          const res = g(or_(g(d, "result"), {}), "content", "") || g(or_(g(d, "error"), {}), "message", "") || ""; // a failed tool: the error's message
+          const res = toolText(d);
           conv.push([i, { role: "tool", title: M("context.msg.toolResult", { name: S(execNameOf(d.toolCallId)) }), text: cut(res), token: tk(L(res)) }]);
           for (const b of imagesOf(d)) conv.push([i, { role: "tool", title: M("context.msg.toolImage", { name: S(execNameOf(d.toolCallId)) }), text: imageInfo(b), token: 0, image: true }]);
         } else if (t === "skill.invoked") {
@@ -787,7 +793,12 @@
       for (const a of atts) if (isImage(a)) det.push(Object.assign(imageBlock(a, attachmentName(a)), { info: null })); // its type and size are in the table above
       let mode = null;
       for (const e of mainAll) if (e.type === "session.mode_changed" && I(e) < userI) mode = g(e.data, "newMode");
-      if (truthy(mode) && mode !== "interactive") det.push({ kind: "summary", label: M("prompt.mode"), rows: [[M("prompt.modeRow"), S(mode)]] });
+      const agentRows = truthy(mode) && mode !== "interactive" ? [[M("prompt.modeRow"), S(mode)]] : [];
+      // A custom agent the user works with (--agent, /agent): its instructions are in the system prompt
+      let agent = null;
+      for (const e of mainAll) if (I(e) < userI && (e.type === "subagent.selected" || e.type === "subagent.deselected")) agent = e.type === "subagent.selected" ? e.data : null;
+      if (agent) agentRows.push([M("prompt.agentRow"), S(or_(g(agent, "agentDisplayName"), g(agent, "agentName", "?")))]);
+      if (agentRows.length) det.push({ kind: "summary", label: M("prompt.mode"), rows: agentRows });
       if (added) det.push({ label: M("prompt.added"), text: cut(added), level: 3 });
       // Auto mode: which model the harness's router picked for this prompt, with the reason and scores as the log writes them
       const firstTurn = main.find((e) => e.type === "assistant.turn_start");
@@ -863,6 +874,7 @@
       const agentStop = main.filter((e) => e.type === "hook.start" && e.data.hookType === "agentStop").map(I);
       const toolHooks = new Map();
       const addHook = (cid, e) => { if (!toolHooks.has(cid)) toolHooks.set(cid, []); toolHooks.get(cid).push(e); };
+      const hookBlocked = (cid) => [...hookEnd.values()].some((d) => g(d, "hookType") === "preToolUse" && isDict(g(d, "output")) && truthy(g(d.output, cid)));
       for (const e of main) {
         if (e.type === "hook.start" && ["preToolUse", "postToolUse", "preMcpToolCall"].includes(e.data.hookType)) {
           const inp = g(e.data, "input", {}) || {};
@@ -902,8 +914,8 @@
         const question = humanAnswers.has(cid) || r.name === "ask_user";
         let tgt, tlabel, text;
         if (question) {
-          tgt = "user"; tlabel = M("tool.ask.label");
-          text = M("tool.ask.text");
+          tgt = "user"; tlabel = M("tool.ask.label", { name: S(r.name) });
+          text = M(r.name === "exit_plan_mode" ? "tool.ask.plan" : "tool.ask.text");
         } else if (sub) {
           const sd_ = sub.data;
           tgt = "agent"; tlabel = or_(g(sd_, "agentDisplayName"), or_(g(sd_, "agentName"), r.name));
@@ -927,6 +939,7 @@
             M("tool.notRun.text"), [{ label: M("tool.notRun.args"), text: cut(a, 1500) }], "tool");
           return;
         }
+        const toolName = nameOf(tlabel);
         if (byHarness) {
           tlabel = M("tool.harness.label", { name: nameOf(tlabel) });
           text = M("tool.harness.text");
@@ -944,27 +957,28 @@
           if (rowsP.length) callDet.push({ kind: "summary", label: M("tool.permission.title"), rows: rowsP });
         }
         const call = denied
-          ? add(source, tgt, lvl, M("tool.denied.label", { name: nameOf(tlabel) }), M("tool.denied.title", { name: nameOf(tlabel) }), M("tool.denied.text"), callDet, "tool")
-          : add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: nameOf(tlabel) }), text, callDet, "tool");
+          ? add(source, tgt, lvl, M("tool.denied.label", { name: nameOf(tlabel) }), M("tool.denied.title", { name: nameOf(tlabel) }), M(hookBlocked(cid) ? "tool.denied.byHook" : "tool.denied.text"), callDet, "tool")
+          : add(source, tgt, lvl, tlabel, M(byHarness ? "tool.harness.title" : "tool.run.title", { name: toolName }), text, callDet, "tool");
         // An MCP call names its server: the template shows the latest one on the MCP box and lists them all
         if (tgt === "mcp") Object.assign(call, { server: S(sd.mcpServerName), transport: S(g(sd, "mcpTransport", "?")), tool: S(or_(g(sd, "mcpToolName"), r.name)) });
-        let c = comps.get(cid);
+        let c = comps.get(cid), endKey = null;
         if (c === undefined || c === null) {
           add(tgt, source, lvl, M("tool.noResult.label"), M("tool.noResult.title"), M("tool.noResult.text"), [], "return");
         } else {
           const ran = Date.parse(c.timestamp) - startedAt.get(cid);
           c = c.data;
-          // A failed tool has no result: what the model gets is the error's message
-          const res = g(or_(g(c, "result"), {}), "content", "") || g(or_(g(c, "error"), {}), "message", "") || "";
+          const res = toolText(c);
           const failed = g(c, "success") === false;
           const background = !!sub && String(res).startsWith("Agent started in background");
+          // The main agent waits for a subagent that isn't in the background: its result comes after the subagent's own steps
+          if (sub && !background) endKey = I(comps.get(cid));
           if (background) {
             took(add(tgt, source, lvl, M("tool.background.label"), M("tool.background.title"), M("tool.background.text"),
               [{ label: M("tool.returned"), text: cut(res), highlight: true }], "return"), ran);
           } else {
             const kind = denied ? "refused" : failed ? "error" : question ? "answer" : "result";
             took(add(tgt, source, lvl, M(`tool.${kind}.label`), M(`tool.${kind}.title`), M(denied ? "tool.refused.text" : failed ? "tool.error.text" : "tool.result.text"),
-              [{ label: M("tool.returned"), text: cut(res), highlight: true }].concat(imagesOf(c).map((b) => imageBlock(b, M("attachment.toolImage")))), "return"), question || denied ? NaN : ran); // a question waits for the user; a refused tool never ran
+              [{ label: M("tool.returned"), text: cut(res), highlight: true }].concat(imagesOf(c).map((b) => imageBlock(b, M("attachment.toolImage")))), "return", endKey), question || denied ? NaN : ran); // a question waits for the user; a refused tool never ran
           }
         }
         if (r.name === "skill") {
@@ -986,7 +1000,7 @@
               [{ label: M("skill.content.file"), text: cut(content, 2500) }], "return");
           }
         }
-        for (const h of hooks) if (h.data.hookType === "postToolUse") hookStep(h);
+        for (const h of hooks) if (h.data.hookType === "postToolUse") hookStep(h, endKey);
       }
 
       // Esc: the harness writes `abort` when the user stops the request. The LLM call it cut has no reply in the log.
@@ -1024,6 +1038,7 @@
         if (reqs.length) {
           for (const [ri, r] of reqs.entries()) {
             const d2 = [{ label: M("llm.toolCall.request"), text: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2), highlight: true }];
+            if (text) d2.push({ label: M("llm.toolCall.alsoText"), text: cut(text) });
             if (reasoning) d2.unshift({ label: M("llm.reasoning"), text: cut(reasoning, 1500), level: 3 });
             took(add("llm", "cli", 2, M("llm.toolCall.label", { name: S(r.name) }), M("llm.toolCall.title", { name: S(r.name) }),
               M("llm.toolCall.text", { n: reqs.length, i: ri + 1 }), d2, "return"), g(u, "duration"));
@@ -1045,10 +1060,15 @@
 
       // 3) Subagents
       let nSubLlm = 0;
+      const several = subEvents.size > 1; // with more than one subagent each of their steps says whose it is
       for (const [aid, aev] of subEvents) {
         const start = aev.find((e) => e.type === "subagent.started");
         const bd = start ? start.data : {};
         const name = or_(g(bd, "agentDisplayName"), or_(g(bd, "agentName"), "subagent"));
+        const whose = { who: several ? M("subagent.whose", { agent: S(name) }) : "" };
+        // The main agent waited for it: its last reply went back as the result of the tool call that started it
+        const called = comps.get(g(bd, "toolCallId"));
+        const waited = !!called && !toolText(called.data).startsWith("Agent started in background");
         const settings = {};
         for (const e of aev) {
           if (e.type === "subagent.configured" || e.type === "subagent.selected" || e.type === "session.model_change") Object.assign(settings, e.data);
@@ -1100,7 +1120,7 @@
             d3 = [buildContext(u, aConv, aEncrypted, ti, since, { token: aTok(L(aSm)), sections: aSecs })];
           }
           const mdl = or_(g(or_(u, {}), "modelDisplayName"), g(or_(u, {}), "model"));
-          const step = add("agent", "llm", 4, M("subagent.llm.label", { n: ci + 1 }), M("subagent.llm.title", { n: ci + 1 }),
+          const step = add("agent", "llm", 4, M("subagent.llm.label", { n: ci + 1 }), M("subagent.llm.title", { n: ci + 1, ...whose }),
             M("subagent.llm.text", { model: truthy(mdl) ? M("subagent.llm.model", { model: S(mdl) }) : "", usage: truthy(u) }),
             d3, "llm", ti);
           if (truthy(mdl)) step.model = mdl;
@@ -1116,17 +1136,17 @@
           }
           const [reqs, text] = merged(msgs);
           for (const r of reqs) {
-            add("llm", "agent", 4, M("llm.toolCall.label", { name: S(r.name) }), M("subagent.toolCall.title", { name: S(r.name) }),
+            add("llm", "agent", 4, M("llm.toolCall.label", { name: S(r.name) }), M("subagent.toolCall.title", { name: S(r.name), ...whose }),
               M("subagent.toolCall.text"), [{ label: M("subagent.toolCall.request"), text: pyJson({ tool: r.name, arguments: g(r, "arguments") }, 2) }], "return", ti + 0.2);
             const c = comps.get(r.toolCallId);
             if (c !== undefined && c !== null) {
-              const res = g(or_(g(c.data, "result"), {}), "content", "") || "";
-              add("agent", "tools", 4, r.name, M("subagent.toolRun.title", { name: S(r.name) }), M("subagent.toolRun.text"),
+              const res = toolText(c.data);
+              add("agent", "tools", 4, r.name, M("subagent.toolRun.title", { name: S(r.name), ...whose }), M("subagent.toolRun.text"),
                 [{ label: M("tool.returned"), text: cut(res, 1500) }], "tool", ti + 0.3);
             }
           }
           if (text) {
-            add("llm", "agent", 4, M("llm.reply.label"), M("subagent.reply.title"), M("subagent.reply.text"),
+            add("llm", "agent", 4, M("llm.reply.label"), M("subagent.reply.title", whose), M("subagent.reply.text"),
               [{ label: M("common.reply"), text: cut(text), highlight: true }], "return", ti + 0.4);
           }
         });
@@ -1135,7 +1155,7 @@
             const fd = e.data;
             const reason = modelSource(g(fd, "modelSelectionSource"));
             add("agent", "cli", 2, M("subagent.failed.label"), M("subagent.failed.title", { name: S(name) }),
-              M("subagent.failed.text", { model: reason ? M("subagent.failed.model", { model: S(g(fd, "model", "?")), reason }) : "" }),
+              M(waited ? "subagent.failed.waited" : "subagent.failed.text", { model: reason ? M("subagent.failed.model", { model: S(g(fd, "model", "?")), reason }) : "" }),
               [{ label: M("error.error"), text: cut(g(fd, "error", "")), highlight: true }], "return", I(e));
           } else if (e.type === "subagent.completed") {
             const cd = e.data;
@@ -1146,7 +1166,7 @@
             const d4 = [{ kind: "summary", label: M("subagent.done.summary"), rows }];
             if (notification) d4.push({ label: M("subagent.done.notification"), text: cut(g(notification.data, "content", "")), highlight: true });
             add("agent", "cli", 2, M("subagent.done.label"), M("subagent.done.title", { name: S(name) }),
-              M("subagent.done.text", { notified: !!notification }), d4, "return", I(e));
+              waited ? M("subagent.done.waited") : M("subagent.done.text", { notified: !!notification }), d4, "return", I(e));
           }
         }
       }

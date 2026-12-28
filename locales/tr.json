@@ -45,7 +45,7 @@
   "context": {
     "hidden": {
       "title": "Logda içeriği görünmeyen kısım",
-      "text": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.{images, plural, =0 {} one { # görselin token'ları da burada; sayısı logda yazmıyor.} other { # görselin token'ları da burada; sayısı logda yazmıyor.}}{encrypted, plural, =0 {} other { Bu çağrıya kadar {encrypted} yanıtta şifreli düşünce bloğu var.}}"
+      "text": "Ölçülen konuşma toplamı ile görünen mesajların tahmini arasındaki fark. Bu kısım logda okunamaz: modelin önceki yanıtlarıyla birlikte geri gönderilen şifreli düşünce blokları, mesaj/tool çağrısı çerçeveleri ve harness'ın eklediği sistem hatırlatmaları.{images, plural, =0 {} one { # görselin ya da belgenin token'ları da burada; sayısı logda yazmıyor.} other { # görselin ya da belgenin token'ları da burada; sayısı logda yazmıyor.}}{encrypted, plural, =0 {} other { Bu çağrıya kadar {encrypted} yanıtta şifreli düşünce bloğu var.}}"
     },
     "msg": {
       "user": "Kullanıcı mesajı",
@@ -97,7 +97,8 @@
       "scores": "Prompt'un puanları",
       "scoresValue": "{list}",
       "score": "{name}: {score, number, ::.00##}"
-    }
+    },
+    "agentRow": "Custom agent"
   },
   "side": {
     "smallModel": "küçük model",
@@ -117,8 +118,9 @@
   },
   "tool": {
     "ask": {
-      "label": "soru (ask_user)",
-      "text": "LLM ilerlemek için size bir soru soruyor. Bu da bir tool çağrısıdır: harness soruyu ekranda gösterir, verdiğiniz cevap tool sonucu olarak bir sonraki LLM çağrısında context'e girer."
+      "label": "soru ({name})",
+      "text": "LLM ilerlemek için size bir soru soruyor. Bu da bir tool çağrısıdır: harness soruyu ekranda gösterir, verdiğiniz cevap tool sonucu olarak bir sonraki LLM çağrısında context'e girer.",
+      "plan": "Plan modunda LLM planını bu tool ile sunar ve kararınızı bekler. Harness planı gösterir; seçiminiz tool sonucu olarak bir sonraki LLM çağrısının context'ine girer."
     },
     "subagent": {
       "text": "Harness işi ayrı bir subagent'a ({name}, tür: {type}) devreder. Subagent ayrı bir LLM oturumudur: ana konuşmayı görmez, yalnızca ana LLM'in yazdığı görev metnini alır. Kendi agent loop'unu çalıştırır; ana LLM onun ara adımlarını değil, yalnızca sonucunu görür.{task}",
@@ -142,7 +144,8 @@
     "denied": {
       "label": "{name} (izin yok)",
       "title": "Tool'a izin verilmedi: {name}",
-      "text": "Harness, bir şeyi değiştirebilecek bir tool'u çalıştırmadan önce izin ister. İzin verilmediği için tool çalışmadı."
+      "text": "Harness, bir şeyi değiştirebilecek bir tool'u çalıştırmadan önce izin ister. İzin verilmediği için tool çalışmadı.",
+      "byHook": "Bir preToolUse hook'u bu çağrıyı çalışmadan engelledi; LLM'e hook'un gerekçesi gider."
     },
     "refused": {
       "label": "reddedildi",
@@ -220,7 +223,8 @@
       "label": "tool_call: {name}",
       "title": "LLM bir tool istiyor: {name}",
       "text": "LLM tool'u kendisi çalıştıramaz. Sadece 'şu tool'u şu argümanlarla çağır' diyen bir istek döndürür; çalıştırmak harness'ın işidir.{n, plural, one {} other { Bu yanıtta # tool isteği birlikte geldi; bu {i}. istek.}}",
-      "request": "LLM'in döndürdüğü istek"
+      "request": "LLM'in döndürdüğü istek",
+      "alsoText": "Aynı yanıttaki metin (ekranda görünür)"
     },
     "reasoning": "Modelin düşünce özeti",
     "reply": {
@@ -257,28 +261,29 @@
     },
     "llm": {
       "label": "subagent LLM çağrısı {n}",
-      "title": "Subagent kendi LLM çağrısını yapar ({n})",
+      "title": "Subagent kendi LLM çağrısını yapar ({n}){who}",
       "text": "Bu, ana konuşmadan bağımsız ayrı bir context: subagent'ın system prompt'u, tool'ları ve görevi. {model}{usage, select, true {Aşağıda bu çağrıda LLM'e giden mesajlar var.} other {Bu çağrı için logda kullanım kaydı yok; çağrı başarısız olmuş olabilir.}}",
       "model": "Model: {model} (ana agent'ınkinden farklı olabilir). "
     },
     "toolCall": {
-      "title": "Subagent'ın LLM'i bir tool istiyor: {name}",
+      "title": "Subagent'ın LLM'i bir tool istiyor: {name}{who}",
       "text": "Subagent da aynı agent loop'uyla çalışır: LLM tool ister, subagent çalıştırır, sonuç bir sonraki çağrıya eklenir.",
       "request": "İstek"
     },
     "toolRun": {
-      "title": "Subagent tool'u çalıştırır: {name}",
+      "title": "Subagent tool'u çalıştırır: {name}{who}",
       "text": "Subagent'ın tool sonuçları yalnızca onun context'ine girer, ana konuşmaya girmez."
     },
     "reply": {
-      "title": "Subagent'ın LLM'i metinle yanıt verir",
+      "title": "Subagent'ın LLM'i metinle yanıt verir{who}",
       "text": "Subagent'ın son yanıtı onun sonucudur. Ana LLM bunu doğrudan görmez; sonuç ana context'e ayrıca aktarılır."
     },
     "failed": {
       "label": "başarısız",
       "title": "Subagent başarısız oldu: {name}",
       "text": "Subagent işini bitiremedi. Ana LLM bunu kendiliğinden öğrenmez; ancak subagent'ın durumunu okuyunca (read_agent) görür.{model}",
-      "model": " Model: {model} ({reason})."
+      "model": " Model: {model} ({reason}).",
+      "waited": "Subagent işini bitiremedi. Ana agent onu bekliyordu: hata, subagent'ı başlatan tool çağrısının sonucu olarak döner.{model}"
     },
     "done": {
       "label": "bitti",
@@ -289,8 +294,10 @@
       "seconds": "{s, number, seconds} sn",
       "totalTokens": "Toplam token",
       "toolCalls": "Tool çağrısı",
-      "notification": "Harness'ın ana agent'a gönderdiği bildirim"
-    }
+      "notification": "Harness'ın ana agent'a gönderdiği bildirim",
+      "waited": "Subagent işini bitirdi. Ana agent onu bekliyordu: subagent'ın son yanıtı, onu başlatan tool çağrısının sonucu olarak döner."
+    },
+    "whose": " · {agent}"
   },
   "model": {
     "requestedNotRun": "{model} (istendi, çalışmadı)"
@@ -594,7 +601,8 @@
   "attachment": {
     "title": "{n, plural, one {Ek} other {Ekler (#)}}: LLM'e giden kısım",
     "image": "görselin kendisi ({mime}, {kb, number, integer} KB)",
-    "toolImage": "Tool'un döndürdüğü görsel (LLM bunu görür)"
+    "toolImage": "Tool'un döndürdüğü görsel (LLM bunu görür)",
+    "file": "dosyanın kendisi ({mime}, {kb, number, integer} KB)"
   },
   "abort": {
     "label": "durdur",
